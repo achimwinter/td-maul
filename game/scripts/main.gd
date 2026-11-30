@@ -27,7 +27,7 @@ func _ready() -> void:
 	hud.shop_item_changed.connect(func(id): view.ghost_item = id)
 	hud.selection_changed.connect(func(id): view.selected_id = id)
 	_loading = Label.new()
-	_loading.text = "Karte wird erzeugt …"
+	_loading.text = tr("Karte wird erzeugt …")
 	_loading.add_theme_font_size_override("font_size", 28)
 	_loading.set_anchors_preset(Control.PRESET_CENTER)
 	var l := CanvasLayer.new()

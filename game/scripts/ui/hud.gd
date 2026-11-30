@@ -109,7 +109,7 @@ func _build_top(root: Control) -> void:
 		b.icon = UiTheme.icon(icons[i])
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(48, 36)
-		b.tooltip_text = ["Pause (Leertaste)", "Normal", "Schnell", "Sehr schnell"][i]
+		b.tooltip_text = tr(["Pause (Leertaste)", "Normal", "Schnell", "Sehr schnell"][i])
 		b.pressed.connect(func(): runner.speed = i)
 		hb.add_child(b)
 		_speed_btns.append(b)
@@ -166,7 +166,7 @@ func _build_upgrade_panel(root: Control) -> void:
 		vb.add_child(b)
 		_up_btns[stat] = b
 	var close := Button.new()
-	close.text = "Schließen"
+	close.text = tr("Schließen")
 	close.pressed.connect(func(): select_building(0))
 	vb.add_child(close)
 	_anchor(_up_panel, 1.0, 0.5, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_BOTH, 12)
@@ -207,14 +207,14 @@ func _build_game_over(root: Control) -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 16)
 	cc.add_child(vb)
-	var t := _label("Die Basis ist gefallen", "Huge")
+	var t := _label(tr("Die Basis ist gefallen"), "Huge")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
 	_over_label = _label("", "Big")
 	_over_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_over_label)
 	var b := Button.new()
-	b.text = "Neues Spiel"
+	b.text = tr("Neues Spiel")
 	b.theme_type_variation = "Primary"
 	b.custom_minimum_size = Vector2(200, 50)
 	b.pressed.connect(func(): restart_requested.emit())
@@ -244,13 +244,13 @@ func _process(_delta: float) -> void:
 	if runner == null or runner.world == null:
 		return
 	var w := runner.world
-	_gold.text = "%d" % w.gold + ("  (+%d/s)" % w.gold_per_sec if w.gold_per_sec > 0 else "")
-	_level.text = "Level %d   EXP %d / %d" % [w.level, w.exp, w.exp_needed]
+	_gold.text = "%d" % w.gold + ("  " + tr("(+%d/s)") % w.gold_per_sec if w.gold_per_sec > 0 else "")
+	_level.text = tr("Level %d   EXP %d / %d") % [w.level, w.exp, w.exp_needed]
 	_exp_bar.max_value = w.exp_needed
 	_exp_bar.value = w.exp
 	_hp.text = "%d / %d" % [maxi(w.base_hp, 0), w.rules["base_hp"]]
 	var next_tick := w.next_wave_tick()
-	_wave.text = "Welle %d  ·  nächste in %d s" % [w.wave_number(), maxi(0, next_tick - w.tick) / SimWorld.TICKS_PER_SECOND]
+	_wave.text = tr("Welle %d  ·  nächste in %d s") % [w.wave_number(), maxi(0, next_tick - w.tick) / SimWorld.TICKS_PER_SECOND]
 	var coop: bool = runner.tick_source != null and runner.tick_source.is_networked()
 	for i in _speed_btns.size():
 		_speed_btns[i].visible = not coop   # Koop: Takt fix (ADR-0014)
@@ -260,17 +260,17 @@ func _process(_delta: float) -> void:
 	for id in _shop_btns:
 		var b: Button = _shop_btns[id]
 		var price := w.price_of(id)
-		b.text = "%s\n%d Gold" % [tr(w.shop_name(id)), price]
+		b.text = tr("%s\n%d Gold") % [tr(w.shop_name(id)), price]
 		b.disabled = false
 		b.modulate = Color.WHITE if w.gold >= price else Color(1, 0.6, 0.6)
 		b.set_pressed_no_signal(selected_item == id)
-	_hint.text = "Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen" if selected_item != "" else \
-		"Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben  ·  Gebäude anklicken: Upgrades"
+	_hint.text = tr("Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen") if selected_item != "" else \
+		tr("Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben  ·  Gebäude anklicken: Upgrades")
 	_update_upgrade_panel(w)
 	_update_levelup(w)
 	_over.visible = w.is_lost()
 	if w.is_lost():
-		_over_label.text = "Erreichte Welle: %d   ·   Level %d   ·   Gegner besiegt: %d" % [w.wave_number(), w.level, w.kills]
+		_over_label.text = tr("Erreichte Welle: %d   ·   Level %d   ·   Gegner besiegt: %d") % [w.wave_number(), w.level, w.kills]
 
 func _update_upgrade_panel(w: SimWorld) -> void:
 	var b := w.get_entity(selected_building) as Building if selected_building != 0 else null
@@ -280,28 +280,28 @@ func _update_upgrade_panel(w: SimWorld) -> void:
 	var cfg: Dictionary = w.rules["upgrades"]
 	var price := w.upgrade_price(b)
 	var affordable := w.gold >= price
-	_up_title.text = "%s  (Stufe %d)" % [tr(w.shop_name(b.def_id)), b.level]
+	_up_title.text = tr("%s  (Stufe %d)") % [tr(w.shop_name(b.def_id)), b.level]
 	if b is Tower:
 		var t := b as Tower
-		_up_info.text = "Schaden %d · Reichweite %.1f · Cooldown %.2f s" % [t.damage, Fx.to_float(t.range_fx), float(t.cooldown) / SimWorld.TICKS_PER_SECOND]
+		_up_info.text = tr("Schaden %d · Reichweite %.1f · Cooldown %.2f s") % [t.damage, Fx.to_float(t.range_fx), float(t.cooldown) / SimWorld.TICKS_PER_SECOND]
 		var pp := b.preview_upgrade("power", cfg)
 		var pr := b.preview_upgrade("range", cfg)
-		_set_up_btn("power", "Schaden  %d → %d" % [pp["from"], pp["to"]], price, affordable)
-		_set_up_btn("range", "Reichweite  %.1f → %.1f" % [Fx.to_float(pr["from"]), Fx.to_float(pr["to"])], price, affordable)
+		_set_up_btn("power", tr("Schaden  %d → %d") % [pp["from"], pp["to"]], price, affordable)
+		_set_up_btn("range", tr("Reichweite  %.1f → %.1f") % [Fx.to_float(pr["from"]), Fx.to_float(pr["to"])], price, affordable)
 	else:
 		var u := b as Utility
-		_up_info.text = "+%d %s alle %.1f s" % [u.amount, "Gold" if u.produces == "gold" else "EXP", float(u.cooldown) / SimWorld.TICKS_PER_SECOND]
+		_up_info.text = tr("+%d %s alle %.1f s") % [u.amount, tr("Gold") if u.produces == "gold" else tr("EXP"), float(u.cooldown) / SimWorld.TICKS_PER_SECOND]
 		var pu := b.preview_upgrade("power", cfg)
-		_set_up_btn("power", "Ertrag  %d → %d" % [pu["from"], pu["to"]], price, affordable)
+		_set_up_btn("power", tr("Ertrag  %d → %d") % [pu["from"], pu["to"]], price, affordable)
 		_up_btns["range"].visible = false
 	if b is Tower:
 		_up_btns["range"].visible = true
 	var pc := b.preview_upgrade("cooldown", cfg)
-	_set_up_btn("cooldown", "Cooldown  %.2f → %.2f s" % [float(pc["from"]) / SimWorld.TICKS_PER_SECOND, float(pc["to"]) / SimWorld.TICKS_PER_SECOND] if pc["ok"] else "Cooldown  (Minimum)", price, affordable and pc["ok"])
+	_set_up_btn("cooldown", tr("Cooldown  %.2f → %.2f s") % [float(pc["from"]) / SimWorld.TICKS_PER_SECOND, float(pc["to"]) / SimWorld.TICKS_PER_SECOND] if pc["ok"] else tr("Cooldown  (Minimum)"), price, affordable and pc["ok"])
 
 func _set_up_btn(stat: String, text: String, price: int, enabled: bool) -> void:
 	var b: Button = _up_btns[stat]
-	b.text = "%s   [%d Gold]" % [text, price]
+	b.text = tr("%s   [%d Gold]") % [text, price]
 	b.disabled = not enabled
 
 func _update_levelup(w: SimWorld) -> void:
@@ -310,6 +310,6 @@ func _update_levelup(w: SimWorld) -> void:
 	if not open:
 		return
 	var opts: Array = w.pending_choices[0]
-	_lvl_title.text = "Level %d erreicht – wähle eine Belohnung%s" % [w.level, ("  (+%d weitere)" % (w.pending_choices.size() - 1)) if w.pending_choices.size() > 1 else ""]
+	_lvl_title.text = tr("Level %d erreicht – wähle eine Belohnung%s") % [w.level, ("  " + tr("(+%d weitere)") % (w.pending_choices.size() - 1)) if w.pending_choices.size() > 1 else ""]
 	for i in 3:
 		_lvl_btns[i].text = tr(w.levelup_option(opts[i])["text"]).replace("{v}", str(w.levelup_value(opts[i])))
