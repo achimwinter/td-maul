@@ -1,4 +1,6 @@
 # TD Rogue
+
+**Zuerst `UEBERGABE.md` lesen** (aktueller Stand, nächste Schritte). Vor `/clear` und am Ende jeder Arbeitseinheit dort Abschnitte 3-6 aktualisieren und committen.
 Roguelike-Tower-Defense, Godot 4.4 (GDScript, GL Compatibility), Web-Export auf GitHub Pages, WebRTC-Koop.
 - Projekt liegt in `game/`; Architektur siehe `docs/ARCHITEKTUR.md`.
 - Web-Export muss single-threaded bleiben (keine COOP/COEP auf Pages), keine Features nutzen, die Threads oder Compute-Shader brauchen.

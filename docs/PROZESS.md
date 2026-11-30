@@ -28,6 +28,7 @@ Scrum-light für ein kleines Team (Mensch + KI-Rollen aus `.claude/agents/`). Zi
 - [ ] CI grün (Tests + Web-Export gelingt).
 - [ ] Im **Web-Build** manuell geprüft (Preview/Pages), keine neuen Konsolenfehler; Bundle-Größe nicht >10 % ohne Begründung gewachsen.
 - [ ] Daten statt Hardcodes; Strings über `tr()`.
+- [ ] `UEBERGABE.md` aktualisiert (Stand, nächste Schritte, offene Fragen).
 - [ ] Doku aktualisiert (`docs/`, ggf. ADR auf `Accepted`); Changelog-Eintrag bei spielerrelevanter Änderung.
 - [ ] PR-Review bestanden, PR gemergt, Ticket geschlossen.
 - [ ] Bei Koop-relevanten Änderungen: Zwei-Client-Test (oder dokumentiert, warum nicht nötig).
