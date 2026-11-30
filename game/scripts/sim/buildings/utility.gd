@@ -23,6 +23,7 @@ func step(world: SimWorld) -> void:
 		world.gold += amount
 	else:
 		world.exp += amount
+	world.events.append({"type": "utility_produced", "id": id, "kind": produces, "amount": amount})
 	_cd_left = cooldown
 
 func apply_upgrade(stat: String, cfg: Dictionary) -> bool:

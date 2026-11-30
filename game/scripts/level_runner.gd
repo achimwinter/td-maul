@@ -15,6 +15,7 @@ var speed := 1:                ## 0 = Pause, 1..3 = Geschwindigkeit (im Koop fix
 		speed = 1 if (tick_source != null and tick_source.is_networked()) else v
 var tick_source: TickSource    ## Solo oder Lockstep (ADR-0014); der Runner steppt/submittet nie selbst
 var local_player := 0
+var events: Array[Dictionary] = []   ## Sim-Ereignisse (world.events) seit dem letzten Frame; View konsumiert und leert
 var shots: Array[int] = []     ## Turm-ids, die gefeuert haben (View konsumiert und leert)
 var _acc := 0.0
 var _rules: Dictionary
@@ -48,6 +49,7 @@ func start_coop(session: LockstepSession, w: SimWorld) -> void:
 func _after_start() -> void:
 	_acc = 0.0
 	shots.clear()
+	events.clear()
 	world_created.emit()
 
 func _detach_session() -> void:
@@ -70,6 +72,7 @@ func _process(delta: float) -> void:
 			break                 # Koop: wartet auf Mitspieler (Zeit wird nicht verworfen)
 		_acc -= TICK_DT
 		shots.append_array(world.fired)
+		events.append_array(world.events)
 		steps += 1
 	if tick_source.is_networked():
 		_acc = minf(_acc, TICK_DT * MAX_STEPS_PER_FRAME)   # Aufhol-Burst begrenzen

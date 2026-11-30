@@ -30,6 +30,9 @@ var gold_per_sec := 0
 var pending_choices: Array = []    ## Warteschlange offener Level-up-Wahlen; je Eintrag 3 Options-ids
 const LEVELUP_OPTIONS: Array[String] = ["exp_per_sec", "gold_per_sec", "dmg_single", "dmg_area"]
 var fired: Array[int] = []         ## Turm-ids, die diesen Tick gefeuert haben (nur Darstellung)
+## Nur Darstellung (wie `fired`): Ereignisse dieses Ticks als Dictionaries {"type": "enemy_died"|"enemy_reached_base"|
+## "utility_produced", "id", ...}. Wird zu Beginn von step() geleert, nicht im Hash, nicht im Snapshot.
+var events: Array[Dictionary] = []
 
 var _next_id: int = 1
 var _pending: Dictionary = {}  # tick -> Array[Command]
@@ -230,6 +233,7 @@ func step() -> void:
 	if is_lost():
 		return
 	fired.clear()
+	events.clear()
 	var cmds: Array = _pending.get(tick, [])
 	cmds.sort_custom(SimWorld._command_order)
 	for c in cmds:

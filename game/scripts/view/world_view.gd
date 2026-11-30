@@ -21,10 +21,9 @@ var _vignette: ColorRect
 var _effects: Array = []        ## {type, from, to, pos, radius, age, ttl}
 var _glows: Array = []          ## pro Frame: {pos, color, scale}
 var _t := 0.0
-var _track := {}                ## Gegner-id -> {pos, hp, idx, len, scale}
+var _hp_seen := {}              ## Gegner-id -> letzte HP (Treffer-Erkennung)
 var _flash := {}                ## Gegner-id -> Restzeit Treffer-Blitz
 var _pop := {}                  ## Gebäude-id -> Restzeit "Ertrag"-Hüpfer
-var _last_cd := {}              ## Gebäude-id -> letzter Cooldown-Zähler (zur Ertrags-Erkennung)
 var _aim := {}                  ## Turm-id -> Blickwinkel
 var _recoil := {}               ## Turm-id -> Rückstoß 0..1
 var _base_hp_last := -1
@@ -72,10 +71,9 @@ func fx_to_px(v: int) -> float:
 
 func _on_world_created() -> void:
 	_effects.clear()
-	_track.clear()
+	_hp_seen.clear()
 	_flash.clear()
 	_pop.clear()
-	_last_cd.clear()
 	_aim.clear()
 	_recoil.clear()
 	_base_hp_last = -1
@@ -93,8 +91,9 @@ func _process(delta: float) -> void:
 	var w := runner.world
 	var vis := _visible_rect()
 	_consume_shots(w, vis)
-	_watch_enemies(w, vis, delta)
-	_watch_buildings(w, vis, delta)
+	_consume_events(w, vis)
+	_watch_enemies(w, delta)
+	_watch_buildings(delta)
 	if _base_hp_last >= 0 and w.base_hp < _base_hp_last:
 		_base_hit = 0.35
 	_base_hp_last = w.base_hp
@@ -132,52 +131,55 @@ func _consume_shots(w: SimWorld, vis: Rect2) -> void:
 			_effects.append({"type": "spark", "pos": to, "age": 0.0, "ttl": SPARK_TTL})
 	runner.shots.clear()
 
-## Treffer (HP gesunken) und Tod/Ankunft (Gegner verschwunden) erkennen, rein aus dem Sim-Zustand.
-func _watch_enemies(w: SimWorld, vis: Rect2, delta: float) -> void:
-	var cur := {}
+## Treffer-Blitz (HP gesunken) aus dem Sim-Zustand; Tod/Ankunft/Ertrag kommen als Sim-Ereignisse (world.events).
+func _watch_enemies(w: SimWorld, delta: float) -> void:
 	for e in w.entities:
 		if e is Enemy and e.alive:
 			var en := e as Enemy
-			cur[en.id] = true
-			var p := _ent_pos(en)
-			var tr: Dictionary = _track.get(en.id, {})
-			if not tr.is_empty() and en.hp < tr["hp"]:
+			var prev: int = _hp_seen.get(en.id, en.hp)
+			if en.hp < prev:
 				_flash[en.id] = 0.1
-			var ratio := float(maxi(en.max_hp, 1)) / 10.0
-			_track[en.id] = {"pos": p, "hp": en.hp, "idx": en.idx, "len": en.road.size(),
-				"scale": clampf(1.0 + 0.09 * log(maxf(ratio, 1.0)) / log(2.0), 1.0, 1.7)}
-	for id in _track.keys():
-		if not cur.has(id):
-			var tr: Dictionary = _track[id]
-			_track.erase(id)
-			_flash.erase(id)
-			if tr["idx"] < tr["len"] - 3 and vis.has_point(tr["pos"]):   # besiegt, nicht angekommen
-				_effects.append({"type": "spark", "pos": tr["pos"], "age": 0.0, "ttl": SPARK_TTL})
-				_particles.burst("coin", tr["pos"] + Vector2(0, -8))
-				_particles.burst("exp", tr["pos"] + Vector2(6, -10))
+			_hp_seen[en.id] = en.hp
 	for id in _flash.keys():
 		_flash[id] -= delta
 		if _flash[id] <= 0.0:
 			_flash.erase(id)
 
-func _watch_buildings(w: SimWorld, vis: Rect2, delta: float) -> void:
-	for e in w.entities:
-		if e is Utility:
-			var u := e as Utility
-			var cd: int = u._cd_left
-			var prev: int = _last_cd.get(u.id, -1)
-			if prev >= 0 and cd > prev:   # Cooldown wurde neu gestartet -> Ertrag
-				_pop[u.id] = 0.3
-				var p := _ent_pos(u)
+func _consume_events(w: SimWorld, vis: Rect2) -> void:
+	for ev in runner.events:
+		match ev["type"]:
+			"enemy_died":
+				_hp_seen.erase(ev["id"])
+				_flash.erase(ev["id"])
+				var p := Vector2(fx_to_px(ev["x"]), fx_to_px(ev["y"]))
 				if vis.has_point(p):
-					_particles.burst("coin" if u.produces == "gold" else "exp", p + Vector2(0, -18))
-			_last_cd[u.id] = cd
+					_effects.append({"type": "spark", "pos": p, "age": 0.0, "ttl": SPARK_TTL})
+					_particles.burst("coin", p + Vector2(0, -8))
+					_particles.burst("exp", p + Vector2(6, -10))
+			"enemy_reached_base":
+				_hp_seen.erase(ev["id"])
+				_flash.erase(ev["id"])
+			"utility_produced":
+				_pop[ev["id"]] = 0.3
+				var u := w.get_entity(ev["id"]) as Building
+				if u != null:
+					var p := _ent_pos(u)
+					if vis.has_point(p):
+						_particles.burst("coin" if ev["kind"] == "gold" else "exp", p + Vector2(0, -18))
+	runner.events.clear()
+
+func _watch_buildings(delta: float) -> void:
 	for id in _pop.keys():
 		_pop[id] -= delta
 		if _pop[id] <= 0.0:
 			_pop.erase(id)
 	for id in _recoil.keys():
 		_recoil[id] = maxf(0.0, _recoil[id] - delta * 7.0)
+
+## Größenfaktor nach HP relativ zur Start-HP der Welle (aus rules.json, nicht hartkodiert).
+func _enemy_scale(max_hp: int) -> float:
+	var hp0 := float(maxi(1, int(runner.world.rules["wave"]["hp0"])))
+	return clampf(1.0 + 0.09 * log(maxf(float(max_hp) / hp0, 1.0)) / log(2.0), 1.0, 1.7)
 
 func _visible_rect() -> Rect2:
 	var cam := get_viewport().get_camera_2d()
@@ -260,8 +262,7 @@ func _draw_bar(center: Vector2, width: float, ratio: float, col: Color, h := 5.0
 	draw_rect(Rect2(r.position, Vector2(r.size.x * ratio, r.size.y * 0.4)), Color(1, 1, 1, 0.25))
 
 func _draw_enemy(e: Enemy, p: Vector2) -> void:
-	var tr: Dictionary = _track.get(e.id, {})
-	var sc: float = tr.get("scale", 1.0)
+	var sc := _enemy_scale(e.max_hp)
 	var frame := int(_t * 9.0 + e.id) % 4
 	var hopping := absf(sin(_t * 9.0 * PI * 0.25 * 2.0 + e.id))
 	var flipped := false

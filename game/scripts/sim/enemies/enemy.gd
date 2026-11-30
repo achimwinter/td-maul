@@ -35,6 +35,7 @@ func step(world: SimWorld) -> void:
 		if idx >= road.size() - 1:
 			world.base_hp -= damage
 			alive = false
+			world.events.append({"type": "enemy_reached_base", "id": id, "x": x, "y": y})
 			return
 	_update_pos()
 
@@ -62,6 +63,7 @@ func take_damage(world: SimWorld, amount: int) -> void:
 	if hp <= 0:
 		alive = false
 		world.note_death()
+		world.events.append({"type": "enemy_died", "id": id, "x": x, "y": y})
 		world.on_enemy_killed(self)
 
 func state_ints() -> Array[int]:
