@@ -8,12 +8,13 @@ extends SceneTree
 ##   --max-minutes=N      Sim-Zeit-Limit je Spiel (Standard 40)
 ##   --csv=PFAD           Einzelspiele als CSV schreiben
 ##   --md=PFAD            Markdown-Auswertung zusaetzlich in Datei schreiben
+##   --levelup=a,b,c,d    Level-up-Prioritaet ueberschreiben (Ablation), Strategie-Name bekommt Suffix
 ##   --verbose            jedes Spiel einzeln ausgeben
 
 const BotScript := preload("res://tools/bot.gd")
 
 func _init() -> void:
-	var opts := {"seeds": "10", "seed-base": "1000", "strategy": "all", "max-minutes": "40", "csv": "", "md": ""}
+	var opts := {"seeds": "10", "seed-base": "1000", "strategy": "all", "max-minutes": "40", "csv": "", "md": "", "levelup": ""}
 	var verbose := false
 	for a in OS.get_cmdline_user_args():
 		if a == "--verbose":
@@ -28,13 +29,16 @@ func _init() -> void:
 	var base := int(opts["seed-base"])
 	var max_ticks := int(opts["max-minutes"]) * 60 * SimWorld.TICKS_PER_SECOND
 	var rows: Array = []
+	var overrides := {}
+	if opts["levelup"] != "":
+		overrides["levelup"] = Array(String(opts["levelup"]).split(","))
 	for s in names:
 		if not BotScript.STRATEGIES.has(s):
 			printerr("Unbekannte Strategie: %s" % s)
 			quit(2)
 			return
 		for i in n_seeds:
-			var r: Dictionary = BotScript.play(rules.duplicate(true), shop, base + i, s, max_ticks)
+			var r: Dictionary = BotScript.play(rules.duplicate(true), shop, base + i, s, max_ticks, overrides)
 			rows.append(r)
 			if verbose:
 				print("%s seed=%d welle=%d level=%d kills=%d t=%ds %s" % [s, r["seed"], r["wave"], r["level"], r["kills"], r["ticks"] / 20, "(Limit)" if r["capped"] else ""])

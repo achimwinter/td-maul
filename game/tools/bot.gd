@@ -25,6 +25,10 @@ const STRATEGIES := {
 	"upgrade_heavy": {
 		"weights": {"single": 3, "area": 1, "gold_gen": 1, "exp_gen": 0}, "upgrade_share": 750,
 		"levelup": ["dmg_single", "dmg_area", "gold_per_sec", "exp_per_sec"], "first": ["single", "single"]},
+	"eco_then_defense": {
+		"weights": {"single": 1, "area": 0, "gold_gen": 4, "exp_gen": 2}, "switch_wave": 8,
+		"late_weights": {"single": 4, "area": 2, "gold_gen": 0, "exp_gen": 0}, "upgrade_share": 400,
+		"levelup": ["gold_per_sec", "dmg_single", "dmg_area", "exp_per_sec"], "first": ["single", "gold_gen", "gold_gen"]},
 	"random": {
 		"weights": {}, "upgrade_share": 0, "levelup": [], "first": []},
 }
@@ -41,13 +45,13 @@ var _util_slots: Array[Vector2i] = []
 var _first_idx := 0
 var _fixed_items: Array = []
 
-func _init(p_world: SimWorld, strategy_name: String, bot_seed: int) -> void:
+func _init(p_world: SimWorld, strategy_name: String, bot_seed: int, overrides: Dictionary = {}) -> void:
 	world = p_world
-	strategy = STRATEGIES[strategy_name]
+	strategy = STRATEGIES[strategy_name].duplicate(true)
+	strategy.merge(overrides, true)
 	is_random = strategy_name == "random"
 	rng.seed = bot_seed
-	_fixed_items = strategy["weights"].keys()
-	_fixed_items.sort()
+	_fixed_items = ["area", "exp_gen", "gold_gen", "single"]
 	_compute_slots()
 
 ## Kachelbewertung: Anzahl Strassenkacheln in Turmreichweite (4 Kacheln).
@@ -167,7 +171,8 @@ func _next_action() -> Dictionary:
 		return _random_action()
 	var blds := _buildings()
 	var total_buys := 0
-	for it in strategy["weights"]:
+	var weights: Dictionary = _weights()
+	for it in _fixed_items:
 		total_buys += _count(it)
 	# Eroeffnung
 	if total_buys < strategy["first"].size():
@@ -182,7 +187,7 @@ func _next_action() -> Dictionary:
 	var best := ""
 	var best_ratio := 1 << 60
 	for it in _fixed_items:
-		var w: int = strategy["weights"][it]
+		var w: int = weights.get(it, 0)
 		if w <= 0:
 			continue
 		var ratio: int = _count(it) * 1000 / w
@@ -192,6 +197,11 @@ func _next_action() -> Dictionary:
 	if best == "":
 		return {}
 	return _buy_action(best)
+
+func _weights() -> Dictionary:
+	if strategy.has("switch_wave") and world.wave_number() >= strategy["switch_wave"]:
+		return strategy["late_weights"]
+	return strategy["weights"]
 
 func _buy_action(item: String) -> Dictionary:
 	var cell := _slot_for(item)
@@ -240,7 +250,7 @@ func _random_action() -> Dictionary:
 	var b: Building = blds[rng.randi() % blds.size()]
 	var stats := ["power", "cooldown", "range"]
 	var stat: String = stats[rng.randi() % 3]
-	if stat == "range" and b is Utility or stat == "cooldown" and b.cooldown <= world.rules["upgrades"]["min_cooldown"]:
+	if (stat == "range" and b is Utility) or (stat == "cooldown" and b.cooldown <= world.rules["upgrades"]["min_cooldown"]):
 		stat = "power"
 	return {"type": "up", "building": b.id, "stat": stat, "cost": _up_cost(b)}
 
@@ -261,10 +271,10 @@ func _levelups() -> void:
 		_submit(ChooseLevelUpCommand.make(0, world.tick, seq, idx))
 
 ## Ein ganzes Spiel. Gibt Kennzahlen zurueck.
-static func play(rules: Dictionary, shop: Dictionary, run_seed: int, strategy_name: String, max_ticks: int) -> Dictionary:
+static func play(rules: Dictionary, shop: Dictionary, run_seed: int, strategy_name: String, max_ticks: int, overrides: Dictionary = {}) -> Dictionary:
 	var w := SimWorld.new(run_seed)
 	w.setup(rules, shop)
-	var bot := TdBot.new(w, strategy_name, run_seed * 31 + 7)
+	var bot := TdBot.new(w, strategy_name, run_seed * 31 + 7, overrides)
 	var curve := {}
 	var last_wave := 0
 	while w.tick < max_ticks and not w.is_lost():
