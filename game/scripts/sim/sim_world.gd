@@ -9,6 +9,9 @@ var tick: int = 0
 var rng: RngStreams
 var entities: Array[SimEntity] = []
 var gold: int = 0
+var map: MapDef
+var enemy_defs: Dictionary = {}
+var director: WaveDirector
 var base_hp: int = 20
 
 var _next_id: int = 1
@@ -16,6 +19,28 @@ var _pending: Dictionary = {}  # tick -> Array[Command]
 
 func _init(run_seed: int) -> void:
 	rng = RngStreams.new(run_seed)
+
+## Level aufbauen: Karte, Gegnerdefinitionen und Wellenplan.
+func setup(map_data: Dictionary, enemies: Dictionary, wave_data: Dictionary) -> void:
+	map = MapDef.from_data(map_data)
+	enemy_defs = enemies
+	director = add_entity(WaveDirector.new(wave_data)) as WaveDirector
+
+func spawn_enemy(def_id: String) -> Enemy:
+	return add_entity(Enemy.new(enemy_defs[def_id], map)) as Enemy
+
+func enemy_count() -> int:
+	var n := 0
+	for e in entities:
+		if e is Enemy:
+			n += 1
+	return n
+
+func is_won() -> bool:
+	return director != null and director.finished() and enemy_count() == 0 and base_hp > 0
+
+func is_lost() -> bool:
+	return base_hp <= 0
 
 func add_entity(e: SimEntity) -> SimEntity:
 	e.id = _next_id
