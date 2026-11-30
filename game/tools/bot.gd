@@ -277,10 +277,13 @@ static func play(rules: Dictionary, shop: Dictionary, run_seed: int, strategy_na
 	var bot := TdBot.new(w, strategy_name, run_seed * 31 + 7, overrides)
 	var curve := {}
 	var last_wave := 0
+	var first_leak := -1
 	while w.tick < max_ticks and not w.is_lost():
 		if w.tick % DECISION_EVERY == 0:
 			bot.decide()
 		var wn := w.wave_number()
+		if first_leak < 0 and w.base_hp < w.rules["base_hp"]:
+			first_leak = wn
 		if wn != last_wave:
 			last_wave = wn
 			curve[wn] = w.gold
@@ -288,5 +291,5 @@ static func play(rules: Dictionary, shop: Dictionary, run_seed: int, strategy_na
 	return {
 		"strategy": strategy_name, "seed": run_seed, "wave": w.wave_number(), "level": w.level, "kills": w.kills,
 		"ticks": w.tick, "capped": not w.is_lost(), "buildings": bot._buildings().size(), "gold": w.gold,
-		"spent": bot.spent_build + bot.spent_upgrade, "gold_curve": curve, "hash": w.state_hash(),
+		"spent": bot.spent_build + bot.spent_upgrade, "gold_curve": curve, "first_leak": first_leak, "hash": w.state_hash(),
 	}

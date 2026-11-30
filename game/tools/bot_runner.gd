@@ -58,9 +58,9 @@ func _write(path: String, text: String) -> void:
 	f.store_string(text)
 
 func _csv(rows: Array) -> String:
-	var out := "strategy,seed,wave,level,kills,seconds,capped,buildings,gold_end,spent_total\n"
+	var out := "strategy,seed,wave,level,kills,seconds,capped,buildings,gold_end,spent_total,first_leak_wave\n"
 	for r in rows:
-		out += "%s,%d,%d,%d,%d,%d,%d,%d,%d,%d\n" % [r["strategy"], r["seed"], r["wave"], r["level"], r["kills"], r["ticks"] / 20, 1 if r["capped"] else 0, r["buildings"], r["gold"], r["spent"]]
+		out += "%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n" % [r["strategy"], r["seed"], r["wave"], r["level"], r["kills"], r["ticks"] / 20, 1 if r["capped"] else 0, r["buildings"], r["gold"], r["spent"], r["first_leak"]]
 	return out
 
 static func _median(a: Array) -> int:
@@ -72,15 +72,15 @@ static func _median(a: Array) -> int:
 
 func _markdown(rows: Array, names: Array, max_ticks: int) -> String:
 	var out := "### Bot-Lauf (Limit %d Min Sim-Zeit)\n\n" % (max_ticks / 1200)
-	out += "| Strategie | Seeds | Welle med | min | max | Level med | Kills med | Dauer med (s) | Limit erreicht | Gebaeude med |\n"
-	out += "|---|---|---|---|---|---|---|---|---|---|\n"
+	out += "| Strategie | Seeds | Welle med | min | max | Level med | Kills med | Dauer med (s) | Limit erreicht | Gebaeude med | 1. Leck (Welle med) |\n"
+	out += "|---|---|---|---|---|---|---|---|---|---|---|\n"
 	for s in names:
 		var rs := rows.filter(func(r): return r["strategy"] == s)
 		var w := rs.map(func(r): return r["wave"])
 		var capped := rs.filter(func(r): return r["capped"]).size()
-		out += "| %s | %d | %d | %d | %d | %d | %d | %d | %d | %d |\n" % [s, rs.size(), _median(w), w.min(), w.max(),
+		out += "| %s | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d |\n" % [s, rs.size(), _median(w), w.min(), w.max(),
 			_median(rs.map(func(r): return r["level"])), _median(rs.map(func(r): return r["kills"])),
-			_median(rs.map(func(r): return r["ticks"] / 20)), capped, _median(rs.map(func(r): return r["buildings"]))]
+			_median(rs.map(func(r): return r["ticks"] / 20)), capped, _median(rs.map(func(r): return r["buildings"])), _median(rs.map(func(r): return r["first_leak"]))]
 	out += "\n#### Gold auf der Hand zu Wellenbeginn (Median ueber Seeds, nur Spiele die die Welle erreichten)\n\n"
 	var marks := [2, 5, 10, 15, 20, 30, 40, 60]
 	out += "| Strategie |" + "".join(marks.map(func(m): return " W%d |" % m)) + "\n|---|" + "---|".repeat(marks.size()) + "\n"
