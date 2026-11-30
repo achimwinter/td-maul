@@ -42,6 +42,11 @@ func step(world: SimWorld) -> void:
 		x += dx * speed_per_tick / dist
 		y += dy * speed_per_tick / dist
 
+## Fortschritt auf dem Pfad (größer = näher an der Basis). Für Targeting.
+func progress(world: SimWorld) -> int:
+	var t := MapDef.cell_center(world.map.waypoints[mini(next_wp, world.map.waypoints.size() - 1)])
+	return next_wp * 1000000 - Fx.length(t.x - x, t.y - y)
+
 func take_damage(world: SimWorld, amount: int) -> void:
 	hp -= amount
 	if hp <= 0 and alive:
