@@ -26,12 +26,16 @@ func step(world: SimWorld) -> void:
 	world.events.append({"type": "utility_produced", "id": id, "kind": produces, "amount": amount})
 	_cd_left = cooldown
 
-func apply_upgrade(stat: String, cfg: Dictionary) -> bool:
+func preview_upgrade(stat: String, cfg: Dictionary) -> Dictionary:
 	if stat == "power":
-		amount = Building.boost(amount, cfg["power_permille"])
-		level += 1
-		return true
-	return super.apply_upgrade(stat, cfg)  # "range" gibt es für Hilfsgebäude nicht
+		return {"ok": true, "from": amount, "to": Building.boost(amount, cfg["power_permille"])}
+	return super.preview_upgrade(stat, cfg)   # "range" gibt es für Hilfsgebäude nicht
+
+func _set_upgraded(stat: String, value: int, cfg: Dictionary) -> void:
+	if stat == "power":
+		amount = value
+	else:
+		super._set_upgraded(stat, value, cfg)
 
 func state_ints() -> Array[int]:
 	var a: Array[int] = super.state_ints()

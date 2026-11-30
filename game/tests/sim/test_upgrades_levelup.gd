@@ -147,3 +147,37 @@ func test_price_of_does_not_mutate() -> void:
 	assert_eq(w.price_of("area"), 40)
 	assert_eq(w._prices.size(), 0)
 	assert_eq(w.state_hash(), h)
+
+## #41: Vorschau == tatsaechliches Ergebnis (HUD dupliziert keine Formeln mehr).
+func test_preview_matches_apply() -> void:
+	var w := _world()
+	var cfg: Dictionary = w.rules["upgrades"]
+	for item in ["single", "area", "gold_gen"]:
+		var b := _tower(w, item, Vector2i(2 + w.buildings.size(), 2))
+		for stat in ["power", "range", "cooldown"]:
+			for i in 12:
+				var p := b.preview_upgrade(stat, cfg)
+				var before := [b.cooldown, b.level]
+				var ok := b.apply_upgrade(stat, cfg)
+				assert_eq(ok, p["ok"], "%s %s" % [item, stat])
+				if ok:
+					var v: int = b.cooldown if stat == "cooldown" else (b.get("range_fx") if stat == "range" else (b.get("damage") if item != "gold_gen" else b.get("amount")))
+					assert_eq(v, p["to"], "%s %s" % [item, stat])
+					assert_eq(b.level, before[1] + 1)
+
+func test_data_driven_shop_and_levelup() -> void:
+	var w := _world()
+	assert_eq(w.shop_order(), ["single", "area", "gold_gen", "exp_gen"] as Array[String])
+	assert_eq(w.shop_name("single"), "Einzelturm")
+	assert_eq(w.levelup_value("dmg_single"), 25)
+	assert_eq(w.levelup_option("gold_per_sec")["effect"], "gold_per_sec")
+	w.pending_choices = [["dmg_area", "gold_per_sec", "exp_per_sec"]]
+	assert_true(w.choose_levelup(0))
+	assert_eq(w.damage_permille("area"), 1250)
+
+func test_next_wave_tick() -> void:
+	var w := _world()
+	var first: int = w.rules["wave"]["first_tick"]
+	assert_eq(w.next_wave_tick(), first)
+	w.director.wave = 3
+	assert_eq(w.next_wave_tick(), first + 3 * int(w.rules["wave"]["interval_ticks"]))

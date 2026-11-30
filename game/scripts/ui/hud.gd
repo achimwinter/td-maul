@@ -7,16 +7,8 @@ signal restart_requested
 signal shop_item_changed(item_id: String)
 signal selection_changed(building_id: int)
 
-const SHOP_ORDER: Array[String] = ["single", "area", "gold_gen", "exp_gen"]
-const SHOP_NAMES := {"single": "Einzelturm", "area": "Flächenturm", "gold_gen": "Goldmine", "exp_gen": "Erfahrungsquelle"}
-const OPTION_TEXT := {
-	"exp_per_sec": "+1 EXP pro Sekunde",
-	"gold_per_sec": "+1 Gold pro Sekunde",
-	"dmg_single": "+25 % Schaden\nEinzelturm",
-	"dmg_area": "+25 % Schaden\nFlächenturm",
-}
-
 var runner: LevelRunner
+var _shop_row: HBoxContainer   # Shop-Buttons entstehen aus world.shop_order() (Daten), sobald eine Welt existiert
 var selected_item := ""
 var selected_building := 0
 
@@ -139,7 +131,11 @@ func _build_shop(root: Control) -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 8)
 	vb.add_child(hb)
-	for id in SHOP_ORDER:
+	_shop_row = hb
+
+func _populate_shop(w: SimWorld) -> void:
+	var hb := _shop_row
+	for id in w.shop_order():
 		var b := Button.new()
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(176, 60)
@@ -253,17 +249,18 @@ func _process(_delta: float) -> void:
 	_exp_bar.max_value = w.exp_needed
 	_exp_bar.value = w.exp
 	_hp.text = "%d / %d" % [maxi(w.base_hp, 0), w.rules["base_hp"]]
-	var wc: Dictionary = w.rules["wave"]
-	var next_tick: int = wc["first_tick"] + w.wave_number() * wc["interval_ticks"]
+	var next_tick := w.next_wave_tick()
 	_wave.text = "Welle %d  ·  nächste in %d s" % [w.wave_number(), maxi(0, next_tick - w.tick) / SimWorld.TICKS_PER_SECOND]
 	var coop: bool = runner.tick_source != null and runner.tick_source.is_networked()
 	for i in _speed_btns.size():
 		_speed_btns[i].visible = not coop   # Koop: Takt fix (ADR-0014)
 		_speed_btns[i].set_pressed_no_signal(runner.speed == i)
-	for id in SHOP_ORDER:
+	if _shop_btns.is_empty():
+		_populate_shop(w)
+	for id in _shop_btns:
 		var b: Button = _shop_btns[id]
 		var price := w.price_of(id)
-		b.text = "%s\n%d Gold" % [tr(SHOP_NAMES[id]), price]
+		b.text = "%s\n%d Gold" % [tr(w.shop_name(id)), price]
 		b.disabled = false
 		b.modulate = Color.WHITE if w.gold >= price else Color(1, 0.6, 0.6)
 		b.set_pressed_no_signal(selected_item == id)
@@ -283,22 +280,24 @@ func _update_upgrade_panel(w: SimWorld) -> void:
 	var cfg: Dictionary = w.rules["upgrades"]
 	var price := w.upgrade_price(b)
 	var affordable := w.gold >= price
-	_up_title.text = "%s  (Stufe %d)" % [tr(SHOP_NAMES.get(b.def_id, b.def_id)), b.level]
+	_up_title.text = "%s  (Stufe %d)" % [tr(w.shop_name(b.def_id)), b.level]
 	if b is Tower:
 		var t := b as Tower
 		_up_info.text = "Schaden %d · Reichweite %.1f · Cooldown %.2f s" % [t.damage, Fx.to_float(t.range_fx), float(t.cooldown) / SimWorld.TICKS_PER_SECOND]
-		_set_up_btn("power", "Schaden  %d → %d" % [t.damage, Building.boost(t.damage, cfg["power_permille"])], price, affordable)
-		_set_up_btn("range", "Reichweite  %.1f → %.1f" % [Fx.to_float(t.range_fx), Fx.to_float(Building.boost(t.range_fx, cfg["range_permille"]))], price, affordable)
+		var pp := b.preview_upgrade("power", cfg)
+		var pr := b.preview_upgrade("range", cfg)
+		_set_up_btn("power", "Schaden  %d → %d" % [pp["from"], pp["to"]], price, affordable)
+		_set_up_btn("range", "Reichweite  %.1f → %.1f" % [Fx.to_float(pr["from"]), Fx.to_float(pr["to"])], price, affordable)
 	else:
 		var u := b as Utility
 		_up_info.text = "+%d %s alle %.1f s" % [u.amount, "Gold" if u.produces == "gold" else "EXP", float(u.cooldown) / SimWorld.TICKS_PER_SECOND]
-		_set_up_btn("power", "Ertrag  %d → %d" % [u.amount, Building.boost(u.amount, cfg["power_permille"])], price, affordable)
+		var pu := b.preview_upgrade("power", cfg)
+		_set_up_btn("power", "Ertrag  %d → %d" % [pu["from"], pu["to"]], price, affordable)
 		_up_btns["range"].visible = false
 	if b is Tower:
 		_up_btns["range"].visible = true
-	var cd_min: bool = b.cooldown <= int(cfg["min_cooldown"])
-	var new_cd := maxi(int(cfg["min_cooldown"]), mini(b.cooldown - 1, b.cooldown * int(cfg["cooldown_permille"]) / 1000))
-	_set_up_btn("cooldown", "Cooldown  %.2f → %.2f s" % [float(b.cooldown) / SimWorld.TICKS_PER_SECOND, float(new_cd) / SimWorld.TICKS_PER_SECOND] if not cd_min else "Cooldown  (Minimum)", price, affordable and not cd_min)
+	var pc := b.preview_upgrade("cooldown", cfg)
+	_set_up_btn("cooldown", "Cooldown  %.2f → %.2f s" % [float(pc["from"]) / SimWorld.TICKS_PER_SECOND, float(pc["to"]) / SimWorld.TICKS_PER_SECOND] if pc["ok"] else "Cooldown  (Minimum)", price, affordable and pc["ok"])
 
 func _set_up_btn(stat: String, text: String, price: int, enabled: bool) -> void:
 	var b: Button = _up_btns[stat]
@@ -313,4 +312,4 @@ func _update_levelup(w: SimWorld) -> void:
 	var opts: Array = w.pending_choices[0]
 	_lvl_title.text = "Level %d erreicht – wähle eine Belohnung%s" % [w.level, ("  (+%d weitere)" % (w.pending_choices.size() - 1)) if w.pending_choices.size() > 1 else ""]
 	for i in 3:
-		_lvl_btns[i].text = tr(OPTION_TEXT[opts[i]])
+		_lvl_btns[i].text = tr(w.levelup_option(opts[i])["text"]).replace("{v}", str(w.levelup_value(opts[i])))

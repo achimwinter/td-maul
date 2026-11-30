@@ -28,7 +28,8 @@ var exp_needed := 0
 var exp_per_sec := 0
 var gold_per_sec := 0
 var pending_choices: Array = []    ## Warteschlange offener Level-up-Wahlen; je Eintrag 3 Options-ids
-const LEVELUP_OPTIONS: Array[String] = ["exp_per_sec", "gold_per_sec", "dmg_single", "dmg_area"]
+var _levelup_by_id: Dictionary = {}   ## Option-id -> Definition (rules.levelup.options)
+var _levelup_ids: Array[String] = []  ## Options-ids in Datenreihenfolge
 var fired: Array[int] = []         ## Turm-ids, die diesen Tick gefeuert haben (nur Darstellung)
 ## Nur Darstellung (wie `fired`): Ereignisse dieses Ticks als Dictionaries {"type": "enemy_died"|"enemy_reached_base"|
 ## "utility_produced", "id", ...}. Wird zu Beginn von step() geleert, nicht im Hash, nicht im Snapshot.
@@ -59,6 +60,11 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 	rules = p_rules
 	_content_hash = 0
 	shop_defs = p_shop
+	_levelup_ids.clear()
+	_levelup_by_id.clear()
+	for o in rules["levelup"]["options"]:
+		_levelup_ids.append(o["id"])
+		_levelup_by_id[o["id"]] = o
 	var m: Dictionary = rules["map"]
 	map = MapDef.generate(rng, m["width"], m["height"], m["roads"], m["margin"])
 	gold = rules["start_gold"]
@@ -114,13 +120,40 @@ func choose_levelup(index: int) -> bool:
 	if pending_choices.is_empty() or index < 0 or index >= 3:
 		return false
 	var opt: String = pending_choices.pop_front()[index]
-	var cfg: Dictionary = rules["levelup"]
-	match opt:
-		"exp_per_sec": exp_per_sec += cfg["exp_per_sec"]
-		"gold_per_sec": gold_per_sec += cfg["gold_per_sec"]
-		"dmg_single": dmg_bonus["single"] = dmg_bonus.get("single", 0) + cfg["damage_permille"]
-		"dmg_area": dmg_bonus["area"] = dmg_bonus.get("area", 0) + cfg["damage_permille"]
+	var o: Dictionary = _levelup_by_id[opt]
+	match o["effect"]:
+		"exp_per_sec": exp_per_sec += o["amount"]
+		"gold_per_sec": gold_per_sec += o["amount"]
+		"damage": dmg_bonus[o["mode"]] = dmg_bonus.get(o["mode"], 0) + o["amount"]
+		_: push_error("Unbekannter Level-up-Effekt: %s" % o["effect"])
 	return true
+
+## Definition einer Level-up-Option (Daten aus rules.json): id, effect, amount, divisor, text, ggf. mode.
+func levelup_option(opt_id: String) -> Dictionary:
+	return _levelup_by_id.get(opt_id, {})
+
+## Anzeigewert einer Option (amount / divisor), z.B. 250 Promille -> 25 (%).
+func levelup_value(opt_id: String) -> int:
+	var o := levelup_option(opt_id)
+	return int(o.get("amount", 0)) / maxi(1, int(o.get("divisor", 1)))
+
+## Shop-Ids in Anzeigereihenfolge (Feld "order", dann id).
+func shop_order() -> Array[String]:
+	var ids: Array[String] = []
+	for id in shop_defs:
+		ids.append(id)
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		var oa: int = shop_defs[a].get("order", 1000)
+		var ob: int = shop_defs[b].get("order", 1000)
+		return oa < ob if oa != ob else a < b)
+	return ids
+
+func shop_name(item_id: String) -> String:
+	return shop_defs.get(item_id, {}).get("name", item_id)
+
+## Tick, in dem die nächste Welle startet (0 = Director fehlt).
+func next_wave_tick() -> int:
+	return director.next_wave_tick() if director != null else 0
 
 func _check_level_up() -> void:
 	while exp_needed > 0 and exp >= exp_needed:
@@ -128,7 +161,7 @@ func _check_level_up() -> void:
 		level += 1
 		exp_needed = _grow(exp_needed, int(rules["levels"]["exp_growth_permille"]))
 		# 3 verschiedene Optionen (Fisher-Yates mit Stream "levelup")
-		var pool := LEVELUP_OPTIONS.duplicate()
+		var pool := _levelup_ids.duplicate()
 		for i in range(pool.size() - 1, 0, -1):
 			var j := rng.range_int("levelup", i + 1)
 			var t = pool[i]
@@ -337,7 +370,7 @@ func state_hash() -> int:
 	h.add_all([level, exp_needed, exp_per_sec, gold_per_sec, pending_choices.size()])
 	for ch in pending_choices:
 		for o in ch:
-			h.add(LEVELUP_OPTIONS.find(o))
+			h.add(_levelup_ids.find(o))
 	var ids: Array = buy_counts.keys()
 	ids.sort()
 	for k in ids:

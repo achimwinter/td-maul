@@ -27,6 +27,10 @@ func hp_for_wave(n: int) -> int:  ## n ab 0
 		_hp_by_wave.append(mini(Fx.SAT, maxi(prev, Fx.mulpermille(prev, _cfg["hp_growth_permille"]))))
 	return _hp_by_wave[n]
 
+## Starttick der nächsten (noch nicht gestarteten) Welle.
+func next_wave_tick() -> int:
+	return int(_cfg["first_tick"]) + wave * int(_cfg["interval_ticks"])
+
 func enemies_for_wave(n: int) -> int:
 	return _cfg["enemies_base"] + n / _cfg["extra_every_waves"]
 

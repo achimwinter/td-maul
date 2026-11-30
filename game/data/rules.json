@@ -34,8 +34,11 @@
     "exp_growth_permille": 1300
   },
   "levelup": {
-    "exp_per_sec": 1,
-    "gold_per_sec": 1,
-    "damage_permille": 250
+    "options": [
+      { "id": "exp_per_sec", "effect": "exp_per_sec", "amount": 1, "divisor": 1, "text": "+{v} EXP pro Sekunde" },
+      { "id": "gold_per_sec", "effect": "gold_per_sec", "amount": 1, "divisor": 1, "text": "+{v} Gold pro Sekunde" },
+      { "id": "dmg_single", "effect": "damage", "mode": "single", "amount": 250, "divisor": 10, "text": "+{v} % Schaden\nEinzelturm" },
+      { "id": "dmg_area", "effect": "damage", "mode": "area", "amount": 250, "divisor": 10, "text": "+{v} % Schaden\nFlächenturm" }
+    ]
   }
 }

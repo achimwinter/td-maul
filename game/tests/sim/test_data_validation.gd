@@ -7,7 +7,6 @@ const RULES_INT_FIELDS := {
 	"enemy": ["gold", "exp", "damage", "speed"],
 	"upgrades": ["power_permille", "cooldown_permille", "range_permille", "min_cooldown"],
 	"levels": ["exp_base", "exp_growth_permille"],
-	"levelup": ["exp_per_sec", "gold_per_sec", "damage_permille"],
 }
 
 func _all_json(dir_path: String, out: Array) -> void:
@@ -110,8 +109,17 @@ func test_shop_id_matches_filename() -> void:
 
 func test_levelup_options_have_config() -> void:
 	var r: Dictionary = Registry.load_json("res://data/rules.json")
-	assert_true(SimWorld.LEVELUP_OPTIONS.size() >= 3, "mind. 3 Optionen fuer eine 3er-Wahl")
-	assert_true(r["levelup"]["exp_per_sec"] > 0 and r["levelup"]["gold_per_sec"] > 0 and r["levelup"]["damage_permille"] > 0)
+	var opts: Array = r["levelup"]["options"]
+	assert_true(opts.size() >= 3, "mind. 3 Optionen fuer eine 3er-Wahl")
+	var ids := {}
+	for o in opts:
+		assert_true(not ids.has(o["id"]), "doppelte Option %s" % o["id"])
+		ids[o["id"]] = true
+		assert_true(o["effect"] in ["exp_per_sec", "gold_per_sec", "damage"], "Effekt %s" % o["id"])
+		assert_true(typeof(o["amount"]) == TYPE_INT and o["amount"] > 0 and o["divisor"] >= 1, o["id"])
+		assert_true(o["text"] is String and "{v}" in o["text"], "Text %s" % o["id"])
+		if o["effect"] == "damage":
+			assert_true(o.has("mode"), "damage ohne mode: %s" % o["id"])
 
 func test_tower_modes_have_shop_entry() -> void:
 	## Jeder Level-up-Schadensmodus braucht einen passenden Turm im Shop.

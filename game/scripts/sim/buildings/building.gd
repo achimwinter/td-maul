@@ -46,17 +46,30 @@ func load_dict(d: Dictionary) -> void:
 	cooldown = d["cooldown"]
 	_cd_left = d["cd_left"]
 
-## Upgrade anwenden. stat: "power" | "cooldown" | "range". false = nicht möglich (keine Kosten).
-func apply_upgrade(stat: String, cfg: Dictionary) -> bool:
+## Vorschau eines Upgrades ohne Wirkung: {"ok": bool, "from": int, "to": int}. Einheit je stat: Schaden/Ertrag (int),
+## Reichweite (Fixed-Point), Cooldown (Ticks). Einzige Quelle der Formeln (auch für HUD-Anzeige).
+func preview_upgrade(stat: String, cfg: Dictionary) -> Dictionary:
 	if stat == "cooldown":
 		var lowest: int = cfg["min_cooldown"]
 		if cooldown <= lowest:
-			return false
-		cooldown = maxi(lowest, mini(cooldown - 1, cooldown * int(cfg["cooldown_permille"]) / 1000))
+			return {"ok": false, "from": cooldown, "to": cooldown}
+		return {"ok": true, "from": cooldown,
+			"to": maxi(lowest, mini(cooldown - 1, cooldown * int(cfg["cooldown_permille"]) / 1000))}
+	return {"ok": false, "from": 0, "to": 0}
+
+## Upgrade anwenden. stat: "power" | "cooldown" | "range". false = nicht möglich (keine Kosten).
+func apply_upgrade(stat: String, cfg: Dictionary) -> bool:
+	var p := preview_upgrade(stat, cfg)
+	if not p["ok"]:
+		return false
+	_set_upgraded(stat, p["to"], cfg)
+	level += 1
+	return true
+
+func _set_upgraded(stat: String, value: int, _cfg: Dictionary) -> void:
+	if stat == "cooldown":
+		cooldown = value
 		_cd_left = mini(_cd_left, cooldown)
-		level += 1
-		return true
-	return false
 
 ## Wert um `permille` erhöhen (mindestens +1), saturiert bei `cap` (Standard Fx.SAT).
 static func boost(v: int, permille: int, cap := Fx.SAT) -> int:

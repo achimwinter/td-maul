@@ -39,18 +39,24 @@ func step(world: SimWorld) -> void:
 	_cd_left = cooldown
 	world.fired.append(id)   # nur für die Darstellung (nicht Teil des Hashes)
 
-func apply_upgrade(stat: String, cfg: Dictionary) -> bool:
+func preview_upgrade(stat: String, cfg: Dictionary) -> Dictionary:
 	match stat:
 		"power":
-			damage = Building.boost(damage, cfg["power_permille"])
+			return {"ok": true, "from": damage, "to": Building.boost(damage, cfg["power_permille"])}
 		"range":
-			range_fx = Building.boost(range_fx, cfg["range_permille"], Building.RANGE_CAP)
+			return {"ok": true, "from": range_fx, "to": Building.boost(range_fx, cfg["range_permille"], Building.RANGE_CAP)}
+	return super.preview_upgrade(stat, cfg)
+
+func _set_upgraded(stat: String, value: int, cfg: Dictionary) -> void:
+	match stat:
+		"power":
+			damage = value
+		"range":
+			range_fx = value
 			if mode == "area":
 				radius_fx = Building.boost(radius_fx, cfg["range_permille"], Building.RANGE_CAP)
 		_:
-			return super.apply_upgrade(stat, cfg)
-	level += 1
-	return true
+			super._set_upgraded(stat, value, cfg)
 
 func state_ints() -> Array[int]:
 	var a: Array[int] = super.state_ints()
