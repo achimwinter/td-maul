@@ -11,7 +11,7 @@ func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
 	_setup_base(def, p_cell, p_owner)
 	produces = def["produces"]
 	amount = def["amount"]
-	_cd_left = cooldown
+	_cd_left = cooldown + 1   # erster Ertrag cooldown Ticks nach dem Bau (Bau-Tick zählt mit)
 
 func kind() -> String:
 	return "utility"

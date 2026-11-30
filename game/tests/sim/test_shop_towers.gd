@@ -126,3 +126,39 @@ func test_buy_command_serializes() -> void:
 	w.submit(c)
 	w.step()
 	assert_eq(w.gold, 30)
+
+## Regression #37: Periode == cooldown Ticks (nicht cooldown + 1).
+func test_utility_period_equals_cooldown() -> void:
+	var w := _world()
+	w.gold = 200
+	_buy(w, "gold_gen", Vector2i(2, 2))
+	var fire_ticks: Array[int] = []
+	var last := w.gold
+	for i in 130:
+		w.step()
+		if i == 0:
+			last = w.gold
+		elif w.gold != last:
+			fire_ticks.append(i)
+			last = w.gold
+	assert_eq(fire_ticks, [40, 80, 120] as Array[int])
+
+func test_tower_period_equals_cooldown() -> void:
+	var w := _world()
+	_buy(w, "single", _beside_road(w, 6))
+	w.step()
+	var e := w.spawn_enemy(0, 100000)
+	e.set_road_index(6)
+	var shots: Array[int] = []
+	for i in 40:
+		w.step()
+		if w.fired.has(w.building_at(_beside_road_cell(w)).id):
+			shots.append(i)
+	assert_eq(shots[1] - shots[0], 10)
+	assert_eq(shots[2] - shots[1], 10)
+
+func _beside_road_cell(w: SimWorld) -> Vector2i:
+	for e in w.entities:
+		if e is Tower:
+			return (e as Tower).cell
+	return Vector2i(-1, -1)

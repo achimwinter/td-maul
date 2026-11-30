@@ -20,10 +20,12 @@ func _setup_base(def: Dictionary, p_cell: Vector2i, p_owner: int) -> void:
 	y = c.y
 	cooldown = def["cooldown"]
 
-func _tick_cooldown() -> bool:  ## true, wenn bereit zu handeln
+## true, wenn bereit zu handeln. `_cd_left` zählt die Ticks bis zur nächsten Aktion: Wer in
+## Tick T handelt und `_cd_left = cooldown` setzt, handelt wieder in Tick T + cooldown (Periode = cooldown).
+func _tick_cooldown() -> bool:
 	if _cd_left > 0:
 		_cd_left -= 1
-		return false
+		return _cd_left == 0
 	return true
 
 func state_ints() -> Array[int]:
