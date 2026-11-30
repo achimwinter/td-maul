@@ -2,7 +2,7 @@
 
 > Einstiegspunkt für frische Agents/Sessions nach `/clear`. Lies diese Datei **zuerst**, danach `CLAUDE.md`. Halte sie kurz (< 120 Zeilen) und aktuell: sie beschreibt den **Ist-Zustand**, nicht die Historie (die steht in Git/ADRs/Sprint-Notizen).
 
-**Zuletzt aktualisiert:** 2026-11-30 · **von:** Claude (M2-Session)
+**Zuletzt aktualisiert:** 2026-11-30 · **von:** Claude (Koordinations-Session)
 
 ## 1. Projekt in 3 Sätzen
 Roguelike-Tower-Defense mit Koop, Godot 4.4 (GDScript), Web-Export auf GitHub Pages, Koop per WebRTC + deterministischem Lockstep. Live: https://achimwinter.github.io/td-rogue/ · Repo: https://github.com/achimwinter/td-rogue (public).
@@ -15,20 +15,17 @@ Roguelike-Tower-Defense mit Koop, Godot 4.4 (GDScript), Web-Export auf GitHub Pa
 - Export lokal: `cd game && ~/tools/godot/godot --headless --export-release Web ../build/index.html`, testen mit `python3 -m http.server -d build 8000`
 
 ## 3. Aktueller Stand
-- **Verbindliche Spielidee:** `CORE_IDEA.md` (PO). Umsetzung/Annahmen: `docs/DESIGN.md`, Entscheidung: ADR-0013.
-- **Meilenstein:** M0, M1, **M2 (Kernidee-Sim) fertig**. M3 (Spielbar im Browser) umgesetzt. Nächster: **M4 Koop**.
-- **Sim ist komplett headless spielbar (51 Tests):**
-  - `core/`: `Fx`, `RngStreams`, `Registry`
-  - `sim/`: `SimWorld` (20 Ticks/s; setup(rules, shop); Preise, Level-up-Queue, passive Einnahmen), `Command`+`CommandCatalog` (`BuyCommand`, `UpgradeCommand`, `ChooseLevelUpCommand`), `map/{MapGen,MapDef}`, `enemies/{Enemy,WaveDirector}`, `buildings/{Building,Tower,Utility}`
-  - Daten: `game/data/rules.json` (alle globalen Zahlen), `game/data/shop/*.json` (single, area, gold_gen, exp_gen)
-  - Darstellungshilfen der Sim: `world.fired` (Turm-ids, die diesen Tick feuerten), `world.pending_choices`, `world.map.roads/base`
-- **Tests:** `cd game && ~/tools/godot/godot --headless --path . -s tests/run_tests.gd` (CI bricht auch bei `SCRIPT ERROR` ab). Karte 100x100 generieren dauert ~0.5-1 s (einmal pro Run).
-- **Workflow:** Issues -> Branch -> PR -> CI grün -> Squash-Merge (siehe `docs/PROZESS.md`). `gh` hier ohne `label`, `pr checks --watch`, `issue close -c`; Labels via `gh api`, CI via `gh run watch <id>`.
-- **Darstellung (M3):** `scripts/level_runner.gd` (20-Hz-Takt, Input-Delay, Commands), `scripts/view/{world_view,camera_rig}.gd` (prozedurale Platzhalter-Grafik), `scripts/ui/hud.gd` (HUD, Shop, Upgrade-Panel, Level-up-Dialog, Game Over), `scripts/main.gd` (Verdrahtung, Maus-/Tastatureingabe).
-- **Screenshot-Hook:** `cd game && xvfb-run -a ~/tools/godot/godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --shot=/pfad/bild.png` (Autoplay, speichert PNG).
+- **Verbindliche Spielidee:** `CORE_IDEA.md` (PO). Umsetzung/Annahmen: `docs/DESIGN.md`, ADR-0013. Der PO hat die Freigabe **bis M8** erteilt und wünscht die Nutzung der Rollen-Agents (`.claude/agents/`) — der Auftraggeber (Hauptsession) koordiniert, Rollen setzen in eigenen Worktrees (`isolation: worktree`) und PRs um, Reviews macht der `lead-architect` (nur lesend, Findings als `[Review]`-Issues).
+- **Meilensteine:** M0-M4 fertig, **M5 Phase 1 (Optik) fertig**, M5 Phase 2 (Audio, Juice) offen. Live: https://achimwinter.github.io/td-rogue/ (spielbar, Solo + Koop-Lobby).
+- **Sim (headless, ~107 Tests):** `core/` (Fx, RngStreams, Registry), `sim/` (SimWorld mit Snapshot/Restore + Content-Hash, Commands Buy/Upgrade/ChooseLevelUp, MapGen, Enemy, WaveDirector, Tower, Utility; Performance-Raster #39 gemergt). Daten: `game/data/rules.json`, `game/data/shop/*.json`.
+- **Koop (M4):** `game/scripts/net/` (Transport, LoopbackTransport, WebRtcTransport, Copy/Paste-Signaling `TDR1:`, `LockstepSession`, `TickSource`), `ui/main_menu.gd`, `net_overlay.gd`, ADR-0014. Im Koop Speed fix 1x, keine Pause; kein Reconnect; Beitritt nur in Lobby. **Nicht getestet:** zwei echte Browser/Netze/NAT (nur lokaler Chrome-E2E `tools/net/browser_e2e.mjs`). PO soll Koop zu zweit ausprobieren.
+- **Optik (M5-1):** Atlas-Assets per `tools/art/gen_art.py` (Pillow), `docs/ART.md`, `view/{terrain_view,world_view,art,particle_fx}.gd`, `ui/ui_theme.gd`. Assets ~75 KB, Web-Export-Engine 43 MB wasm (unverändert).
+- **Tests:** `cd game && ~/tools/godot/godot --headless --import; ~/tools/godot/godot --headless --path . -s tests/run_tests.gd` (CI bricht auch bei `SCRIPT ERROR`). Screenshot-Hook: `xvfb-run -a ~/tools/godot/godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --shot=/pfad.png`. Bot-Balancing: `game/tools/bot_runner.gd`, Auswertung `docs/balance/REPORT.md` (qa-engineer).
+- **Workflow:** Issues -> Branch -> PR -> CI grün -> Squash-Merge. `gh` hier ohne `label`, `pr checks --watch`, `issue close -c`.
 
 ## 4. In Arbeit / als Nächstes
-M4 Koop (netcode-engineer): Transport, Signaling, Lockstep, Hash-Check, Resync, Lobby. Danach M5-M8 laut `docs/PLAN.md`. PO hat Freigabe bis M8 erteilt und wünscht die Nutzung der Rollen-Agents (`.claude/agents/`).
+- Laufende Rollen: gameplay-engineer (Sim-Issues #37-#43), technical-artist (View-Review-Issues #63-#69), qa-engineer (Balancing-Harness), lead-architect (Netcode-Review). Siehe offene Issues.
+- Danach: game-designer (Balancing aus `docs/balance/REPORT.md`), M5 Phase 2 Audio, M6 Inhalt/Balancing, M7 Release (devops-release: Bundle/Ladezeit, Kartengenerierung im Web #40, Relay-Signaling, Touch, PWA), M8 laut `docs/PLAN.md` (Polish/Stabilisierung).
 
 ## 5. Offene Entscheidungen / Fragen an PO (Achim)
 - Keine Branch-Protection auf `main` gesetzt (PO wünscht Prozess-Disziplin statt technischer Sperre).
