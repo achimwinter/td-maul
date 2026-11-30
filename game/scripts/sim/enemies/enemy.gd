@@ -6,6 +6,7 @@ var road: Array
 var idx := 0              ## aktuelle Kachel auf der Straße
 var sub := 0              ## Fortschritt zur nächsten Kachel, 0..999
 var hp: int
+var max_hp: int            ## nur für die Anzeige (Lebensbalken)
 var speed_per_tick: int
 var damage: int
 var x: int
@@ -14,6 +15,7 @@ var y: int
 func _init(p_road: Array = [], p_hp := 0, p_speed := 1000, p_damage := 1) -> void:
 	road = p_road
 	hp = p_hp
+	max_hp = p_hp
 	speed_per_tick = p_speed / SimWorld.TICKS_PER_SECOND
 	damage = p_damage
 	if not road.is_empty():

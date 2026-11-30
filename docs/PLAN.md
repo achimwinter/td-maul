@@ -5,7 +5,7 @@
 | **M0 Fundament** ✅ | Projekt, Export, Pages-Deploy | Live auf GitHub Pages |
 | **M1 Sim-Basis** ✅ | Fixed-Point, RNG, Commands, Tick-Welt, Determinismus-Tests | Wiederverwendbarer Kern |
 | **M2 Kernidee-Sim** ✅ | 100x100-Kartengenerator, Straßen, Wellen mit exponentieller HP, Shop, Türme (single/area), Hilfsgebäude, Upgrades, Level-up-Wahl, EXP/Gold | Vollständiges Spiel headless testbar (siehe `docs/DESIGN.md`) |
-| **M3 Spielbar im Browser** | View-Brücke, Kamera (Zoom/Pan für 100x100), Bauen/Shop-UI, HUD, Level-up-Dialog, Game Over | Solo spielbar auf Pages |
+| **M3 Spielbar im Browser** ✅ | View-Brücke, Kamera (Zoom/Pan für 100x100), Bauen/Shop-UI, HUD, Level-up-Dialog, Game Over | Solo spielbar auf Pages |
 | **M4 Koop** | WebRTC, Signaling (Copy/Paste), Lockstep, Hash-Check, Resync, Lobby | 2 Spieler zusammen |
 | **M5 Look & Feel** | Art-Pass, Shader, Partikel, Licht, Audio, Juice | Visuell ansprechend |
 | **M6 Balancing & Inhalt** | Bot-Balancing, weitere Turm-/Utility-/Level-up-Typen (Kernidee erweitern nur nach PO-Freigabe) | Wiederspielwert |

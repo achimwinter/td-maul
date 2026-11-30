@@ -16,7 +16,7 @@ Roguelike-Tower-Defense mit Koop, Godot 4.4 (GDScript), Web-Export auf GitHub Pa
 
 ## 3. Aktueller Stand
 - **Verbindliche Spielidee:** `CORE_IDEA.md` (PO). Umsetzung/Annahmen: `docs/DESIGN.md`, Entscheidung: ADR-0013.
-- **Meilenstein:** M0, M1, **M2 (Kernidee-Sim) fertig**. Nächster: **M3 Spielbar im Browser** (Issues #13-#16, Label `M3`).
+- **Meilenstein:** M0, M1, **M2 (Kernidee-Sim) fertig**. M3 (Spielbar im Browser) umgesetzt. Nächster: **M4 Koop**.
 - **Sim ist komplett headless spielbar (51 Tests):**
   - `core/`: `Fx`, `RngStreams`, `Registry`
   - `sim/`: `SimWorld` (20 Ticks/s; setup(rules, shop); Preise, Level-up-Queue, passive Einnahmen), `Command`+`CommandCatalog` (`BuyCommand`, `UpgradeCommand`, `ChooseLevelUpCommand`), `map/{MapGen,MapDef}`, `enemies/{Enemy,WaveDirector}`, `buildings/{Building,Tower,Utility}`
@@ -24,11 +24,11 @@ Roguelike-Tower-Defense mit Koop, Godot 4.4 (GDScript), Web-Export auf GitHub Pa
   - Darstellungshilfen der Sim: `world.fired` (Turm-ids, die diesen Tick feuerten), `world.pending_choices`, `world.map.roads/base`
 - **Tests:** `cd game && ~/tools/godot/godot --headless --path . -s tests/run_tests.gd` (CI bricht auch bei `SCRIPT ERROR` ab). Karte 100x100 generieren dauert ~0.5-1 s (einmal pro Run).
 - **Workflow:** Issues -> Branch -> PR -> CI grün -> Squash-Merge (siehe `docs/PROZESS.md`). `gh` hier ohne `label`, `pr checks --watch`, `issue close -c`; Labels via `gh api`, CI via `gh run watch <id>`.
-- **Noch ohne Darstellung:** `game/scripts/main.gd` ist weiter der Platzhalter.
+- **Darstellung (M3):** `scripts/level_runner.gd` (20-Hz-Takt, Input-Delay, Commands), `scripts/view/{world_view,camera_rig}.gd` (prozedurale Platzhalter-Grafik), `scripts/ui/hud.gd` (HUD, Shop, Upgrade-Panel, Level-up-Dialog, Game Over), `scripts/main.gd` (Verdrahtung, Maus-/Tastatureingabe).
+- **Screenshot-Hook:** `cd game && xvfb-run -a ~/tools/godot/godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --shot=/pfad/bild.png` (Autoplay, speichert PNG).
 
-## 4. In Arbeit / als Nächstes (M3)
-Issues #13-#16: (1) `view/` Brücke Sim->Nodes (Straßen, Basis, Gegner, Gebäude; Fixed->Float nur hier), (2) Level-Runner (20-Hz-Tick-Akkumulator in `_physics_process`, Commands mit Tick = aktueller Tick + Delay), (3) Kamera mit Zoom/Pan für 100x100 + Bauen per Maus mit Shop-Leiste, Upgrade-Panel, (4) HUD (Gold, EXP/Level, Basis-HP, Welle), Level-up-Dialog mit 3 Optionen, Game Over.
-Hinweis: UI sendet nur Commands. Danach M4 Koop laut `docs/PLAN.md`.
+## 4. In Arbeit / als Nächstes
+M4 Koop (netcode-engineer): Transport, Signaling, Lockstep, Hash-Check, Resync, Lobby. Danach M5-M8 laut `docs/PLAN.md`. PO hat Freigabe bis M8 erteilt und wünscht die Nutzung der Rollen-Agents (`.claude/agents/`).
 
 ## 5. Offene Entscheidungen / Fragen an PO (Achim)
 - Keine Branch-Protection auf `main` gesetzt (PO wünscht Prozess-Disziplin statt technischer Sperre).

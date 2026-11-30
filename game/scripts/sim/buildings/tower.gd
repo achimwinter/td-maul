@@ -7,6 +7,7 @@ var mode: String
 var damage: int
 var range_fx: int
 var radius_fx: int
+var last_target := Vector2i.ZERO   ## nur für die Anzeige (nicht im Hash)
 
 func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
 	if def.is_empty():
@@ -26,6 +27,7 @@ func step(world: SimWorld) -> void:
 	var target := _nearest_enemy(world)
 	if target == null:
 		return
+	last_target = Vector2i(target.x, target.y)
 	var dmg := damage * world.damage_permille(mode) / 1000
 	if mode == "area":
 		var r2 := radius_fx * radius_fx
