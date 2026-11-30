@@ -45,10 +45,11 @@ func set_road_index(i: int) -> void:
 	_update_pos()
 
 func _update_pos() -> void:
-	var a := MapDef.cell_center(road[idx])
-	var b := MapDef.cell_center(road[mini(idx + 1, road.size() - 1)])
-	x = a.x + (b.x - a.x) * sub / Fx.ONE
-	y = a.y + (b.y - a.y) * sub / Fx.ONE
+	# == Kachelmitte a + (Mitte b - Mitte a) * sub / ONE, ohne Zwischenobjekte (Hotpath). Division schneidet zur Null ab.
+	var a: Vector2i = road[idx]
+	var b: Vector2i = road[mini(idx + 1, road.size() - 1)]
+	x = a.x * Fx.ONE + Fx.ONE / 2 + (b.x - a.x) * sub
+	y = a.y * Fx.ONE + Fx.ONE / 2 + (b.y - a.y) * sub
 
 ## Fortschritt entlang der Straße (nur zur Anzeige/Statistik).
 func progress() -> int:
@@ -60,6 +61,7 @@ func take_damage(world: SimWorld, amount: int) -> void:
 	hp -= amount
 	if hp <= 0:
 		alive = false
+		world.note_death()
 		world.on_enemy_killed(self)
 
 func state_ints() -> Array[int]:

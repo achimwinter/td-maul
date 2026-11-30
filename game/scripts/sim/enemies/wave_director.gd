@@ -7,7 +7,8 @@ const MAX_HP := Fx.SAT   ## Obergrenze gegen int64-Ueberlauf (Issue #50/#38)
 
 var _cfg: Dictionary
 var _queue: Array = []        ## [tick, road_index, hp], aufsteigend nach Einfügung
-var _next := 0
+var _next := 0                ## Index des nächsten Spawns in _queue (bereits getrimmt)
+var _spawned := 0             ## Anzahl bereits getrimmter (abgearbeiteter) Einträge
 var wave := 0                 ## Anzahl bereits gestarteter Wellen
 var _hp_by_wave: Array[int] = []
 
@@ -44,22 +45,27 @@ func step(world: SimWorld) -> void:
 	while _next < _queue.size() and _queue[_next][0] <= t:
 		world.spawn_enemy(_queue[_next][1], _queue[_next][2])
 		_next += 1
+	if _next >= 64:   # abgearbeitete Einträge verwerfen (Queue wächst sonst unbegrenzt)
+		_queue = _queue.slice(_next)
+		_spawned += _next
+		_next = 0
 
 func state_ints() -> Array[int]:
-	var a: Array[int] = [id, 1 if alive else 0, wave, _next, _queue.size()]
+	var a: Array[int] = [id, 1 if alive else 0, wave, _spawned + _next, _spawned + _queue.size()]
 	for q in _queue.slice(_next):   # Warteschlange nach _next: bestimmt kuenftige Spawns
 		a.append_array([q[0], q[1], q[2]])
 	return a
 
 func to_dict() -> Dictionary:
 	var d := super.to_dict()
-	d.merge({"wave": wave, "next": _next, "queue": _queue.duplicate(true), "hp": _hp_by_wave.duplicate()})
+	d.merge({"wave": wave, "next": _spawned + _next, "queue": _queue.slice(_next), "hp": _hp_by_wave.duplicate()})
 	return d
 
 func load_dict(d: Dictionary) -> void:
 	super.load_dict(d)
 	wave = d["wave"]
-	_next = d["next"]
+	_spawned = d["next"]   # Snapshot enthält den ganzen Rest; Zähler = Gesamtzahl bereits abgearbeitet
+	_next = 0
 	_queue = d["queue"].duplicate(true)
 	_hp_by_wave.clear()
 	for h in d["hp"]:

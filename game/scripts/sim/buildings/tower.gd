@@ -24,21 +24,16 @@ func kind() -> String:
 func step(world: SimWorld) -> void:
 	if not _tick_cooldown():
 		return
-	var target := _nearest_enemy(world)
+	if world.enemies.is_empty():
+		return
+	var target := world.nearest_enemy(x, y, range_fx)   # Gleichstand: kleinste id
 	if target == null:
 		return
 	last_target = Vector2i(target.x, target.y)
 	var dmg := damage * world.damage_permille(mode) / 1000
 	if mode == "area":
-		var r2 := radius_fx * radius_fx
-		var tx := target.x
-		var ty := target.y
-		for e in world.entities:
-			if e is Enemy and e.alive:
-				var dx: int = e.x - tx
-				var dy: int = e.y - ty
-				if dx * dx + dy * dy <= r2:
-					e.take_damage(world, dmg)
+		for e in world.enemies_in_radius(target.x, target.y, radius_fx):
+			e.take_damage(world, dmg)   # Schaden ist kommutativ => Reihenfolge egal
 	else:
 		target.take_damage(world, dmg)
 	_cd_left = cooldown
@@ -56,19 +51,6 @@ func apply_upgrade(stat: String, cfg: Dictionary) -> bool:
 			return super.apply_upgrade(stat, cfg)
 	level += 1
 	return true
-
-func _nearest_enemy(world: SimWorld) -> Enemy:
-	var best: Enemy = null
-	var best_d2 := range_fx * range_fx + 1
-	for e in world.entities:  # id aufsteigend => bei Gleichstand gewinnt die kleinste id
-		if e is Enemy and e.alive:
-			var dx: int = e.x - x
-			var dy: int = e.y - y
-			var d2 := dx * dx + dy * dy
-			if d2 < best_d2:
-				best_d2 = d2
-				best = e
-	return best
 
 func state_ints() -> Array[int]:
 	var a: Array[int] = super.state_ints()

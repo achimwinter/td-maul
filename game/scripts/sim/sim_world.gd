@@ -1,14 +1,18 @@
 class_name SimWorld
 extends RefCounted
 ## Deterministische Simulation (ADR-0004/0005/0008). Kennt keine Nodes.
-## Ablauf pro Tick: Commands dieses Ticks (sortiert) -> Entities in id-Reihenfolge -> Aufräumen -> tick++.
+## Ablauf pro Tick: Commands dieses Ticks (sortiert) -> Phase 1: alle Nicht-Gebäude (Director, Gegner)
+## in id-Reihenfolge -> Gegner-Raster bauen -> Phase 2: Gebäude in id-Reihenfolge (zielen auf das
+## Raster, d.h. auf die Positionen NACH der Bewegung) -> Aufräumen (nur wenn etwas gestorben ist) -> tick++.
 
 const TICKS_PER_SECOND := 20   ## 1 Kachel/s = exakt 50/1000 Kachel pro Tick
 
 var tick: int = 0
 var run_seed: int = 0
 var rng: RngStreams
-var entities: Array[SimEntity] = []
+var entities: Array[SimEntity] = []   ## alle Entities, id aufsteigend (Hash/Snapshot/Darstellung)
+var enemies: Array[Enemy] = []        ## Teilmenge: Gegner, id aufsteigend
+var buildings: Array[Building] = []   ## Teilmenge: Türme/Hilfsgebäude, id aufsteigend
 var gold: int = 0
 var exp: int = 0
 var kills: int = 0
@@ -31,6 +35,14 @@ var _next_id: int = 1
 var _pending: Dictionary = {}  # tick -> Array[Command]
 var _building_cells: Dictionary = {}  # Vector2i -> id
 var _prices: Dictionary = {}
+var _actors: Array[SimEntity] = []    ## Nicht-Gebäude (Director, Gegner, ...), id aufsteigend
+var _by_id: Dictionary = {}           ## id -> Entity
+var _dirty := false                   ## mindestens ein Entity ist gestorben => aufräumen
+const GRID_CELL := 4 * Fx.ONE         ## Kantenlänge einer Rasterzelle (4 Kacheln)
+var _grid_w := 0
+var _grid_h := 0
+var _grid_start := PackedInt32Array() ## Counting-Sort-Offsets je Zelle (Länge Zellen + 1)
+var _grid_items: Array[Enemy] = []    ## lebende Gegner, nach Zelle sortiert
 var _content_hash := 0
 var _upgrade_prices: Dictionary = {}   ## def_id -> Array: Preis je Upgrade-Stufe (reiner Cache, abgeleitet)
 
@@ -134,17 +146,10 @@ func wave_number() -> int:
 	return director.wave if director != null else 0
 
 func get_entity(entity_id: int) -> SimEntity:
-	for e in entities:
-		if e.id == entity_id:
-			return e
-	return null
+	return _by_id.get(entity_id)
 
 func enemy_count() -> int:
-	var n := 0
-	for e in entities:
-		if e is Enemy:
-			n += 1
-	return n
+	return enemies.size()
 
 func is_lost() -> bool:
 	return base_hp <= 0
@@ -152,8 +157,51 @@ func is_lost() -> bool:
 func add_entity(e: SimEntity) -> SimEntity:
 	e.id = _next_id
 	_next_id += 1
-	entities.append(e)
+	_register(e)
 	return e
+
+## Trägt ein Entity (mit gesetzter id) in alle Indizes ein. Auch für Snapshot-Restore.
+func _register(e: SimEntity) -> void:
+	entities.append(e)
+	_by_id[e.id] = e
+	if e is Building:
+		buildings.append(e)
+	else:
+		_actors.append(e)
+		if e is Enemy:
+			enemies.append(e)
+
+func _clear_entities() -> void:
+	entities.clear()
+	enemies.clear()
+	buildings.clear()
+	_actors.clear()
+	_by_id.clear()
+	_dirty = false
+
+## Ein Entity ist gestorben: im Tick-Ende aufräumen.
+func note_death() -> void:
+	_dirty = true
+
+## Entfernt tote Entities aus allen Listen (stabil, ohne Neuallokation).
+func _compact() -> void:
+	for e in entities:
+		if not e.alive:
+			_by_id.erase(e.id)
+	_compact_list(entities)
+	_compact_list(enemies)
+	_compact_list(buildings)
+	_compact_list(_actors)
+	_dirty = false
+
+static func _compact_list(a: Array) -> void:
+	var w := 0
+	for i in a.size():
+		var e = a[i]
+		if e.alive:
+			a[w] = e
+			w += 1
+	a.resize(w)
 
 ## Command für seinen Tick vormerken. Abgelehnt (false) werden: Commands in der Vergangenheit
 ## und Duplikate (gleicher Spieler/seq/Tick). Eine Obergrenze fuer Zukunfts-Ticks erzwingt die
@@ -190,12 +238,90 @@ func step() -> void:
 	if tick > 0 and tick % TICKS_PER_SECOND == 0:
 		gold += gold_per_sec
 		exp += exp_per_sec
-	for e in entities:  # Array-Reihenfolge == Erzeugungsreihenfolge
-		if e.alive:
-			e.step(self)
+	var i := 0
+	while i < _actors.size():  # Index statt for-in: Spawns dieses Ticks werden noch im selben Tick bewegt
+		var a := _actors[i]
+		if a.alive:
+			a.step(self)
+			if not a.alive:
+				_dirty = true
+		i += 1
+	if not enemies.is_empty():
+		_build_grid()
+	for b in buildings:
+		if b.alive:
+			b.step(self)
 	_check_level_up()
-	entities = entities.filter(func(e: SimEntity) -> bool: return e.alive)
+	if _dirty:
+		_compact()
 	tick += 1
+
+## Gegner-Raster (Counting-Sort, reihenfolge-stabil) für Zielsuche/Flächenschaden.
+func _build_grid() -> void:
+	_grid_w = (map.width * Fx.ONE) / GRID_CELL + 1
+	_grid_h = (map.height * Fx.ONE) / GRID_CELL + 1
+	var cells := _grid_w * _grid_h
+	_grid_start.resize(cells + 1)
+	_grid_start.fill(0)
+	var n := 0
+	for e in enemies:
+		if e.alive:
+			_grid_start[_cell_of(e.x, e.y) + 1] += 1
+			n += 1
+	for c in cells:
+		_grid_start[c + 1] += _grid_start[c]
+	var fillp := _grid_start.duplicate()
+	_grid_items.resize(n)
+	for e in enemies:   # id aufsteigend => je Zelle id aufsteigend
+		if e.alive:
+			var c := _cell_of(e.x, e.y)
+			_grid_items[fillp[c]] = e
+			fillp[c] += 1
+
+func _cell_of(x: int, y: int) -> int:
+	return clampi(y / GRID_CELL, 0, _grid_h - 1) * _grid_w + clampi(x / GRID_CELL, 0, _grid_w - 1)
+
+## Nächster lebender Gegner im Radius (Fixed-Point); bei Gleichstand gewinnt die kleinste id.
+## Gültig in Phase 2 des Ticks (Raster steht).
+func nearest_enemy(x: int, y: int, radius: int) -> Enemy:
+	var best: Enemy = null
+	var best_d2 := radius * radius + 1
+	var x0 := clampi((x - radius) / GRID_CELL, 0, _grid_w - 1)
+	var x1 := clampi((x + radius) / GRID_CELL, 0, _grid_w - 1)
+	var y0 := clampi((y - radius) / GRID_CELL, 0, _grid_h - 1)
+	var y1 := clampi((y + radius) / GRID_CELL, 0, _grid_h - 1)
+	for cy in range(y0, y1 + 1):
+		var row := cy * _grid_w
+		for k in range(_grid_start[row + x0], _grid_start[row + x1 + 1]):  # Zellen einer Zeile liegen zusammenhängend
+			var e: Enemy = _grid_items[k]
+			if not e.alive:
+				continue
+			var dx := e.x - x
+			var dy := e.y - y
+			var d2 := dx * dx + dy * dy
+			if d2 < best_d2 or (d2 == best_d2 and best != null and e.id < best.id):
+				best_d2 = d2
+				best = e
+	return best
+
+## Alle lebenden Gegner im Kreis (inkl. Rand). Reihenfolge unspezifiziert (Aufrufer darf nur kommutativ wirken).
+func enemies_in_radius(x: int, y: int, radius: int) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	var r2 := radius * radius
+	var x0 := clampi((x - radius) / GRID_CELL, 0, _grid_w - 1)
+	var x1 := clampi((x + radius) / GRID_CELL, 0, _grid_w - 1)
+	var y0 := clampi((y - radius) / GRID_CELL, 0, _grid_h - 1)
+	var y1 := clampi((y + radius) / GRID_CELL, 0, _grid_h - 1)
+	for cy in range(y0, y1 + 1):
+		var row := cy * _grid_w
+		for k in range(_grid_start[row + x0], _grid_start[row + x1 + 1]):
+			var e: Enemy = _grid_items[k]
+			if e.alive:
+				var dx := e.x - x
+				var dy := e.y - y
+				if dx * dx + dy * dy <= r2:
+					out.append(e)
+	return out
 
 func run(ticks: int) -> void:
 	for i in ticks:
@@ -277,7 +403,7 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) -> SimWorld:
 	var w := SimWorld.new(d["seed"])
 	w.setup(p_rules, p_shop)   # erzeugt Karte (deterministisch aus dem Seed)
-	w.entities.clear()
+	w._clear_entities()
 	w._building_cells.clear()
 	w.tick = d["tick"]
 	w.gold = d["gold"]
@@ -308,7 +434,7 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 			"utility":
 				e = Utility.new(p_shop[ed["def"]], Vector2i(ed["cx"], ed["cy"]), ed["owner"])
 		e.load_dict(ed)
-		w.entities.append(e)
+		w._register(e)
 		if e is Building:
 			w._building_cells[e.cell] = e.id
 	for t in d["pending"]:

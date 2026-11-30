@@ -106,11 +106,15 @@ func test_passive_income_per_second() -> void:
 
 func test_damage_bonus_applies() -> void:
 	var w := _world()
-	var t := _tower(w, "single", Vector2i(2, 2)) as Tower
+	var spot := Vector2i(-1, -1)
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if w.can_build_at(w.map.roads[0][6] + d):
+			spot = w.map.roads[0][6] + d
+			break
+	_tower(w, "single", spot)
 	w.dmg_bonus["single"] = 1000   # +100 %
 	var e := w.spawn_enemy(0, 100)
-	e.x = t.x + 1000
-	e.y = t.y
+	e.set_road_index(6)
 	w.step()
 	assert_eq(e.hp, 90)
 
