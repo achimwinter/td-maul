@@ -1,0 +1,39 @@
+name: Balance (Bot-Laeufe)
+# Kein PR-Gate: Bots spielen headless komplette Runs und schreiben eine Tabelle in die Job-Summary.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Seeds je Strategie"
+        default: "3"
+      strategy:
+        description: "Strategien (Komma-Liste oder all)"
+        default: "all"
+
+jobs:
+  bots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: barichello/godot-ci:4.4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Projekt importieren
+        run: cd game && godot --headless --import || true
+      - name: Bot-Laeufe
+        shell: bash
+        run: |
+          cd game
+          mkdir -p ../balance-out
+          godot --headless --path . -s tools/bot_runner.gd -- \
+            --seeds=${{ github.event.inputs.seeds || '3' }} \
+            --strategy=${{ github.event.inputs.strategy || 'all' }} \
+            --csv=../balance-out/runs.csv --md=../balance-out/summary.md 2>&1 | tee ../balance-out/log.txt
+          if grep -q 'SCRIPT ERROR' ../balance-out/log.txt; then echo 'Skriptfehler'; exit 1; fi
+          cat ../balance-out/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: balance
+          path: balance-out/
