@@ -22,7 +22,5 @@
 - `build/` Export-Output (ignoriert)
 - `.github/workflows/deploy.yml` baut bei Push auf `main` und deployt auf Pages
 
-## Spielidee (Entwurf)
-- Pro Run: verzweigte Karte (Slay-the-Spire-artig), jeder Knoten = TD-Level mit Wellen.
-- Nach jeder Welle/Level: Roguelike-Wahl (Turm, Relikt, Upgrade), Koop: jeder wählt, Auswahl teils geteilt.
-- Meta-Fortschritt in `localStorage` (Godot `user://` -> IndexedDB im Browser).
+## Spielidee
+Siehe `CORE_IDEA.md` (verbindlich) und `docs/DESIGN.md` (Umsetzung/Annahmen).

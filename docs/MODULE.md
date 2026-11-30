@@ -29,7 +29,7 @@
 | `scripts/sim/towers/` | Turm-Entities, Targeting, Upgrades, Auren, Synergien |
 | `scripts/sim/combat/` | Projektile, Schaden-Pipeline (Resistenzen, Crits, Modifikatoren), Tode/Loot |
 | `scripts/sim/economy/` | Gold, Kosten, Zinsen, geteilte vs. persönliche Ressourcen im Koop |
-| `scripts/roguelike/` | Run-Karte (Knoten/Pfade), Belohnungs-Drafts, Relikte, Events, Schwierigkeit/Ascension, Meta-Progression |
+| `scripts/sim/progression/` | EXP/Level, Level-up-Optionen (Roguelike-Wahl), Modifikatoren |
 | `scripts/net/` | `Transport` (WebRTC), `Signaling` (Copy/Paste, später Relay), `Lobby`, `LockstepSession`, `ResyncService` |
 | `scripts/view/` | Sim->Node-Brücke: Sprites, Animationen, Partikel, Kamera, Lichter, Treffer-Feedback („Juice“) |
 | `scripts/ui/` + `ui/` | Hauptmenü, Lobby, HUD, Turmmenü, Draft-Screen, Run-Karte, Optionen; Themes |
@@ -44,7 +44,7 @@
 - `roguelike/` steuert Run-Ablauf, startet `SimWorld` pro Level.
 
 ## Spieler-Flow
-Hauptmenü -> (Solo | Koop hosten/beitreten) -> Run-Karte -> Level (TD-Sim) -> Belohnungs-Draft -> nächster Knoten -> Boss -> Run-Ende -> Meta-Freischaltungen.
+Hauptmenü -> (Solo | Koop) -> Endlos-Level (100x100, generiert aus Seed) -> Wellen, Kaufen/Upgraden, Level-up-Wahl -> Basis fällt -> Ergebnis (erreichte Welle). Siehe `docs/DESIGN.md`.
 
 ## Wichtige Entscheidungen
 - **Lockstep statt Snapshot-Replikation:** TD hat viele Gegner; Commands sind winzig, Browser-WebRTC-Bandbreite spielt keine Rolle. Preis: strikte Determinismus-Disziplin (Tests von Anfang an).

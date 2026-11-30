@@ -1,19 +1,18 @@
 # Entwicklungsplan
 
-| Meilenstein | Inhalt | Module | Ergebnis |
-|---|---|---|---|
-| **M0 Fundament** ✅ | Projekt, Export, Pages-Deploy | – | Live auf GitHub Pages |
-| **M1 Sim-Kern** ✅ | SimWorld-Tick, Grid, Pfad, 1 Gegner, 1 Turm, Projektil, Commands, Determinismus-Test | core, sim | Headless-Sim läuft, Test grün |
-| **M2 Spielbares Level** | View/Sprites, Bauen per Maus, Wellen, Gold, Leben, HUD | view, ui, sim/economy | Ein Level solo spielbar |
-| **M3 Inhalt & Daten** | Datengetriebene Türme (5), Gegner (6), Status-Effekte, Upgrades | data, sim/* | Abwechslungsreiche Level |
-| **M4 Roguelike-Loop** | Run-Karte, Drafts, Relikte, Boss, Run-Ende, Savegame | roguelike, core/Save | Kompletter Solo-Run |
-| **M5 Koop** | Transport, Signaling (Copy/Paste), Lockstep, Hash-Check, Resync, Lobby | net, ui | 2 Spieler spielen zusammen |
-| **M6 Look & Feel** | Art-Pass, Shader, Partikel, Licht, Audio, Juice, Tutorials | assets, view | Visuell ansprechend |
-| **M7 Meta & Balancing** | Meta-Progression, Ascensions, Balancing-Tools, Telemetrie-frei | roguelike, tests | Wiederspielwert |
-| **M8 Release** | Room-Code-Relay, Performance, Mobile-Touch, PWA, Itch/Pages | net, devops | Öffentliche Version |
+| Meilenstein | Inhalt | Ergebnis |
+|---|---|---|
+| **M0 Fundament** ✅ | Projekt, Export, Pages-Deploy | Live auf GitHub Pages |
+| **M1 Sim-Basis** ✅ | Fixed-Point, RNG, Commands, Tick-Welt, Determinismus-Tests | Wiederverwendbarer Kern |
+| **M2 Kernidee-Sim** | 100x100-Kartengenerator, Straßen, Wellen mit exponentieller HP, Shop, Türme (single/area), Hilfsgebäude, Upgrades, Level-up-Wahl, EXP/Gold | Vollständiges Spiel headless testbar (siehe `docs/DESIGN.md`) |
+| **M3 Spielbar im Browser** | View-Brücke, Kamera (Zoom/Pan für 100x100), Bauen/Shop-UI, HUD, Level-up-Dialog, Game Over | Solo spielbar auf Pages |
+| **M4 Koop** | WebRTC, Signaling (Copy/Paste), Lockstep, Hash-Check, Resync, Lobby | 2 Spieler zusammen |
+| **M5 Look & Feel** | Art-Pass, Shader, Partikel, Licht, Audio, Juice | Visuell ansprechend |
+| **M6 Balancing & Inhalt** | Bot-Balancing, weitere Turm-/Utility-/Level-up-Typen (Kernidee erweitern nur nach PO-Freigabe) | Wiederspielwert |
+| **M7 Release** | Room-Code-Relay, Performance, Touch, PWA | Öffentliche Version |
 
 ## Reihenfolge-Prinzip
-Koop (M5) kommt erst nach einem funktionierenden Solo-Loop, aber die Command-Architektur gilt ab M1, damit nichts umgebaut werden muss.
+Koop (M4) kommt erst nach einem spielbaren Solo-Spiel, aber die Command-Architektur gilt ab M1, damit nichts umgebaut werden muss.
 
 ## Definition of Done pro Feature
 Sim-Logik hat Test, ist datengetrieben, läuft im Web-Export, CI grün.
