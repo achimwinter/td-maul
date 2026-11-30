@@ -1,5 +1,5 @@
 // Browser-E2E fuer den Koop (M4): zwei Chrome-Instanzen spielen 400 Ticks im Lockstep ueber WebRTC.
-// Voraussetzung: Web-Export unter GAME_URL (z.B. python3 -m http.server -d build 8010), Node >= 22, Chrome (CHROME_BIN).
+// Voraussetzung: Web-DEBUG-Export (godot --export-debug Web build/index.html; der Hook ist im Release-Build aus) unter GAME_URL (z.B. python3 -m http.server -d build 8010), Node >= 22, Chrome (CHROME_BIN).
 // Nutzt den Dev-Hook ?nettest=host|join (scripts/net/web_selftest.gd). Exit-Code 1, wenn die Hashes abweichen.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

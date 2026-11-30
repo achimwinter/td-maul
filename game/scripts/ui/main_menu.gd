@@ -25,6 +25,11 @@ var _in_btn: Button
 var _status: Label
 var _start_btn: Button
 var _step := 0
+var _single: Array = []          ## Widgets der Ein-Code-Ansicht (Beitreten)
+var _slots_box: VBoxContainer
+var _slots_scroll: ScrollContainer
+var _add_btn: Button
+var _slots: Dictionary = {}      ## peer_id -> {out, in}
 
 func _init() -> void:
 	layer = 20
@@ -98,7 +103,19 @@ func _build_lobby(parent: Control) -> void:
 	_status = _label("", 18)
 	_start_btn = _button(tr("Spiel starten"), _start)
 	var back := _button(tr("Zurueck"), _back)
-	for c in [_out_label, _out, _copy_btn, _in_label, _in, in_row, _status, _start_btn, back]:
+	_single = [_out_label, _out, _copy_btn, _in_label, _in, in_row]
+	for c in _single:
+		_lobby_box.add_child(c)
+	_slots_scroll = ScrollContainer.new()
+	_slots_scroll.custom_minimum_size = Vector2(0, 300)
+	_slots_box = VBoxContainer.new()
+	_slots_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_slots_box.add_theme_constant_override("separation", 14)
+	_slots_scroll.add_child(_slots_box)
+	_lobby_box.add_child(_slots_scroll)
+	_add_btn = _button(tr("Weiteren Mitspieler einladen"), _add_slot)
+	_lobby_box.add_child(_add_btn)
+	for c in [_status, _start_btn, back]:
 		_lobby_box.add_child(c)
 
 func _show_page(p: Page) -> void:
@@ -106,6 +123,13 @@ func _show_page(p: Page) -> void:
 	_menu_box.visible = p == Page.MENU
 	_lobby_box.visible = p != Page.MENU
 	_start_btn.visible = p == Page.HOST
+	for w in _single:
+		w.visible = p == Page.JOIN
+	_slots_scroll.visible = p == Page.HOST
+	_add_btn.visible = p == Page.HOST
+	for c in _slots_box.get_children():
+		c.queue_free()
+	_slots.clear()
 	if p == Page.MENU:
 		_title.text = tr("TD Rogue")
 		return
@@ -115,10 +139,7 @@ func _show_page(p: Page) -> void:
 	_step = 0
 	_start_btn.disabled = true
 	if p == Page.HOST:
-		_hint.text = tr("1. Warte, bis der Einladungscode erscheint, und schicke ihn dem Mitspieler.\n2. Fuege dessen Antwortcode unten ein.\n3. Starte das Spiel.")
-		_out_label.text = tr("Einladungscode (an Mitspieler schicken):")
-		_in_label.text = tr("Antwortcode des Mitspielers:")
-		_in_btn.text = tr("Verbinden")
+		_hint.text = tr("1. Schicke jedem Mitspieler seinen Einladungscode (bis zu 3 Mitspieler).\n2. Fuege dessen Antwortcode ein und druecke Verbinden.\n3. Starte das Spiel.")
 	else:
 		_hint.text = tr("1. Fuege den Einladungscode des Hosts ein.\n2. Schicke den erzeugten Antwortcode zurueck.\n3. Der Host startet das Spiel.")
 		_out_label.text = tr("Antwortcode (an Host schicken):")
@@ -138,12 +159,56 @@ func _open(as_host: bool) -> void:
 	Net.session.started.connect(func(info: Dictionary): coop_started.emit(info))
 	if as_host:
 		_set_status(tr("Einladungscode wird erzeugt ..."))
-		Net.transport.prepare_slot()
+		_add_slot()
 	else:
 		_set_status(tr("Warte auf Einladungscode."))
 
-func _on_code(_to: int, code: String) -> void:
-	_out.text = code
+func _add_slot() -> void:
+	if Net.transport == null:
+		return
+	var id: int = Net.transport.prepare_slot()
+	if id == 0:
+		_set_status(tr("Kein weiterer Platz (max. 4 Spieler)."), true)
+		return
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	box.add_child(_label(tr("Mitspieler %d - Einladungscode (an ihn schicken):") % (id - 1)))
+	var out := TextEdit.new()
+	out.custom_minimum_size = Vector2(0, 70)
+	out.editable = false
+	out.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	box.add_child(out)
+	var row1 := HBoxContainer.new()
+	var copy := _button(tr("Code kopieren"), func(): DisplayServer.clipboard_set(out.text))
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row1.add_child(copy)
+	row1.add_child(_button(tr("Neuer Code"), func():
+		out.text = ""
+		Net.transport.prepare_slot(id)))
+	box.add_child(row1)
+	box.add_child(_label(tr("Antwortcode von Mitspieler %d:") % (id - 1)))
+	var inp := TextEdit.new()
+	inp.custom_minimum_size = Vector2(0, 70)
+	inp.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	inp.placeholder_text = tr("Code hier einfuegen")
+	box.add_child(inp)
+	var row2 := HBoxContainer.new()
+	row2.add_child(_button(tr("Einfuegen"), func(): inp.text = DisplayServer.clipboard_get()))
+	var go := _button(tr("Verbinden"), func():
+		var err: String = Net.signaling.submit_code(inp.text)
+		_set_status(err if err != "" else tr("Code uebernommen, verbinde ..."), err != ""))
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row2.add_child(go)
+	box.add_child(row2)
+	_slots_box.add_child(box)
+	_slots[id] = {"out": out, "in": inp}
+	_add_btn.disabled = _slots.size() >= 3
+
+func _on_code(to: int, code: String) -> void:
+	if _page == Page.HOST and _slots.has(to):
+		_slots[to]["out"].text = code
+	else:
+		_out.text = code
 	_set_status(tr("Code bereit: kopieren und senden.") if _page == Page.HOST else tr("Antwortcode bereit: kopieren und an den Host senden. Dann warten ..."))
 
 func _submit_code() -> void:

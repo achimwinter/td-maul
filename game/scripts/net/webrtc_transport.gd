@@ -10,6 +10,7 @@ signal failed(reason: String)
 
 const ICE_SERVERS := [{"urls": ["stun:stun.l.google.com:19302"]}]
 const CHANNEL_ID := 1
+const MAX_CLIENTS := 3
 const GATHER_QUIET_MS := 1200     ## so lange keine neuen ICE-Kandidaten => fertig
 const GATHER_MAX_MS := 6000
 
@@ -25,6 +26,7 @@ class Link:
 	var t_start := 0
 	var t_last_ice := 0
 	var opened := false
+	var remote_set := false
 	var dead := false
 
 var signaling: Signaling
@@ -59,14 +61,33 @@ func open_client(p_signaling: Signaling) -> void:
 
 ## Host: reserviert einen Platz fuer einen weiteren Spieler und erzeugt das Angebot.
 ## Gibt die Peer-ID des Platzes zurueck (0 bei Fehler). Das Angebot kommt ueber signaling.
-func prepare_slot() -> int:
-	var id := _next_slot
+## Mit reuse_id > 0 wird ein nicht verbundener (oder toter) Platz neu erzeugt (neuer Code).
+## Max. MAX_CLIENTS Plaetze (Architektur bis 4 Spieler, ADR-0014).
+func prepare_slot(reuse_id := 0) -> int:
+	var id := reuse_id
+	if id > 0:
+		var old: Link = _links.get(id)
+		if old != null:
+			if old.opened:
+				return 0
+			_dispose(old)
+	else:
+		if _next_slot - 2 >= MAX_CLIENTS:
+			return 0
+		id = _next_slot
+		_next_slot += 1
 	var link := _make_link(id)
 	if link == null:
 		return 0
-	_next_slot += 1
 	link.pc.create_offer()
 	return id
+
+func _dispose(l: Link) -> void:
+	l.dead = true
+	l.channel.close()
+	l.pc.close()
+	if _links.get(l.peer_id) == l:
+		_links.erase(l.peer_id)
 
 func peers() -> Array[int]:
 	var out: Array[int] = []
@@ -166,18 +187,26 @@ func _check_gathering(l: Link, now: int) -> void:
 func _on_signal(from_id: int, msg: Dictionary) -> void:
 	match msg["type"]:
 		"offer":
-			if is_host():
+			var to_id := int(msg["to"])
+			if is_host() or from_id != HOST_ID or to_id < 2 or to_id > MAX_CLIENTS + 1:
 				return
-			local_id = int(msg["to"])
+			var existing: Link = _links.get(HOST_ID)
+			if existing != null:
+				if existing.opened:
+					return              # bereits verbunden: spaetes/doppeltes Angebot ignorieren
+				_dispose(existing)      # erneutes Angebot: alten Link schliessen
+			local_id = to_id
 			var l := _make_link(HOST_ID)
 			if l == null:
 				return
+			l.remote_set = true
 			l.pc.set_remote_description("offer", msg["sdp"])   # erzeugt automatisch die Antwort
 			_add_ice(l, msg["ice"])
 		"answer":
 			var l2: Link = _links.get(from_id)
-			if l2 == null or not is_host():
-				return
+			if l2 == null or not is_host() or l2.opened or l2.remote_set:
+				return                  # doppelte Antwort: ignorieren (neuen Code per prepare_slot(id))
+			l2.remote_set = true
 			l2.pc.set_remote_description("answer", msg["sdp"])
 			_add_ice(l2, msg["ice"])
 

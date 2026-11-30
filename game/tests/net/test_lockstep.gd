@@ -166,7 +166,7 @@ func test_disconnect_pauses_and_reports() -> void:
 	for i in 100:
 		_pump(r, 1)
 		r.sessions[0].try_step()
-	assert_eq(r.sessions[0].world.tick, before, "Host pausiert")
+	assert_true(r.sessions[0].world.tick <= before + r.sessions[0].input_delay, "Host pausiert nach Abarbeiten der bekannten Eingaben")
 	assert_true(r.events.any(func(e): return e[0] == "lost" and e[1] == 0 and e[2] == 1))
 
 func test_version_mismatch_rejected() -> void:

@@ -1,6 +1,6 @@
 class_name WebSelfTest
 extends Node
-## Entwickler-Hook fuer den Browser-Test (nur Web, nur mit URL-Parameter ?nettest=host|join):
+## Entwickler-Hook fuer den Browser-Test (nur Web-DEBUG-Export, URL-Parameter ?nettest=host|join):
 ## fuehrt Handshake + Lockstep ohne UI aus und tauscht die Signaling-Codes ueber
 ## window.__code (Ausgabe) / window.__remote (Eingabe). Ergebnis in window.__result.
 ## Ein externer Treiber (z.B. CDP/Playwright) kopiert die Codes zwischen zwei Tabs.
@@ -16,8 +16,8 @@ var _rules: Dictionary
 var _shop: Dictionary
 
 static func requested_role() -> String:
-	if not OS.has_feature("web"):
-		return ""
+	if not OS.has_feature("web") or not OS.has_feature("debug"):
+		return ""   # nur in Debug-Exporten (nicht im Produktivbuild)
 	var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('nettest') || ''")
 	return str(q)
 

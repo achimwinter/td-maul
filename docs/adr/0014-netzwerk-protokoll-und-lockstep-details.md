@@ -33,3 +33,10 @@ ADR-0003/0004/0009 legen WebRTC, Lockstep und Copy/Paste-Signaling fest. Offen w
 
 ## Alternativen
 Snapshot-Replikation der Entities (Bandbreite/Komplexitaet), Host-Relay ohne Lockstep (Host-Latenz fuer alle), Rollback-Netcode (Aufwand, Sim muss rueckspulbar sein).
+
+## Nachtrag (Review-Haertung)
+- **Validierung:** pro Richtung eine Whitelist an Nachrichtentypen (Host->Client: welcome, roster, reject, ping, start, in, hash, lost, snap, bye; Client->Host: hello, pong, in, hash, snap_req, bye). Commands werden gegen ein Payload-Schema geprueft (`Wire.SCHEMA`), Duplikate (seq) im Frame first-wins, max. 32 Commands/Frame, Hash-Fenster begrenzt, `snap_req` Rate-Limit (3 s), `start`/`snap` mit Grenzwerten, Resync-Timeout 15 s.
+- **Build-ID:** `hello` enthaelt `BuildInfo.id()` (Projektversion + optional `res://build_id.txt`, vom Export/CI mit Git-Hash zu schreiben). Abweichung => `reject` mit klarer Meldung. Ohne Datei vergleichen Dev-Builds nur die Version.
+- **Slots:** Der Host kann bis zu 3 Clients einladen (je Client ein Code-Paar; UI mit mehreren Slots, "Neuer Code" erzeugt einen Slot neu). Doppeltes Angebot: alter Link wird geschlossen; doppelte Antwort wird ignoriert.
+- **Game Over:** `Phase.ENDED` wird auch ohne `try_step` erreicht (`poll`), Signal `ended`; das Overlay zeigt dann nichts mehr. Faellt ein Peer aus, werden bereits bekannte Eingaben noch abgearbeitet (max. `delay` Ticks), dann pausiert die Session.
+- **Dev-Hook** `?nettest` ist nur in Debug-Exporten aktiv.

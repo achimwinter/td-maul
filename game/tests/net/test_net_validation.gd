@@ -165,3 +165,46 @@ func test_signaling_rejects_wrong_types_without_error() -> void:
 	var back := CopyPasteSignaling.decode(CopyPasteSignaling.encode(m2))
 	assert_eq(back["ice"].size(), 1)
 	assert_true(CopyPasteSignaling.decode("TDR1:" + "A".repeat(100000)).is_empty())
+
+# --- Lebenszyklus (#78, #80) ---------------------------------------------------------------
+func test_build_mismatch_gives_clear_message() -> void:
+	var r := _rig()
+	r.client.build_id = "9.9.9+abc"
+	_pump(r)
+	assert_eq(r.fails.size(), 1)
+	assert_true(str(r.fails[0]).contains("version"), str(r.fails))
+	assert_eq(r.host.players, [0] as Array[int])
+
+func test_game_over_reaches_ended_via_poll() -> void:
+	var r := _rig()
+	_started(r)
+	var got := [0]
+	r.host.ended.connect(func(): got[0] += 1)
+	r.host.world.base_hp = 0   # Runner ruft try_step bei Game Over nicht mehr auf
+	r.host.poll()
+	assert_eq(r.host.phase, LockstepSession.Phase.ENDED)
+	assert_eq(got[0], 1)
+	assert_true(not r.host.try_step())
+
+func test_waiting_for_names_missing_players() -> void:
+	var r := _rig()
+	_started(r)
+	for i in 30:
+		r.hub.step()
+		r.host.poll()
+		r.host.try_step()   # Client steppt nicht
+	assert_eq(r.host.waiting_for(), [1] as Array[int])
+
+func test_lost_peer_still_drains_known_inputs_then_pauses() -> void:
+	var r := _rig()
+	_started(r)
+	_play(r, 20)
+	r.tc.close()
+	_pump(r, 3)
+	var t0: int = r.host.world.tick
+	for i in 100:
+		r.hub.step()
+		r.host.poll()
+		r.host.try_step()
+	assert_true(r.host.world.tick <= t0 + r.host.input_delay + 1)
+	assert_eq(r.host.waiting_for(), [1] as Array[int])

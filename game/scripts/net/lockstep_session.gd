@@ -14,6 +14,7 @@ signal peer_lost(player_id: int)
 signal desync_detected(tick: int, player_id: int)
 signal resynced(tick: int)
 signal failed(text: String)
+signal ended                              ## Game Over erreicht (Endzustand)
 
 enum Phase { LOBBY, STARTING, RUNNING, RESYNC, ENDED, FAILED }
 
@@ -43,6 +44,7 @@ var lost_players: Array[int] = []
 var rules: Dictionary = {}
 var shop: Dictionary = {}
 var auto_resync := true
+var build_id := BuildInfo.id()    ## Build-Kennung fuer den Handshake (Tests duerfen sie ueberschreiben)
 var resync_count := 0
 var fail_text := ""
 var rtt_ms: Dictionary = {}      ## player_id -> letzte gemessene Rundlaufzeit (nur Host)
@@ -88,6 +90,17 @@ func is_host() -> bool:
 func is_waiting() -> bool:
 	return phase == Phase.RUNNING and _stall_start > 0 and Time.get_ticks_msec() - _stall_start > 700
 
+## Spieler, auf deren Eingaben fuer den aktuellen Tick noch gewartet wird.
+func waiting_for() -> Array[int]:
+	var out: Array[int] = []
+	if world == null:
+		return out
+	var frame: Dictionary = _inputs.get(world.tick, {})
+	for p in players:
+		if not frame.has(p):
+			out.append(p)
+	return out
+
 func is_running() -> bool:
 	return phase == Phase.RUNNING or phase == Phase.RESYNC
 
@@ -100,11 +113,10 @@ func submit_local(c: Command) -> void:
 func try_step() -> bool:
 	if phase != Phase.RUNNING or world == null:
 		return false
-	if not lost_players.is_empty():
-		return false   # Mitspieler weg: Pause, bis die Sitzung beendet wird
 	if world.is_lost():
 		# Game Over ist ein Endzustand: Tick friert ein, keine weiteren Eingaben (ADR-0014).
 		phase = Phase.ENDED
+		ended.emit()
 		return false
 	_publish()
 	var t := world.tick
@@ -165,6 +177,9 @@ func _auto_delay() -> int:
 # --- Poll ----------------------------------------------------------------------------
 func poll() -> void:
 	transport.poll()
+	if phase == Phase.RUNNING and world != null and world.is_lost():
+		phase = Phase.ENDED     # Game Over: Tick friert ein, keine Eingaben mehr (ADR-0014)
+		ended.emit()
 	if phase == Phase.RESYNC and Time.get_ticks_msec() - _resync_since > RESYNC_TIMEOUT_MS:
 		_fail(tr("Resync-Zeitueberschreitung: Der Host hat keinen Snapshot geliefert."))
 		return
@@ -251,7 +266,10 @@ func _check_hash(t: int) -> void:
 
 func _on_mismatch(t: int, p: int) -> void:
 	desync_detected.emit(t, p)
-	if not auto_resync or resync_count >= MAX_RESYNCS:
+	if auto_resync and resync_count >= MAX_RESYNCS:
+		_fail(tr("Wiederholter Desync (Tick %d) trotz %d Resyncs. Vermutlich unterschiedliche Spielversion oder Plattform; bitte neu laden und neu starten.") % [t, resync_count])
+		return
+	if not auto_resync:
 		_fail(tr("Desync: Spielzustand weicht ab (Tick %d). Die Sitzung wurde beendet; bitte neu starten.") % t)
 		return
 	if not is_host():
@@ -264,7 +282,7 @@ func _on_mismatch(t: int, p: int) -> void:
 # --- Eingehende Nachrichten ------------------------------------------------------------------
 func _on_peer_connected(peer: int) -> void:
 	if not is_host() and peer == Transport.HOST_ID:
-		_send_to(peer, {"k": "hello", "v": PROTO, "content": _content})
+		_send_to(peer, {"k": "hello", "v": PROTO, "content": _content, "build": build_id})
 
 func _on_peer_disconnected(peer: int) -> void:
 	var p := peer - 1
@@ -322,7 +340,10 @@ func _on_message(peer: int, data: PackedByteArray) -> void:
 func _on_hello(peer: int, m: Dictionary) -> void:
 	if not is_host():
 		return
-	if m.get("v") != PROTO or m.get("content") != _content:
+	if m.get("v") != PROTO or m.get("build") != build_id:
+		_send_to(peer, {"k": "reject", "reason": tr("Unterschiedliche Spielversion (Host: %s, Du: %s). Bitte beide Seiten neu laden.") % [build_id, str(m.get("build", "?"))]})
+		return
+	if m.get("content") != _content:
 		_send_to(peer, {"k": "reject", "reason": tr("Unterschiedliche Spielversion oder Daten. Beide Seiten brauchen denselben Stand.")})
 		return
 	if phase != Phase.LOBBY or players.size() >= MAX_PLAYERS:
