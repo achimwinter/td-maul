@@ -11,7 +11,7 @@ INK = hx("1b1722")
 WHITE = hx("fff8e8")
 
 # Gras
-GRASS = [hx(c) for c in ("5c9e4b", "5ea04d", "5b9c4a", "5fa14e", "5a9a4a", "5d9f4c", "5c9d4c", "5ea14f")]
+GRASS = [hx(c) for c in ("5c9e4b", "5d9f4c", "5b9d4a", "5e9f4c", "5c9e4c", "5d9e4b", "5b9e4b", "5d9f4d")]
 GRASS_DARK = hx("457f3c")
 GRASS_LIGHT = hx("7bbd62")
 GRASS_DEEP = hx("356a33")
