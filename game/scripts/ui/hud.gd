@@ -40,24 +40,17 @@ var _hint: Label
 
 func setup(p_runner: LevelRunner) -> void:
 	runner = p_runner
+	layer = 2   # über der Vignette der WorldView (Layer 1)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = UiTheme.get_theme()
 	add_child(root)
 	_build_top(root)
 	_build_shop(root)
 	_build_upgrade_panel(root)
 	_build_levelup(root)
 	_build_game_over(root)
-
-func _style(bg := Color(0.08, 0.10, 0.14, 0.88)) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.set_corner_radius_all(8)
-	s.set_content_margin_all(10)
-	s.border_color = Color(1, 1, 1, 0.12)
-	s.set_border_width_all(1)
-	return s
 
 ## Verankert ein Panel so, dass es nach innen wächst (kein Abschneiden am Fensterrand).
 func _anchor(c: Control, ax: float, ay: float, gh: int, gv: int, margin := 10.0) -> void:
@@ -72,54 +65,75 @@ func _anchor(c: Control, ax: float, ay: float, gh: int, gv: int, margin := 10.0)
 	c.offset_top = -margin if ay >= 1.0 else (margin if ay <= 0.0 else 0.0)
 	c.offset_bottom = c.offset_top
 
-func _label(text := "", size := 18) -> Label:
+func _label(text := "", variation := "") -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.theme_type_variation = variation
 	return l
+
+## Icon (Atlas) als Control für die Kopfzeile.
+func _icon(name: String, size := 24.0) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = UiTheme.icon(name)
+	t.custom_minimum_size = Vector2(size, size)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return t
 
 func _build_top(root: Control) -> void:
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", _style())
 	pc.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 8)
 	root.add_child(pc)
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 24)
+	hb.add_theme_constant_override("separation", 10)
 	pc.add_child(hb)
-	_gold = _label("", 20)
-	_gold.add_theme_color_override("font_color", Color(1, 0.88, 0.3))
+	hb.add_child(_icon("gold", 26))
+	_gold = _label("", "GoldLabel")
 	hb.add_child(_gold)
+	hb.add_child(_spacer(14))
+	hb.add_child(_icon("exp", 24))
 	var lv := VBoxContainer.new()
-	_level = _label("", 16)
+	lv.add_theme_constant_override("separation", 2)
+	_level = _label("")
 	_exp_bar = ProgressBar.new()
 	_exp_bar.custom_minimum_size = Vector2(180, 10)
 	_exp_bar.show_percentage = false
 	lv.add_child(_level)
 	lv.add_child(_exp_bar)
 	hb.add_child(lv)
-	_hp = _label("", 20)
+	hb.add_child(_spacer(14))
+	hb.add_child(_icon("heart", 26))
+	_hp = _label("", "Big")
 	hb.add_child(_hp)
-	_wave = _label("", 18)
+	hb.add_child(_spacer(14))
+	hb.add_child(_icon("wave", 24))
+	_wave = _label("")
 	_wave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(_wave)
-	var labels := ["⏸", "1×", "2×", "3×"]
+	var icons := ["pause", "speed1", "speed2", "speed3"]
 	for i in 4:
 		var b := Button.new()
-		b.text = labels[i]
+		b.icon = UiTheme.icon(icons[i])
 		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(44, 0)
+		b.custom_minimum_size = Vector2(48, 36)
+		b.tooltip_text = ["Pause (Leertaste)", "Normal", "Schnell", "Sehr schnell"][i]
 		b.pressed.connect(func(): runner.speed = i)
 		hb.add_child(b)
 		_speed_btns.append(b)
 
+func _spacer(w: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(w, 0)
+	return c
+
 func _build_shop(root: Control) -> void:
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", _style())
 	_anchor(pc, 0.5, 1.0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN, 8)
 	root.add_child(pc)
 	var vb := VBoxContainer.new()
 	pc.add_child(vb)
-	_hint = _label("", 14)
+	_hint = _label("", "Hint")
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_hint)
 	var hb := HBoxContainer.new()
@@ -128,22 +142,24 @@ func _build_shop(root: Control) -> void:
 	for id in SHOP_ORDER:
 		var b := Button.new()
 		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(150, 58)
+		b.custom_minimum_size = Vector2(176, 60)
+		b.theme_type_variation = "ShopButton"
+		b.icon = Art.tex("building/%s/0" % id)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.pressed.connect(_on_shop_pressed.bind(id))
 		hb.add_child(b)
 		_shop_btns[id] = b
 
 func _build_upgrade_panel(root: Control) -> void:
 	_up_panel = PanelContainer.new()
-	_up_panel.add_theme_stylebox_override("panel", _style())
 	_up_panel.visible = false
 	root.add_child(_up_panel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
 	_up_panel.add_child(vb)
-	_up_title = _label("", 20)
+	_up_title = _label("", "Big")
 	vb.add_child(_up_title)
-	_up_info = _label("", 14)
+	_up_info = _label("", "Hint")
 	_up_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_up_info.custom_minimum_size = Vector2(230, 0)
 	vb.add_child(_up_info)
@@ -161,22 +177,23 @@ func _build_upgrade_panel(root: Control) -> void:
 
 func _build_levelup(root: Control) -> void:
 	_lvl_panel = PanelContainer.new()
-	_lvl_panel.add_theme_stylebox_override("panel", _style(Color(0.10, 0.12, 0.20, 0.96)))
+	_lvl_panel.theme_type_variation = "PanelAccent"
 	_lvl_panel.visible = false
 	root.add_child(_lvl_panel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 12)
 	_lvl_panel.add_child(vb)
-	_lvl_title = _label("", 26)
+	_lvl_title = _label("", "Title")
 	_lvl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_lvl_title)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(hb)
 	for i in 3:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(170, 110)
-		b.add_theme_font_size_override("font_size", 18)
+		b.theme_type_variation = "Choice"
 		b.pressed.connect(func(): runner.choose(i))
 		hb.add_child(b)
 		_lvl_btns.append(b)
@@ -194,14 +211,15 @@ func _build_game_over(root: Control) -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 16)
 	cc.add_child(vb)
-	var t := _label("Die Basis ist gefallen", 40)
+	var t := _label("Die Basis ist gefallen", "Huge")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	_over_label = _label("", 22)
+	_over_label = _label("", "Big")
 	_over_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_over_label)
 	var b := Button.new()
 	b.text = "Neues Spiel"
+	b.theme_type_variation = "Primary"
 	b.custom_minimum_size = Vector2(200, 50)
 	b.pressed.connect(func(): restart_requested.emit())
 	vb.add_child(b)
@@ -230,11 +248,11 @@ func _process(_delta: float) -> void:
 	if runner == null or runner.world == null:
 		return
 	var w := runner.world
-	_gold.text = "Gold  %d" % w.gold + ("  (+%d/s)" % w.gold_per_sec if w.gold_per_sec > 0 else "")
+	_gold.text = "%d" % w.gold + ("  (+%d/s)" % w.gold_per_sec if w.gold_per_sec > 0 else "")
 	_level.text = "Level %d   EXP %d / %d" % [w.level, w.exp, w.exp_needed]
 	_exp_bar.max_value = w.exp_needed
 	_exp_bar.value = w.exp
-	_hp.text = "Basis  %d / %d" % [maxi(w.base_hp, 0), w.rules["base_hp"]]
+	_hp.text = "%d / %d" % [maxi(w.base_hp, 0), w.rules["base_hp"]]
 	var wc: Dictionary = w.rules["wave"]
 	var next_tick: int = wc["first_tick"] + w.wave_number() * wc["interval_ticks"]
 	_wave.text = "Welle %d  ·  nächste in %d s" % [w.wave_number(), maxi(0, next_tick - w.tick) / SimWorld.TICKS_PER_SECOND]

@@ -37,9 +37,17 @@ Semantik: Blau = Einzelziel, Orange = Fläche/Explosion, Gold = Gold, Violett = 
 - Atlas-Regionsnamen `gruppe/typ/frame`: `building/<shop_id>/<tier>`, `head/<single|area>/<tier>`, `enemy/<variante>/<frame>`, `enemy/flash/<frame>`, `fx/<name>/<frame>`, `base/...`, `icon/...`. Shop-IDs wie in `data/shop/*.json`.
 
 ## Import und Web
-- PNG, **lineare Filterung** (Grafik ist glatt gerendert, kein Pixel-Look), `process/fix_alpha_border=true`, lossless (`compress/mode=0`), Atlas mit 2 px Rand. Keine Mipmaps außer beim Terrain.
+- PNG, **lineare Filterung** (Grafik ist glatt gerendert, kein Pixel-Look), `process/fix_alpha_border=true`, lossless (`compress/mode=0`), Atlas mit 2 px Rand. Keine Mipmaps.
 - Budget: **alle Assets < 3 MB**, Ist-Stand siehe unten. Texturen eher als Atlas (ein Draw-Call), Partikel-Texturen einzeln (CPUParticles2D braucht ganze Textur).
 - Shader nur GL-Compatibility-tauglich (`shader_type canvas_item`, keine Compute-/Threads). Partikel: **CPUParticles2D**.
+
+## UI-Theme
+Ein zentrales Theme in Code: `game/scripts/ui/ui_theme.gd` (`UiTheme.get_theme()`), am HUD-Root gesetzt; Panels (dunkles Schiefer mit Holz-/Gold-Rand, 8 px Radius), Buttons (normal/hover/gedrückt/deaktiviert), Labels (Outline für Lesbarkeit), ProgressBar (EXP violett). Varianten per `theme_type_variation`: `PanelAccent`, `GoldLabel`, `Big`, `Title`, `Huge`, `Hint`, `ShopButton`, `Choice`, `Primary`. Neue UI-Elemente: Variante nutzen statt `add_theme_*_override`. Icons (`icon/gold|exp|heart|wave|pause|speed1-3`) liegen im Sprite-Atlas und kommen per `UiTheme.icon(name)`. Die HUD-Ebene liegt auf CanvasLayer 2, über der Vignette der WorldView (Layer 1).
+
+## Effekte und Shader
+- `assets/shaders/wind.gdshader`: Vertex-Wind auf dem Deko-Layer (Gras/Blumen; Wurzel fest).
+- `assets/shaders/vignette.gdshader`: Vollbild-Vignette plus Tag/Nacht-Tönung (`night` 0..1; Zyklus 4 min Sim-Zeit, rein aus `world.tick`).
+- Glühen/Blitze: additive Ebene (`CanvasItemMaterial` ADD) statt eigener Shader. Partikel: `ParticleFx` (CPUParticles2D, gepoolt).
 
 ## Lizenzen
 | Asset | Quelle | Lizenz |
