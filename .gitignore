@@ -1,0 +1,12 @@
+# Godot
+game/.godot/
+game/.import/
+*.translation
+# Export-Output
+build/*
+!build/.gitkeep
+# OS / Editor
+.DS_Store
+*.tmp
+.vscode/
+.idea/
