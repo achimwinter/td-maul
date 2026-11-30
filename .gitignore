@@ -10,3 +10,7 @@ build/*
 *.tmp
 .vscode/
 .idea/
+
+# Agent-Worktrees und lokale Python-venv
+.claude/worktrees/
+.venv/
