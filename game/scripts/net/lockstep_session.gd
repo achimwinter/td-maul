@@ -1,0 +1,424 @@
+class_name LockstepSession
+extends TickSource
+## Deterministischer Lockstep mit Input-Delay ueber einen Transport (ADR-0004, ADR-0014).
+## Sterntopologie: Host (Spieler 0) relayt Eingaben zwischen Clients (Architektur bis 4 Spieler).
+## Ablauf pro Tick t: Eingaben fuer t+delay veroeffentlichen (auch leer), Tick t nur ausfuehren,
+## wenn von ALLEN Spielern die Eingaben fuer t vorliegen (sonst warten, nie verwerfen).
+## Alle HASH_EVERY Ticks wird der State-Hash mit dem Host verglichen; bei Abweichung bekommt der
+## Client einen Snapshot des Hosts (Resync) oder die Sitzung bricht mit Fehlermeldung ab.
+
+signal roster_changed
+signal started(info: Dictionary)          ## Start-Handshake abgeschlossen: Welt bauen, attach_world()
+signal world_replaced(new_world: SimWorld)
+signal peer_lost(player_id: int)
+signal desync_detected(tick: int, player_id: int)
+signal resynced(tick: int)
+signal failed(text: String)
+
+enum Phase { LOBBY, STARTING, RUNNING, RESYNC, ENDED, FAILED }
+
+const PROTO := 1
+const MAX_PLAYERS := 4
+const HASH_EVERY := 20           ## Ticks (= 1 s)
+const HISTORY := 200             ## Ticks Eingabe-/Hash-Verlauf (fuer Resync)
+const MAX_AHEAD := 600           ## Eingaben weiter in der Zukunft werden verworfen
+const MAX_RESYNCS := 3
+const CHUNK := 12000
+const PING_EVERY_MS := 1000
+
+var transport: Transport
+var phase := Phase.LOBBY
+var players: Array[int] = []     ## verbundene Spieler-IDs (Host = 0)
+var lost_players: Array[int] = []
+var rules: Dictionary = {}
+var shop: Dictionary = {}
+var auto_resync := true
+var resync_count := 0
+var fail_text := ""
+var rtt_ms: Dictionary = {}      ## player_id -> letzte gemessene Rundlaufzeit (nur Host)
+
+var _local := 0
+var _content := 0                ## Content-Hash der lokal geladenen Daten
+var _seq := 0
+var _queue: Array[Command] = []
+var _published := 0              ## naechster noch nicht veroeffentlichter Tick
+var _inputs: Dictionary = {}     ## tick -> {player_id -> Array[Command]}
+var _my_hash: Dictionary = {}    ## tick -> hash
+var _peer_hash: Dictionary = {}  ## tick -> {player_id -> hash} (Host) bzw. {0 -> Hash des Hosts} (Client)
+var _stall_start := 0
+var _snap_parts: Dictionary = {}
+var _snap_id := 0
+var _next_ping := 0
+var _ping_n := 0
+
+func _init(p_transport: Transport, p_content_hash: int) -> void:
+	transport = p_transport
+	_content = p_content_hash
+	transport.peer_connected.connect(_on_peer_connected)
+	transport.peer_disconnected.connect(_on_peer_disconnected)
+	transport.message.connect(_on_message)
+	CommandCatalog.register_all()
+	if transport.is_host():
+		players = [0]
+	input_delay = 4
+
+# --- TickSource ---------------------------------------------------------------------
+func is_networked() -> bool:
+	return true
+
+func local_player() -> int:
+	return _local
+
+func is_host() -> bool:
+	return transport.is_host()
+
+func is_waiting() -> bool:
+	return phase == Phase.RUNNING and _stall_start > 0 and Time.get_ticks_msec() - _stall_start > 700
+
+func is_running() -> bool:
+	return phase == Phase.RUNNING or phase == Phase.RESYNC
+
+func submit_local(c: Command) -> void:
+	c.player_id = _local
+	c.seq = _seq
+	_seq += 1
+	_queue.append(c)
+
+func try_step() -> bool:
+	if phase != Phase.RUNNING or world == null:
+		return false
+	if not lost_players.is_empty():
+		return false   # Mitspieler weg: Pause, bis die Sitzung beendet wird
+	if world.is_lost():
+		# Game Over ist ein Endzustand: Tick friert ein, keine weiteren Eingaben (ADR-0014).
+		phase = Phase.ENDED
+		return false
+	_publish()
+	var t := world.tick
+	var frame: Dictionary = _inputs.get(t, {})
+	for p in players:
+		if not frame.has(p):
+			if _stall_start == 0:
+				_stall_start = Time.get_ticks_msec()
+			return false
+	_stall_start = 0
+	for p in players:
+		for c in frame[p]:
+			if not world.submit(c):
+				_fail(tr("Interner Fehler: verspaeteter oder doppelter Befehl (Tick %d, Spieler %d).") % [t, p])
+				return false
+	world.step()
+	_after_step()
+	return true
+
+# --- Lobby / Start -------------------------------------------------------------------
+## Host: Spiel starten. delay < 0 => aus gemessener RTT ableiten (mind. 4 Ticks).
+func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int = -1) -> bool:
+	if not is_host() or phase != Phase.LOBBY or players.size() < 1:
+		return false
+	rules = p_rules
+	shop = p_shop
+	input_delay = delay if delay >= 0 else _auto_delay()
+	phase = Phase.STARTING
+	var info := {"seed": p_seed, "rules": rules, "shop": shop, "delay": input_delay,
+		"players": players.duplicate(), "content": SimWorld.content_hash_of(rules, shop)}
+	_broadcast({"k": "start", "info": info})
+	started.emit(info)
+	return true
+
+## Baut die Welt aus dem Start-Handshake (Runner/Tests).
+static func build_world(info: Dictionary) -> SimWorld:
+	var w := SimWorld.new(info["seed"])
+	w.setup(info["rules"].duplicate(true), info["shop"])
+	return w
+
+## Nach started(): fertig gebaute Welt uebergeben. Startet den Lockstep.
+func attach_world(w: SimWorld) -> void:
+	world = w
+	phase = Phase.RUNNING
+	_published = 0
+	for i in input_delay:     # Ticks 0..delay-1 sind leer (niemand kann dort Eingaben haben)
+		_store_input(_local, i, [])
+		_send_input(i, [])
+	_published = input_delay
+
+func _auto_delay() -> int:
+	var worst := 0
+	for p in rtt_ms:
+		worst = maxi(worst, rtt_ms[p])
+	var ticks := 2 + int(ceil(float(worst) / (1000.0 / SimWorld.TICKS_PER_SECOND)))
+	return clampi(ticks, 4, 12)
+
+# --- Poll ----------------------------------------------------------------------------
+func poll() -> void:
+	transport.poll()
+	if is_host() and phase == Phase.LOBBY:
+		var now := Time.get_ticks_msec()
+		if now >= _next_ping:
+			_next_ping = now + PING_EVERY_MS
+			_ping_n += 1
+			_broadcast({"k": "ping", "n": _ping_n, "t": now})
+
+func close() -> void:
+	if transport != null:
+		_broadcast({"k": "bye", "reason": "closed"})
+		transport.close()
+
+# --- Veroeffentlichen / Speichern ------------------------------------------------------
+func _publish() -> void:
+	var target := world.tick + input_delay
+	if _published > target:
+		return
+	while _published < target:   # nach Resync-Sprung: Luecken mit leeren Eingaben fuellen
+		_store_input(_local, _published, [])
+		_send_input(_published, [])
+		_published += 1
+	var cmds := _queue.duplicate()
+	_queue.clear()
+	for c in cmds:
+		c.tick = target
+	_store_input(_local, target, cmds)
+	_send_input(target, cmds)
+	_published = target + 1
+
+func _store_input(p: int, t: int, cmds: Array) -> void:
+	if not _inputs.has(t):
+		_inputs[t] = {}
+	if not _inputs[t].has(p):
+		_inputs[t][p] = cmds
+
+func _send_input(t: int, cmds: Array) -> void:
+	_broadcast({"k": "in", "p": _local, "t": t, "c": Wire.encode_commands(cmds)})
+
+func _broadcast(msg: Dictionary) -> void:
+	transport.broadcast(Wire.encode(msg))
+
+func _send_to(peer: int, msg: Dictionary) -> void:
+	transport.send(peer, Wire.encode(msg))
+
+# --- Nach jedem Tick ---------------------------------------------------------------------
+func _after_step() -> void:
+	var t := world.tick
+	var old := t - HISTORY
+	if t % 50 == 0:
+		for k in _inputs.keys():
+			if k < old:
+				_inputs.erase(k)
+		for k in _my_hash.keys():
+			if k < old:
+				_my_hash.erase(k)
+		for k in _peer_hash.keys():
+			if k < old:
+				_peer_hash.erase(k)
+	if t % HASH_EVERY == 0:
+		var h := world.state_hash()
+		_my_hash[t] = h
+		var m := {"k": "hash", "p": _local, "t": t, "h": h}
+		if is_host():
+			_broadcast(m)
+		else:
+			_send_to(Transport.HOST_ID, m)
+		_check_hash(t)
+
+func _check_hash(t: int) -> void:
+	if not _my_hash.has(t) or not _peer_hash.has(t):
+		return
+	var mine: int = _my_hash[t]
+	for p in _peer_hash[t].keys():
+		if _peer_hash[t][p] == mine:
+			_peer_hash[t].erase(p)
+			continue
+		_peer_hash[t].erase(p)
+		_on_mismatch(t, p)
+	if _peer_hash[t].is_empty():
+		_peer_hash.erase(t)
+
+func _on_mismatch(t: int, p: int) -> void:
+	desync_detected.emit(t, p)
+	if not auto_resync or resync_count >= MAX_RESYNCS:
+		_fail(tr("Desync: Spielzustand weicht ab (Tick %d). Die Sitzung wurde beendet; bitte neu starten.") % t)
+		return
+	if not is_host():
+		resync_count += 1
+		phase = Phase.RESYNC
+		_send_to(Transport.HOST_ID, {"k": "snap_req", "t": t})
+	# Host: wartet auf die Snapshot-Anforderung des betroffenen Clients.
+
+# --- Eingehende Nachrichten ------------------------------------------------------------------
+func _on_peer_connected(peer: int) -> void:
+	if not is_host() and peer == Transport.HOST_ID:
+		_send_to(peer, {"k": "hello", "v": PROTO, "content": _content})
+
+func _on_peer_disconnected(peer: int) -> void:
+	var p := peer - 1
+	if not is_host() and peer == Transport.HOST_ID:
+		p = 0
+	if p in lost_players or phase == Phase.FAILED or phase == Phase.ENDED:
+		return
+	if phase == Phase.LOBBY:
+		players.erase(p)
+		roster_changed.emit()
+		if is_host():
+			_broadcast({"k": "roster", "players": players})
+		return
+	lost_players.append(p)   # bleibt in players: ohne seine Eingaben stallt der Lockstep (Pause)
+	if is_host():
+		_broadcast({"k": "lost", "p": p})
+	peer_lost.emit(p)
+
+func _on_message(peer: int, data: PackedByteArray) -> void:
+	var m := Wire.decode(data)
+	if m.is_empty() or phase == Phase.FAILED:
+		return
+	match m["k"]:
+		"hello": _on_hello(peer, m)
+		"welcome":
+			if m.get("p") is int and m.get("players") is Array:
+				_local = m["p"]
+				_set_roster(m["players"])
+		"roster":
+			if m.get("players") is Array:
+				_set_roster(m["players"])
+		"reject": _fail(str(m.get("reason", tr("Beitritt abgelehnt."))))
+		"ping": _send_to(peer, {"k": "pong", "n": m.get("n", 0), "t": m.get("t", 0)})
+		"pong":
+			if is_host() and m.get("t") is int:
+				rtt_ms[peer - 1] = maxi(0, Time.get_ticks_msec() - int(m["t"]))
+		"start": _on_start(m)
+		"in": _on_input(peer, m)
+		"hash": _on_hash(peer, m)
+		"lost":
+			if not is_host() and m.get("p") is int and not (m["p"] in lost_players):
+				lost_players.append(m["p"])
+				peer_lost.emit(m["p"])
+		"snap_req": _on_snap_req(peer)
+		"snap": _on_snap_chunk(m)
+		"bye":
+			if peer == Transport.HOST_ID and not is_host() and m.get("text") is String:
+				_fail(m["text"])
+
+func _on_hello(peer: int, m: Dictionary) -> void:
+	if not is_host():
+		return
+	if m.get("v") != PROTO or m.get("content") != _content:
+		_send_to(peer, {"k": "reject", "reason": tr("Unterschiedliche Spielversion oder Daten. Beide Seiten brauchen denselben Stand.")})
+		return
+	if phase != Phase.LOBBY or players.size() >= MAX_PLAYERS:
+		_send_to(peer, {"k": "reject", "reason": tr("Das Spiel laeuft bereits oder ist voll.")})
+		return
+	var p := peer - 1
+	if not (p in players):
+		players.append(p)
+		players.sort()
+	_send_to(peer, {"k": "welcome", "p": p, "players": players})
+	_broadcast({"k": "roster", "players": players})
+	roster_changed.emit()
+
+func _set_roster(arr: Array) -> void:
+	players.clear()
+	for p in arr:
+		players.append(int(p))
+	roster_changed.emit()
+
+func _on_start(m: Dictionary) -> void:
+	if is_host() or phase != Phase.LOBBY or not (m.get("info") is Dictionary):
+		return
+	var info: Dictionary = m["info"]
+	for key in ["seed", "rules", "shop", "delay", "players", "content"]:
+		if not info.has(key):
+			_fail(tr("Ungueltiger Start (Protokollfehler)."))
+			return
+	if SimWorld.content_hash_of(info["rules"], info["shop"]) != info["content"]:
+		_fail(tr("Regeldaten des Hosts sind beschaedigt (Hash)."))
+		return
+	rules = info["rules"]
+	shop = info["shop"]
+	input_delay = info["delay"]
+	_set_roster(info["players"])
+	phase = Phase.STARTING
+	started.emit(info)
+
+func _on_input(peer: int, m: Dictionary) -> void:
+	if not (m.get("t") is int and m.get("p") is int):
+		return
+	var t: int = m["t"]
+	var p: int = m["p"]
+	if is_host():
+		p = peer - 1               # Herkunft nie dem Absender glauben
+	elif peer != Transport.HOST_ID:
+		return
+	if p == _local or not (p in players) or t < 0:
+		return
+	var floor_tick := world.tick if world != null else 0
+	if t > floor_tick + MAX_AHEAD or (world != null and t < floor_tick - HISTORY):
+		return
+	var cmds := Wire.decode_commands(m.get("c"), p, t)
+	_store_input(p, t, cmds)
+	if is_host():
+		for other in transport.peers():
+			if other != peer:
+				_send_to(other, {"k": "in", "p": p, "t": t, "c": Wire.encode_commands(cmds)})
+
+func _on_hash(peer: int, m: Dictionary) -> void:
+	if not (m.get("t") is int and m.get("h") is int):
+		return
+	var t: int = m["t"]
+	var src := peer - 1 if is_host() else 0
+	if not is_host() and peer != Transport.HOST_ID:
+		return
+	if not _peer_hash.has(t):
+		_peer_hash[t] = {}
+	_peer_hash[t][src] = m["h"]
+	_check_hash(t)
+
+# --- Resync ------------------------------------------------------------------------------------
+func _on_snap_req(peer: int) -> void:
+	if not is_host() or world == null:
+		return
+	var plain := var_to_bytes(world.to_dict())
+	var size := plain.size()
+	var raw := plain.compress(FileAccess.COMPRESSION_DEFLATE)
+	_snap_id += 1
+	var n := int(ceil(float(raw.size()) / CHUNK))
+	for i in n:
+		_send_to(peer, {"k": "snap", "id": _snap_id, "i": i, "n": n, "size": size,
+			"tick": world.tick, "h": world.state_hash(), "d": raw.slice(i * CHUNK, (i + 1) * CHUNK)})
+
+func _on_snap_chunk(m: Dictionary) -> void:
+	if is_host() or phase != Phase.RESYNC:
+		return
+	if not (m.get("id") is int and m.get("i") is int and m.get("n") is int and m.get("d") is PackedByteArray):
+		return
+	var parts: Dictionary = _snap_parts.get(m["id"], {})
+	parts[m["i"]] = m["d"]
+	_snap_parts = {m["id"]: parts}
+	if parts.size() < m["n"]:
+		return
+	var raw := PackedByteArray()
+	for i in m["n"]:
+		raw.append_array(parts[i])
+	_snap_parts.clear()
+	var d = bytes_to_var(raw.decompress(m["size"], FileAccess.COMPRESSION_DEFLATE))
+	if not (d is Dictionary):
+		_fail(tr("Resync fehlgeschlagen: Snapshot ungueltig."))
+		return
+	var w := SimWorld.from_dict(d, rules.duplicate(true), shop)
+	if w.state_hash() != m["h"] or w.tick != m["tick"]:
+		_fail(tr("Resync fehlgeschlagen: Snapshot passt nicht zum Hash des Hosts."))
+		return
+	world = w
+	_my_hash.clear()
+	_peer_hash.clear()
+	_stall_start = 0
+	phase = Phase.RUNNING
+	world_replaced.emit(w)
+	resynced.emit(w.tick)
+
+func _fail(text: String) -> void:
+	if phase == Phase.FAILED:
+		return
+	fail_text = text
+	phase = Phase.FAILED
+	if is_host():
+		_broadcast({"k": "bye", "reason": "failed", "text": text})
+	failed.emit(text)

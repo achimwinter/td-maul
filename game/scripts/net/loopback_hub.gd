@@ -25,7 +25,7 @@ func create_host() -> LoopbackTransport:
 	_ts[t.local_id] = t
 	return t
 
-## Neuer Client; sofort mit dem Host verbunden (peer_connected feuert sofort).
+## Neuer Client; sofort mit dem Host verbunden (peer_connected feuert beim naechsten poll()).
 func create_client() -> LoopbackTransport:
 	var t := LoopbackTransport.new()
 	t.hub = self

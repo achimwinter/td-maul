@@ -16,3 +16,4 @@ Format: Status (Proposed/Accepted/Deprecated/Superseded by ADR-xxxx), Kontext, E
 | 0011 | Sprint-Prozess: Scope variabel, Qualität fix |
 | 0012 | Eigener minimaler Test-Runner |
 | 0013 | CORE_IDEA.md als verbindliche Spielgrundlage |
+| 0014 | Netzwerk-Protokoll und Lockstep-Details |
