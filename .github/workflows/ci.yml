@@ -19,7 +19,7 @@ jobs:
       - name: Tests (falls vorhanden)
         run: |
           if [ -f game/tests/run_tests.gd ]; then
-            cd game && godot --headless -s tests/run_tests.gd
+            cd game && godot --headless --path . -s tests/run_tests.gd
           else
             echo "Noch keine Tests vorhanden (wird ab M1 Pflicht)."
           fi

@@ -14,3 +14,4 @@ Format: Status (Proposed/Accepted/Deprecated/Superseded by ADR-xxxx), Kontext, E
 | 0009 | Signaling stufenweise: Copy/Paste, später Relay |
 | 0010 | Trunk-based Entwicklung mit PRs und Squash-Merge |
 | 0011 | Sprint-Prozess: Scope variabel, Qualität fix |
+| 0012 | Eigener minimaler Test-Runner |
