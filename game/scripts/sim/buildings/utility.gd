@@ -36,3 +36,17 @@ func state_ints() -> Array[int]:
 	var a: Array[int] = super.state_ints()
 	a.append(amount)
 	return a
+
+func identity_strings() -> Array[String]:
+	var a := super.identity_strings()
+	a.append(produces)
+	return a
+
+func to_dict() -> Dictionary:
+	var d := super.to_dict()
+	d["amount"] = amount
+	return d
+
+func load_dict(d: Dictionary) -> void:
+	super.load_dict(d)
+	amount = d["amount"]

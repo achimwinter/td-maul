@@ -6,6 +6,7 @@ extends RefCounted
 const TICKS_PER_SECOND := 20   ## 1 Kachel/s = exakt 50/1000 Kachel pro Tick
 
 var tick: int = 0
+var run_seed: int = 0
 var rng: RngStreams
 var entities: Array[SimEntity] = []
 var gold: int = 0
@@ -30,14 +31,17 @@ var _next_id: int = 1
 var _pending: Dictionary = {}  # tick -> Array[Command]
 var _building_cells: Dictionary = {}  # Vector2i -> id
 var _prices: Dictionary = {}
+var _content_hash := 0
 
-func _init(run_seed: int) -> void:
-	rng = RngStreams.new(run_seed)
+func _init(p_seed: int) -> void:
+	run_seed = p_seed
+	rng = RngStreams.new(p_seed)
 	CommandCatalog.register_all()
 
 ## Spiel aus Regeldaten aufbauen (data/rules.json): Karte generieren, Startwerte, Wellen.
 func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 	rules = p_rules
+	_content_hash = 0
 	shop_defs = p_shop
 	var m: Dictionary = rules["map"]
 	map = MapDef.generate(rng, m["width"], m["height"], m["roads"], m["margin"])
@@ -144,24 +148,35 @@ func add_entity(e: SimEntity) -> SimEntity:
 	entities.append(e)
 	return e
 
-## Command für seinen Tick vormerken. Commands in der Vergangenheit werden abgelehnt.
+## Command für seinen Tick vormerken. Abgelehnt (false) werden: Commands in der Vergangenheit
+## und Duplikate (gleicher Spieler/seq/Tick). Eine Obergrenze fuer Zukunfts-Ticks erzwingt die
+## Netzschicht (LockstepSession), nicht die Sim (Tests/Bots planen Commands weit voraus).
+## Lockstep (ADR-0014): Die Session darf nie einen verspaeteten Command liefern; sie stallt
+## stattdessen und wertet ein false hier als schweren Fehler.
 func submit(c: Command) -> bool:
 	if c.tick < tick:
 		return false
 	if not _pending.has(c.tick):
 		_pending[c.tick] = []
+	for o in _pending[c.tick]:
+		if o.player_id == c.player_id and o.seq == c.seq:
+			return false
 	_pending[c.tick].append(c)
 	return true
+
+static func _command_order(a: Command, b: Command) -> bool:
+	if a.player_id != b.player_id:
+		return a.player_id < b.player_id
+	if a.seq != b.seq:
+		return a.seq < b.seq
+	return JSON.stringify(a.to_dict(), "", true) < JSON.stringify(b.to_dict(), "", true)
 
 func step() -> void:
 	if is_lost():
 		return
 	fired.clear()
 	var cmds: Array = _pending.get(tick, [])
-	cmds.sort_custom(func(a: Command, b: Command) -> bool:
-		if a.player_id != b.player_id:
-			return a.player_id < b.player_id
-		return a.seq < b.seq)
+	cmds.sort_custom(SimWorld._command_order)
 	for c in cmds:
 		c.apply(self)
 	_pending.erase(tick)
@@ -196,9 +211,101 @@ func state_hash() -> int:
 		h.add(dmg_bonus[k])
 	for e in entities:
 		h.add_all(e.state_ints())
+	h.add(content_hash())
+	var ticks: Array = _pending.keys()
+	ticks.sort()
+	for t in ticks:
+		var cmds: Array = _pending[t].duplicate()
+		cmds.sort_custom(SimWorld._command_order)
+		for c in cmds:
+			h.add_string(JSON.stringify(c.to_dict(), "", true))
+	for e in entities:
+		for s in e.identity_strings():
+			h.add_string(s)
 	var rs := rng.get_state()
 	var names: Array = rs["state"].keys()
 	names.sort()
 	for n in names:
 		h.add(rs["state"][n])
 	return h.value()
+
+## Hash ueber den Datenstand (rules + shop). Wird im Start-Handshake verglichen und fliesst in
+## den State-Hash ein: unterschiedliche Builds/JSON werden sofort erkannt.
+func content_hash() -> int:
+	if _content_hash == 0:
+		var h := StateHash.new()
+		h.add_string(JSON.stringify(rules, "", true))
+		h.add_string(JSON.stringify(shop_defs, "", true))
+		_content_hash = h.value()
+		if _content_hash == 0:
+			_content_hash = 1
+	return _content_hash
+
+static func content_hash_of(p_rules: Dictionary, p_shop: Dictionary) -> int:
+	var h := StateHash.new()
+	h.add_string(JSON.stringify(p_rules, "", true))
+	h.add_string(JSON.stringify(p_shop, "", true))
+	return h.value()
+
+## Vollstaendiger Zustand (Resync, ADR-0014). Rules/Shop gehoeren nicht dazu (Handshake).
+func to_dict() -> Dictionary:
+	var ents := []
+	for e in entities:
+		var d := e.to_dict()
+		if e is Enemy:
+			d["road"] = map.roads.find(e.road)
+		ents.append(d)
+	var pend := {}
+	for t in _pending:
+		pend[t] = _pending[t].map(func(c): return c.to_dict())
+	return {
+		"seed": run_seed, "tick": tick, "gold": gold, "exp": exp, "kills": kills, "base_hp": base_hp,
+		"level": level, "exp_needed": exp_needed, "exp_per_sec": exp_per_sec, "gold_per_sec": gold_per_sec,
+		"pending_choices": pending_choices.duplicate(true), "buy_counts": buy_counts.duplicate(),
+		"dmg_bonus": dmg_bonus.duplicate(), "prices": _prices.duplicate(), "next_id": _next_id,
+		"rng": rng.get_state(), "entities": ents, "pending": pend,
+	}
+
+## Baut eine Welt aus Snapshot + Regeln/Shop (gleicher Datenstand wie der Absender!).
+static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) -> SimWorld:
+	var w := SimWorld.new(d["seed"])
+	w.setup(p_rules, p_shop)   # erzeugt Karte (deterministisch aus dem Seed)
+	w.entities.clear()
+	w._building_cells.clear()
+	w.tick = d["tick"]
+	w.gold = d["gold"]
+	w.exp = d["exp"]
+	w.kills = d["kills"]
+	w.base_hp = d["base_hp"]
+	w.level = d["level"]
+	w.exp_needed = d["exp_needed"]
+	w.exp_per_sec = d["exp_per_sec"]
+	w.gold_per_sec = d["gold_per_sec"]
+	w.pending_choices = d["pending_choices"].duplicate(true)
+	w.buy_counts = d["buy_counts"].duplicate()
+	w.dmg_bonus = d["dmg_bonus"].duplicate()
+	w._prices = d["prices"].duplicate()
+	w._next_id = d["next_id"]
+	w.rng.set_state(d["rng"])
+	for ed in d["entities"]:
+		var e: SimEntity
+		match ed["kind"]:
+			"wave_director":
+				e = WaveDirector.new(p_rules["wave"])
+				w.director = e
+			"enemy":
+				var en := Enemy.new(w.map.roads[ed["road"]])
+				e = en
+			"tower":
+				e = Tower.new(p_shop[ed["def"]], Vector2i(ed["cx"], ed["cy"]), ed["owner"])
+			"utility":
+				e = Utility.new(p_shop[ed["def"]], Vector2i(ed["cx"], ed["cy"]), ed["owner"])
+		e.load_dict(ed)
+		w.entities.append(e)
+		if e is Building:
+			w._building_cells[e.cell] = e.id
+	for t in d["pending"]:
+		w._pending[t] = []
+		for cd in d["pending"][t]:
+			w._pending[t].append(Command.from_dict(cd))
+	return w

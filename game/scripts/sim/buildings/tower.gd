@@ -74,3 +74,19 @@ func state_ints() -> Array[int]:
 	var a: Array[int] = super.state_ints()
 	a.append_array([damage, range_fx, radius_fx])
 	return a
+
+func identity_strings() -> Array[String]:
+	var a := super.identity_strings()
+	a.append(mode)
+	return a
+
+func to_dict() -> Dictionary:
+	var d := super.to_dict()
+	d.merge({"damage": damage, "range": range_fx, "radius": radius_fx})
+	return d
+
+func load_dict(d: Dictionary) -> void:
+	super.load_dict(d)
+	damage = d["damage"]
+	range_fx = d["range"]
+	radius_fx = d["radius"]

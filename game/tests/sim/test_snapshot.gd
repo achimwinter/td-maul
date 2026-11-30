@@ -1,0 +1,73 @@
+extends "res://tests/test_case.gd"
+## Snapshot/Restore (Resync, ADR-0014), Dedup/Tie-Break in submit, Content-Hash.
+
+var _rules: Dictionary = Registry.load_json("res://data/rules.json")
+var _shop: Dictionary = Registry.load_dir("res://data/shop")
+
+func _world(seed_value: int) -> SimWorld:
+	var w := SimWorld.new(seed_value)
+	w.setup(_rules.duplicate(true), _shop)
+	return w
+
+func _scripted(w: SimWorld, from: int, to: int) -> void:
+	var road: Array = w.map.roads[0]
+	var items := ["single", "area", "gold_gen", "exp_gen"]
+	for t in range(from, to):
+		if t % 60 == 5:
+			var k := (t / 60) % 12
+			var ri := mini(10 + k * 3, road.size() - 2)
+			var cell: Vector2i = road[ri] + Vector2i(1, 0)
+			if not w.map.is_buildable(cell):
+				cell = road[ri] + Vector2i(-1, 0)
+			w.submit(BuyCommand.make(k % 2, t, k, items[k % 4], cell))
+		if t % 400 == 100:
+			w.submit(ChooseLevelUpCommand.make(0, t, 1000 + t, t % 3))
+		if t % 500 == 250:
+			for e in w.entities:
+				if e is Building:
+					w.submit(UpgradeCommand.make(1, t, 2000 + t, e.id, ["power", "range", "cooldown"][t / 500 % 3]))
+					break
+		w.step()
+
+func test_snapshot_restore_same_hash_and_future() -> void:
+	var w := _world(77)
+	_scripted(w, 0, 2500)
+	w.submit(BuyCommand.make(0, w.tick + 3, 9999, "single", Vector2i(1, 1)))  # offener Command
+	var snap := w.to_dict()
+	var r := SimWorld.from_dict(snap.duplicate(true), _rules.duplicate(true), _shop)
+	assert_eq(r.state_hash(), w.state_hash(), "Hash direkt nach Restore")
+	assert_true(w.entities.size() > 5, "Szenario hat Entities")
+	_scripted(w, 2500, 4500)
+	_scripted(r, 2500, 4500)
+	assert_eq(r.state_hash(), w.state_hash(), "Hash nach weiteren 2000 Ticks")
+	assert_eq(r.gold, w.gold)
+	assert_eq(r.wave_number(), w.wave_number())
+
+func test_snapshot_survives_wire_encoding() -> void:
+	var w := _world(5)
+	_scripted(w, 0, 1200)
+	var back = bytes_to_var(var_to_bytes(w.to_dict()))
+	var r := SimWorld.from_dict(back, _rules.duplicate(true), _shop)
+	assert_eq(r.state_hash(), w.state_hash())
+
+func test_hash_covers_pending_and_content() -> void:
+	var a := _world(3)
+	var b := _world(3)
+	assert_eq(a.state_hash(), b.state_hash())
+	a.submit(BuyCommand.make(0, 10, 0, "single", Vector2i(1, 1)))
+	assert_ne(a.state_hash(), b.state_hash(), "offene Commands im Hash")
+	var rules2 := _rules.duplicate(true)
+	rules2["start_gold"] += 1
+	var c := SimWorld.new(3)
+	c.setup(rules2, _shop)
+	assert_ne(c.content_hash(), b.content_hash())
+	assert_eq(SimWorld.content_hash_of(_rules, _shop), SimWorld.content_hash_of(_rules.duplicate(true), _shop))
+
+func test_submit_dedup_and_tiebreak_order() -> void:
+	var w := _world(1)
+	var c1 := BuyCommand.make(0, 5, 0, "single", Vector2i(2, 2))
+	assert_true(w.submit(c1))
+	assert_true(not w.submit(BuyCommand.make(0, 5, 0, "single", Vector2i(2, 2))), "Duplikat")
+	var x := BuyCommand.make(0, 7, 1, "single", Vector2i(3, 3))
+	var y := BuyCommand.make(0, 7, 1, "area", Vector2i(4, 4))  # gleicher Schluessel, anderer Inhalt
+	assert_true(SimWorld._command_order(x, y) != SimWorld._command_order(y, x), "totale Ordnung")

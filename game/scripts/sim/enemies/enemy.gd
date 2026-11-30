@@ -61,3 +61,20 @@ func take_damage(world: SimWorld, amount: int) -> void:
 
 func state_ints() -> Array[int]:
 	return [id, 1 if alive else 0, hp, idx, sub]
+
+func to_dict() -> Dictionary:
+	var d := super.to_dict()
+	d.merge({"idx": idx, "sub": sub, "hp": hp, "max_hp": max_hp, "spt": speed_per_tick,
+		"dmg": damage, "x": x, "y": y})
+	return d
+
+func load_dict(d: Dictionary) -> void:
+	super.load_dict(d)
+	idx = d["idx"]
+	sub = d["sub"]
+	hp = d["hp"]
+	max_hp = d["max_hp"]
+	speed_per_tick = d["spt"]
+	damage = d["dmg"]
+	x = d["x"]
+	y = d["y"]

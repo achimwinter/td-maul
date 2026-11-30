@@ -31,6 +31,21 @@ func _tick_cooldown() -> bool:
 func state_ints() -> Array[int]:
 	return [id, 1 if alive else 0, cell.x, cell.y, level, _cd_left, cooldown]
 
+func identity_strings() -> Array[String]:
+	return [kind(), def_id, str(owner_id)]
+
+func to_dict() -> Dictionary:
+	var d := super.to_dict()
+	d.merge({"def": def_id, "cx": cell.x, "cy": cell.y, "owner": owner_id,
+		"level": level, "cooldown": cooldown, "cd_left": _cd_left})
+	return d
+
+func load_dict(d: Dictionary) -> void:
+	super.load_dict(d)
+	level = d["level"]
+	cooldown = d["cooldown"]
+	_cd_left = d["cd_left"]
+
 ## Upgrade anwenden. stat: "power" | "cooldown" | "range". false = nicht möglich (keine Kosten).
 func apply_upgrade(stat: String, cfg: Dictionary) -> bool:
 	if stat == "cooldown":

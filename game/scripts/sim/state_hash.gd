@@ -12,5 +12,10 @@ func add_all(values: Array) -> void:
 	for v in values:
 		add(v)
 
+func add_string(s: String) -> void:
+	add(s.length())
+	for b in s.to_utf8_buffer():
+		add(b)
+
 func value() -> int:
 	return _h

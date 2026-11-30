@@ -42,4 +42,21 @@ func step(world: SimWorld) -> void:
 		_next += 1
 
 func state_ints() -> Array[int]:
-	return [id, 1 if alive else 0, wave, _next, _queue.size()]
+	var a: Array[int] = [id, 1 if alive else 0, wave, _next, _queue.size()]
+	for q in _queue.slice(_next):   # Warteschlange nach _next: bestimmt kuenftige Spawns
+		a.append_array([q[0], q[1], q[2]])
+	return a
+
+func to_dict() -> Dictionary:
+	var d := super.to_dict()
+	d.merge({"wave": wave, "next": _next, "queue": _queue.duplicate(true), "hp": _hp_by_wave.duplicate()})
+	return d
+
+func load_dict(d: Dictionary) -> void:
+	super.load_dict(d)
+	wave = d["wave"]
+	_next = d["next"]
+	_queue = d["queue"].duplicate(true)
+	_hp_by_wave.clear()
+	for h in d["hp"]:
+		_hp_by_wave.append(h)
