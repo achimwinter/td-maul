@@ -63,3 +63,14 @@ func test_same_seed_same_hash() -> void:
 	var b := _world(9)
 	a.run(1500); b.run(1500)
 	assert_eq(a.state_hash(), b.state_hash())
+
+func test_hp_saturates_instead_of_overflowing() -> void:
+	## Regression #50: ab Welle ~245 lief hp*1150 ueber int64 und wurde negativ.
+	var d := WaveDirector.new(Registry.load_json("res://data/rules.json")["wave"])
+	var prev := 0
+	for n in 400:
+		var hp := d.hp_for_wave(n)
+		assert_true(hp > 0, "Welle %d: hp %d" % [n, hp])
+		assert_true(hp >= prev, "HP darf nie fallen (Welle %d)" % n)
+		prev = hp
+	assert_eq(d.hp_for_wave(399), WaveDirector.MAX_HP)

@@ -3,6 +3,8 @@ extends SimEntity
 ## Löst Wellen aus: alle `interval_ticks` eine Welle; pro Straße N Gegner im Abstand `spawn_gap_ticks`.
 ## Nur die HP steigt exponentiell (CORE_IDEA.md).
 
+const MAX_HP := 1 << 52   ## Obergrenze gegen int64-Ueberlauf (hp*growth bleibt < 2^63), Issue #50
+
 var _cfg: Dictionary
 var _queue: Array = []        ## [tick, road_index, hp], aufsteigend nach Einfügung
 var _next := 0
@@ -19,7 +21,7 @@ func hp_for_wave(n: int) -> int:  ## n ab 0
 	if _hp_by_wave.is_empty():
 		_hp_by_wave.append(_cfg["hp0"])
 	while _hp_by_wave.size() <= n:
-		_hp_by_wave.append(_hp_by_wave[-1] * _cfg["hp_growth_permille"] / 1000)
+		_hp_by_wave.append(mini(MAX_HP, _hp_by_wave[-1] * _cfg["hp_growth_permille"] / 1000))
 	return _hp_by_wave[n]
 
 func enemies_for_wave(n: int) -> int:
