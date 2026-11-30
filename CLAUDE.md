@@ -4,3 +4,8 @@ Roguelike-Tower-Defense, Godot 4.4 (GDScript, GL Compatibility), Web-Export auf 
 - Web-Export muss single-threaded bleiben (keine COOP/COEP auf Pages), keine Features nutzen, die Threads oder Compute-Shader brauchen.
 - Gameplay deterministisch über `Game.run_seed` halten (Koop).
 - Daten (Türme, Gegner, Relikte) datengetrieben in `game/data/`.
+
+## Struktur & Rollen
+- Modulplan: `docs/MODULE.md`, Meilensteine: `docs/PLAN.md`.
+- Rollen als Subagenten in `.claude/agents/` (lead-architect, game-designer, gameplay-engineer, netcode-engineer, ui-engineer, technical-artist, qa-engineer, devops-release).
+- Godot lokal: `~/tools/godot/godot` (4.4.1, Web-Templates installiert).
