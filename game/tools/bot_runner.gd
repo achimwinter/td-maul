@@ -9,12 +9,13 @@ extends SceneTree
 ##   --csv=PFAD           Einzelspiele als CSV schreiben
 ##   --md=PFAD            Markdown-Auswertung zusaetzlich in Datei schreiben
 ##   --levelup=a,b,c,d    Level-up-Prioritaet ueberschreiben (Ablation), Strategie-Name bekommt Suffix
+##   --set=a.b=v,c.d=v    rules.json-Werte fuer Szenarien ueberschreiben (nur Laufzeit, Daten bleiben unveraendert)
 ##   --verbose            jedes Spiel einzeln ausgeben
 
 const BotScript := preload("res://tools/bot.gd")
 
 func _init() -> void:
-	var opts := {"seeds": "10", "seed-base": "1000", "strategy": "all", "max-minutes": "40", "csv": "", "md": "", "levelup": ""}
+	var opts := {"seeds": "10", "seed-base": "1000", "strategy": "all", "max-minutes": "40", "csv": "", "md": "", "levelup": "", "set": ""}
 	var verbose := false
 	for a in OS.get_cmdline_user_args():
 		if a == "--verbose":
@@ -24,6 +25,13 @@ func _init() -> void:
 			opts[kv[0]] = kv[1]
 	var rules: Dictionary = Registry.load_json("res://data/rules.json")
 	var shop: Dictionary = Registry.load_dir("res://data/shop")
+	for kv in String(opts["set"]).split(",", false):
+		var parts := kv.split("=")
+		var path := parts[0].split(".")
+		var node: Dictionary = shop[path[0]] if shop.has(path[0]) else rules
+		for i in range(0 if node == rules else 1, path.size() - 1):
+			node = node[path[i]]
+		node[path[-1]] = int(parts[1])
 	var names: Array = Array(BotScript.STRATEGIES.keys()) if opts["strategy"] == "all" else Array(String(opts["strategy"]).split(","))
 	var n_seeds := int(opts["seeds"])
 	var base := int(opts["seed-base"])
