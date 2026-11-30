@@ -7,6 +7,8 @@ var view: WorldView
 var cam: CameraRig
 var hud: Hud
 var _loading: Label
+var menu: MainMenu
+var net_overlay: NetOverlay
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.08, 0.10, 0.12))
@@ -21,7 +23,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(runner)
 	view.setup(runner)
-	hud.restart_requested.connect(_new_game)
+	hud.restart_requested.connect(func(): _back_to_menu() if Net.in_coop() else _new_game())
 	hud.shop_item_changed.connect(func(id): view.ghost_item = id)
 	hud.selection_changed.connect(func(id): view.selected_id = id)
 	_loading = Label.new()
@@ -32,13 +34,71 @@ func _ready() -> void:
 	l.layer = 10
 	add_child(l)
 	l.add_child(_loading)
-	_new_game()
+	net_overlay = NetOverlay.new()
+	add_child(net_overlay)
+	net_overlay.leave_requested.connect(_back_to_menu)
+	menu = MainMenu.new()
+	add_child(menu)
+	menu.solo_chosen.connect(_new_game)
+	menu.coop_started.connect(_new_coop)
+	# Dev-Hook (--shot=...) und Tests ueberspringen das Menue und starten Solo.
+	var skip_menu := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot=") or a == "--solo":
+			skip_menu = true
+	var net_role := WebSelfTest.requested_role()   # Browser-Selbsttest (?nettest=host|join)
+	if net_role != "":
+		menu.visible = false
+		var st := WebSelfTest.new()
+		add_child(st)
+		st.start(net_role)
+	elif skip_menu:
+		_new_game()
+	else:
+		_set_game_visible(false)
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--menushot="):
+				_menu_shot(a.substr(11))
+
+func _menu_shot(path: String) -> void:   # Dev-Hook: Screenshot des Hauptmenues
+	await get_tree().create_timer(1.0).timeout
+	get_viewport().get_texture().get_image().save_png(path)
+	get_tree().quit()
+
+func _set_game_visible(v: bool) -> void:
+	hud.visible = v
+	view.visible = v
+	menu.visible = not v
+
+func _back_to_menu() -> void:
+	net_overlay.unbind()
+	runner.world = null
+	runner.tick_source = null
+	_set_game_visible(false)
+	menu.show_menu()
 
 func _new_game() -> void:
 	_loading.visible = true
+	menu.visible = false
+	Net.shutdown()
+	net_overlay.unbind()
 	await get_tree().process_frame
 	await get_tree().process_frame   # erst Hinweis zeichnen, dann die (kurze) Generierung
 	runner.start(randi())
+	_enter_game()
+
+func _new_coop(info: Dictionary) -> void:
+	_loading.visible = true
+	menu.visible = false
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var w := LockstepSession.build_world(info)   # Seed + Regeln vom Host
+	runner.start_coop(Net.session, w)
+	net_overlay.bind(Net.session)
+	_enter_game()
+
+func _enter_game() -> void:
+	_set_game_visible(true)
 	view.ghost_item = ""
 	view.selected_id = 0
 	hud.selected_item = ""

@@ -1,0 +1,75 @@
+extends "res://tests/test_case.gd"
+## LevelRunner im Koop (TickSource): zwei Runner + zwei Sessions ueber Loopback, ohne Szenenbaum.
+
+func _pump(hub: LoopbackHub, a: LockstepSession, b: LockstepSession, n: int) -> void:
+	for i in n:
+		hub.step()
+		a.poll()
+		b.poll()
+
+func _cell_beside(w: SimWorld, road: int, idx: int) -> Vector2i:
+	var c: Vector2i = w.map.roads[road][idx] + Vector2i(1, 0)
+	if not w.can_build_at(c):
+		c = w.map.roads[road][idx] + Vector2i(-1, 0)
+	return c
+
+func test_two_runners_in_lockstep_and_speed_locked() -> void:
+	var rules: Dictionary = Registry.load_json("res://data/rules.json")
+	var shop: Dictionary = Registry.load_dir("res://data/shop")
+	rules["start_gold"] = 500
+	var hub := LoopbackHub.new(3)
+	var content := SimWorld.content_hash_of(rules, shop)
+	var th := hub.create_host()
+	var tc := hub.create_client()
+	var sh := LockstepSession.new(th, content)
+	var sc := LockstepSession.new(tc, content)
+	var rh := LevelRunner.new()
+	var rc := LevelRunner.new()
+	sh.started.connect(func(info): rh.start_coop(sh, LockstepSession.build_world(info)))
+	sc.started.connect(func(info): rc.start_coop(sc, LockstepSession.build_world(info)))
+	_pump(hub, sh, sc, 12)
+	assert_true(sh.host_start(99, rules, shop, 4))
+	_pump(hub, sh, sc, 12)
+	assert_true(rh.world != null and rc.world != null)
+	assert_eq(rc.local_player, 1)
+	rh.speed = 3
+	assert_eq(rh.speed, 1, "Koop: Geschwindigkeit fix")
+	var cell := _cell_beside(rh.world, 0, 10)
+	var cell2 := _cell_beside(rc.world, 1, 10)
+	var n := 0
+	while rh.world.tick < 300 and n < 5000:
+		n += 1
+		_pump(hub, sh, sc, 1)
+		if n == 40:
+			rh.buy("single", cell)
+			rc.buy("area", cell2)
+		rh._process(LevelRunner.TICK_DT)
+		rc._process(LevelRunner.TICK_DT)
+	assert_true(rh.world.tick >= 300)
+	while rh.world.tick != rc.world.tick and n < 6000:
+		n += 1
+		_pump(hub, sh, sc, 1)
+		if rh.world.tick < rc.world.tick:
+			rh._process(LevelRunner.TICK_DT)
+		else:
+			rc._process(LevelRunner.TICK_DT)
+	assert_eq(rh.world.tick, rc.world.tick)
+	assert_eq(rh.world.state_hash(), rc.world.state_hash())
+	var owners := {}
+	for e in rh.world.entities:
+		if e is Building:
+			owners[e.owner_id] = true
+	assert_eq(owners.size(), 2, "beide Spieler haben gebaut")
+	rh.free()
+	rc.free()
+
+func test_solo_runner_unchanged() -> void:
+	var r := LevelRunner.new()
+	r.start(5)
+	assert_true(not r.tick_source.is_networked())
+	r.speed = 3
+	assert_eq(r.speed, 3)
+	for i in 50:
+		r._process(LevelRunner.TICK_DT)
+	assert_true(r.world.tick >= 100, "3x: %d" % r.world.tick)
+	r.free()

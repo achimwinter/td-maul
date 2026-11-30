@@ -1,22 +1,35 @@
 extends Node
-## Koop-Netzwerk. Statisches Hosting => kein eigener Server.
-## Ansatz: WebRTC (P2P). Host ist autoritativ, Client sendet nur Eingaben.
-## Signaling siehe docs/ARCHITEKTUR.md (Start: Copy/Paste-Codes, später Relay).
+## Haelt die aktuelle Koop-Sitzung (Transport, Signaling, LockstepSession) ueber Szenen hinweg und
+## pollt sie jeden Frame. Logik liegt in net/ (ADR-0014); hier nur Verdrahtung.
 
-signal peer_joined(id: int)
-signal peer_left(id: int)
+var session: LockstepSession
+var transport: WebRtcTransport
+var signaling: CopyPasteSignaling
 
-var is_host := false
-var peer: WebRTCMultiplayerPeer
+func _process(_delta: float) -> void:
+	if session != null:
+		session.poll()
 
-func host_game() -> void:
-	is_host = true
-	peer = WebRTCMultiplayerPeer.new()
-	peer.create_server()
-	multiplayer.multiplayer_peer = peer
+func in_coop() -> bool:
+	return session != null
 
-func join_game() -> void:
-	is_host = false
-	peer = WebRTCMultiplayerPeer.new()
-	peer.create_client(randi_range(2, 1 << 30))
-	multiplayer.multiplayer_peer = peer
+## Sitzung vorbereiten (Host oder Client). Gibt "" bei Erfolg oder eine Fehlermeldung zurueck.
+func open(as_host: bool, p_rules: Dictionary, p_shop: Dictionary) -> String:
+	shutdown()
+	if not WebRtcTransport.is_available():
+		return WebRtcTransport.unavailable_message()
+	signaling = CopyPasteSignaling.new()
+	transport = WebRtcTransport.new()
+	if as_host:
+		transport.open_host(signaling)
+	else:
+		transport.open_client(signaling)
+	session = LockstepSession.new(transport, SimWorld.content_hash_of(p_rules, p_shop))
+	return ""
+
+func shutdown() -> void:
+	if session != null:
+		session.close()
+	session = null
+	transport = null
+	signaling = null

@@ -256,7 +256,9 @@ func _process(_delta: float) -> void:
 	var wc: Dictionary = w.rules["wave"]
 	var next_tick: int = wc["first_tick"] + w.wave_number() * wc["interval_ticks"]
 	_wave.text = "Welle %d  ·  nächste in %d s" % [w.wave_number(), maxi(0, next_tick - w.tick) / SimWorld.TICKS_PER_SECOND]
+	var coop: bool = runner.tick_source != null and runner.tick_source.is_networked()
 	for i in _speed_btns.size():
+		_speed_btns[i].visible = not coop   # Koop: Takt fix (ADR-0014)
 		_speed_btns[i].set_pressed_no_signal(runner.speed == i)
 	for id in SHOP_ORDER:
 		var b: Button = _shop_btns[id]
