@@ -4,6 +4,8 @@ extends Signaling
 ## Base64). Der Nutzer kopiert den Code (code_ready) und der Partner fuegt ihn ein (submit_code).
 
 const PREFIX := "TDR1:"
+const MAX_CODE_LENGTH := 65536
+const MAX_ICE := 32
 static var _B64 := RegEx.create_from_string("^[A-Za-z0-9+/]+={0,2}$")
 
 func is_manual() -> bool:
@@ -32,6 +34,8 @@ static func encode(msg: Dictionary) -> String:
 
 ## Leeres Dictionary bei ungueltigem Code.
 static func decode(code: String) -> Dictionary:
+	if code.length() > MAX_CODE_LENGTH:
+		return {}
 	var s := code.strip_edges().replace("\n", "").replace("\r", "").replace(" ", "")
 	if not s.begins_with(PREFIX):
 		return {}
@@ -53,10 +57,18 @@ static func decode(code: String) -> Dictionary:
 	for key in ["from", "to", "type", "sdp"]:
 		if not v.has(key):
 			return {}
-	if not (v["type"] in ["offer", "answer"]) or not (v["sdp"] is String):
+	if not (v["type"] is String and v["type"] in ["offer", "answer"]) or not (v["sdp"] is String):
+		return {}
+	if not ((v["from"] is float or v["from"] is int) and (v["to"] is float or v["to"] is int)):
 		return {}
 	v["from"] = int(v["from"])
 	v["to"] = int(v["to"])
-	if not (v.get("ice") is Array):
-		v["ice"] = []
+	var ice: Array = []
+	if v.get("ice") is Array:
+		for c in v["ice"]:
+			if ice.size() >= MAX_ICE:
+				break
+			if c is Array and c.size() == 3 and c[0] is String and (c[1] is float or c[1] is int) and c[2] is String:
+				ice.append([c[0], int(c[1]), c[2]])
+	v["ice"] = ice
 	return v

@@ -1,0 +1,167 @@
+extends "res://tests/test_case.gd"
+## Haertung der Netzschicht (#74-#77): Richtungs-Whitelist, Duplikate, Payload-Schema, Limits.
+
+var _rules: Dictionary = Registry.load_json("res://data/rules.json")
+var _shop: Dictionary = Registry.load_dir("res://data/shop")
+
+class Rig:
+	extends RefCounted
+	var hub: LoopbackHub
+	var host: LockstepSession
+	var client: LockstepSession
+	var th: LoopbackTransport
+	var tc: LoopbackTransport
+	var fails: Array = []
+
+func _rig() -> Rig:
+	var r := Rig.new()
+	r.hub = LoopbackHub.new(5)
+	var content := SimWorld.content_hash_of(_rules, _shop)
+	r.th = r.hub.create_host()
+	r.tc = r.hub.create_client()
+	r.host = LockstepSession.new(r.th, content)
+	r.client = LockstepSession.new(r.tc, content)
+	for s in [r.host, r.client]:
+		var ss: LockstepSession = s
+		ss.started.connect(func(info: Dictionary): ss.attach_world(LockstepSession.build_world(info)))
+		ss.failed.connect(func(t: String): r.fails.append(t))
+	return r
+
+func _pump(r: Rig, n := 10) -> void:
+	for i in n:
+		r.hub.step()
+		r.host.poll()
+		r.client.poll()
+
+func _started(r: Rig) -> void:
+	_pump(r)
+	r.host.host_start(1, _rules.duplicate(true), _shop, 4)
+	_pump(r)
+
+func _play(r: Rig, ticks: int) -> void:
+	for i in ticks * 4:
+		r.hub.step()
+		r.host.poll()
+		r.client.poll()
+		if r.host.world.tick < ticks:
+			r.host.try_step()
+		if r.client.world.tick < ticks:
+			r.client.try_step()
+		if r.host.world.tick >= ticks and r.client.world.tick >= ticks:
+			return
+
+func _raw(t: Transport, msg: Dictionary) -> void:
+	t.send(1 if not t.is_host() else 2, Wire.encode(msg))
+
+func test_client_cannot_send_host_only_messages() -> void:
+	var r := _rig()
+	_pump(r)
+	_raw(r.tc, {"k": "welcome", "p": 3, "players": [0, 1, 2, 3]})
+	_raw(r.tc, {"k": "roster", "players": [0, 1, 2, 3]})
+	_raw(r.tc, {"k": "reject", "reason": "x"})
+	_raw(r.tc, {"k": "start", "info": {}})
+	_pump(r)
+	assert_eq(r.host.players, [0, 1] as Array[int])
+	assert_eq(r.host.local_player(), 0)
+	assert_true(r.fails.is_empty(), str(r.fails))
+	assert_true(r.host.dropped_messages >= 4)
+
+func test_host_messages_only_from_host_direction() -> void:
+	var r := _rig()
+	_pump(r)
+	_raw(r.th, {"k": "hello", "v": 1, "content": 1})   # Client darf keinen hello vom Host akzeptieren
+	_raw(r.th, {"k": "snap_req", "t": 0})
+	_pump(r)
+	assert_true(r.client.dropped_messages >= 2)
+	assert_true(r.fails.is_empty())
+
+func test_duplicate_seq_in_frame_is_dropped_not_fatal() -> void:
+	var r := _rig()
+	_started(r)
+	var cell: Vector2i = r.client.world.map.roads[0][12] + Vector2i(1, 0)
+	var c := BuyCommand.make(1, 0, 7, "single", cell).to_dict()
+	var t: int = r.host.world.tick + 6
+	_raw(r.tc, {"k": "in", "p": 1, "t": t, "c": [c, c.duplicate()]})
+	_play(r, 80)
+	assert_true(r.fails.is_empty(), str(r.fails))
+	assert_eq(r.host.phase, LockstepSession.Phase.RUNNING)
+	assert_eq(r.host.world.state_hash(), r.client.world.state_hash())
+
+func test_decode_commands_dedup_and_schema() -> void:
+	var good := BuyCommand.make(0, 0, 1, "single", Vector2i(3, 4)).to_dict()
+	assert_eq(Wire.decode_commands([good, good.duplicate()], 1, 5).size(), 1)
+	var bad := [
+		{"t": "buy", "s": 1, "cx": 1, "cy": 1},                       # i fehlt
+		{"t": "buy", "s": 2, "i": "single", "cx": "a", "cy": 1},      # falscher Typ
+		{"t": "upgrade", "s": 3, "b": "x", "st": "power"},
+		{"t": "choose_levelup", "s": 4, "ix": "z"},
+		{"t": "buy", "s": 5, "i": "x".repeat(500), "cx": 1, "cy": 1}, # zu lang
+		{"t": "buy", "s": "6", "i": "single", "cx": 1, "cy": 1},
+		{"t": "unbekannt", "s": 7},
+		[1, 2], 5, null,
+	]
+	assert_eq(Wire.decode_commands(bad, 1, 5).size(), 0)
+
+func test_too_many_commands_per_frame_dropped() -> void:
+	var r := _rig()
+	_started(r)
+	var cmds := []
+	for i in 40:
+		cmds.append(ChooseLevelUpCommand.make(1, 0, i, 0).to_dict())
+	_raw(r.tc, {"k": "in", "p": 1, "t": r.host.world.tick + 6, "c": cmds})
+	_pump(r, 3)
+	assert_true(r.host.dropped_messages >= 1)
+
+func test_hash_flood_is_bounded() -> void:
+	var r := _rig()
+	_started(r)
+	for i in 500:
+		_raw(r.tc, {"k": "hash", "p": 1, "t": i * 7919 + 1, "h": i})
+	_pump(r, 3)
+	assert_true(r.host._peer_hash.size() <= 1, "size %d" % r.host._peer_hash.size())
+
+func test_snap_req_rate_limited() -> void:
+	var r := _rig()
+	_started(r)
+	var got := [0]
+	r.tc.message.connect(func(_p, d): if Wire.decode(d).get("k") == "snap": got[0] += 1)
+	r.client.phase = LockstepSession.Phase.RESYNC
+	for i in 5:
+		_raw(r.tc, {"k": "snap_req", "t": 0})
+	_pump(r, 6)
+	var n_chunks_one: int = got[0]
+	assert_true(n_chunks_one >= 1)
+	assert_true(r.host.dropped_messages >= 4)
+
+func test_malformed_start_and_snapshot_rejected() -> void:
+	var r := _rig()
+	_pump(r)
+	_raw(r.th, {"k": "start", "info": {"seed": 1, "delay": 0, "content": 1, "rules": {}, "shop": {}, "players": [0, 1]}})
+	_pump(r)
+	assert_eq(r.client.phase, LockstepSession.Phase.FAILED)
+	var r2 := _rig()
+	_started(r2)
+	r2.client.phase = LockstepSession.Phase.RESYNC
+	_raw(r2.th, {"k": "snap", "id": 1, "i": 0, "n": 100000, "size": 10, "tick": 0, "h": 0, "d": PackedByteArray([1])})
+	_pump(r2)
+	assert_eq(r2.client.phase, LockstepSession.Phase.FAILED)
+
+func test_resync_timeout_fails() -> void:
+	var r := _rig()
+	_started(r)
+	r.client.phase = LockstepSession.Phase.RESYNC
+	r.client._resync_since = -100000
+	r.client.poll()
+	assert_eq(r.client.phase, LockstepSession.Phase.FAILED)
+
+func test_signaling_rejects_wrong_types_without_error() -> void:
+	var base := {"from": 1, "to": 2, "type": "offer", "sdp": "x", "ice": []}
+	for variant in [{"from": [1]}, {"to": {"a": 1}}, {"type": ["offer"]}, {"sdp": 5}, {"from": "1"}]:
+		var m := base.duplicate()
+		m.merge(variant, true)
+		assert_true(CopyPasteSignaling.decode(CopyPasteSignaling.encode(m)).is_empty(), str(variant))
+	var m2 := base.duplicate()
+	m2["ice"] = [["0", [1], "c"], ["0", 0, "ok"], 5, ["0", 0]]
+	var back := CopyPasteSignaling.decode(CopyPasteSignaling.encode(m2))
+	assert_eq(back["ice"].size(), 1)
+	assert_true(CopyPasteSignaling.decode("TDR1:" + "A".repeat(100000)).is_empty())

@@ -25,6 +25,16 @@ const MAX_AHEAD := 600           ## Eingaben weiter in der Zukunft werden verwor
 const MAX_RESYNCS := 3
 const CHUNK := 12000
 const PING_EVERY_MS := 1000
+const MAX_CMDS_PER_FRAME := 32
+const MIN_DELAY := 1
+const MAX_DELAY := 30
+const MAX_SNAP_CHUNKS := 200            ## 200 * 12 KB = 2,4 MB komprimiert
+const MAX_SNAP_BYTES := 16 * 1024 * 1024  ## Limit fuer die entpackte Groesse
+const SNAP_REQ_COOLDOWN_MS := 3000
+const RESYNC_TIMEOUT_MS := 15000
+## Erlaubte Nachrichtentypen je Richtung (Whitelist). Alles andere wird verworfen.
+const FROM_HOST: Array[String] = ["welcome", "roster", "reject", "ping", "start", "in", "hash", "lost", "snap", "bye"]
+const FROM_CLIENT: Array[String] = ["hello", "pong", "in", "hash", "snap_req", "bye"]
 
 var transport: Transport
 var phase := Phase.LOBBY
@@ -50,6 +60,9 @@ var _snap_parts: Dictionary = {}
 var _snap_id := 0
 var _next_ping := 0
 var _ping_n := 0
+var _snap_req_at: Dictionary = {}   ## peer -> msec der letzten Anforderung (Rate-Limit)
+var _resync_since := 0
+var dropped_messages := 0           ## verworfene/ungueltige Netznachrichten (Diagnose)
 
 func _init(p_transport: Transport, p_content_hash: int) -> void:
 	transport = p_transport
@@ -152,6 +165,9 @@ func _auto_delay() -> int:
 # --- Poll ----------------------------------------------------------------------------
 func poll() -> void:
 	transport.poll()
+	if phase == Phase.RESYNC and Time.get_ticks_msec() - _resync_since > RESYNC_TIMEOUT_MS:
+		_fail(tr("Resync-Zeitueberschreitung: Der Host hat keinen Snapshot geliefert."))
+		return
 	if is_host() and phase == Phase.LOBBY:
 		var now := Time.get_ticks_msec()
 		if now >= _next_ping:
@@ -241,6 +257,7 @@ func _on_mismatch(t: int, p: int) -> void:
 	if not is_host():
 		resync_count += 1
 		phase = Phase.RESYNC
+		_resync_since = Time.get_ticks_msec()
 		_send_to(Transport.HOST_ID, {"k": "snap_req", "t": t})
 	# Host: wartet auf die Snapshot-Anforderung des betroffenen Clients.
 
@@ -270,14 +287,19 @@ func _on_message(peer: int, data: PackedByteArray) -> void:
 	var m := Wire.decode(data)
 	if m.is_empty() or phase == Phase.FAILED:
 		return
+	# Richtung pruefen: Der Host empfaengt nur Client-Nachrichten, Clients nur Host-Nachrichten.
+	var allowed: Array[String] = FROM_CLIENT if is_host() else FROM_HOST
+	if not (m["k"] in allowed) or (not is_host() and peer != Transport.HOST_ID):
+		dropped_messages += 1
+		return
 	match m["k"]:
 		"hello": _on_hello(peer, m)
 		"welcome":
-			if m.get("p") is int and m.get("players") is Array:
+			if m.get("p") is int and _valid_roster(m.get("players")):
 				_local = m["p"]
 				_set_roster(m["players"])
 		"roster":
-			if m.get("players") is Array:
+			if _valid_roster(m.get("players")):
 				_set_roster(m["players"])
 		"reject": _fail(str(m.get("reason", tr("Beitritt abgelehnt."))))
 		"ping": _send_to(peer, {"k": "pong", "n": m.get("n", 0), "t": m.get("t", 0)})
@@ -295,7 +317,7 @@ func _on_message(peer: int, data: PackedByteArray) -> void:
 		"snap": _on_snap_chunk(m)
 		"bye":
 			if peer == Transport.HOST_ID and not is_host() and m.get("text") is String:
-				_fail(m["text"])
+				_fail(String(m["text"]).left(300))
 
 func _on_hello(peer: int, m: Dictionary) -> void:
 	if not is_host():
@@ -324,10 +346,9 @@ func _on_start(m: Dictionary) -> void:
 	if is_host() or phase != Phase.LOBBY or not (m.get("info") is Dictionary):
 		return
 	var info: Dictionary = m["info"]
-	for key in ["seed", "rules", "shop", "delay", "players", "content"]:
-		if not info.has(key):
-			_fail(tr("Ungueltiger Start (Protokollfehler)."))
-			return
+	if not _valid_start(info):
+		_fail(tr("Ungueltiger Start (Protokollfehler)."))
+		return
 	if SimWorld.content_hash_of(info["rules"], info["shop"]) != info["content"]:
 		_fail(tr("Regeldaten des Hosts sind beschaedigt (Hash)."))
 		return
@@ -337,6 +358,28 @@ func _on_start(m: Dictionary) -> void:
 	_set_roster(info["players"])
 	phase = Phase.STARTING
 	started.emit(info)
+
+static func _valid_roster(arr: Variant) -> bool:
+	if not (arr is Array) or arr.size() > MAX_PLAYERS:
+		return false
+	for p in arr:
+		if not (p is int and p >= 0 and p < MAX_PLAYERS):
+			return false
+	return true
+
+static func _valid_start(info: Dictionary) -> bool:
+	if not (info.get("seed") is int and info.get("delay") is int and info.get("content") is int):
+		return false
+	if info["delay"] < MIN_DELAY or info["delay"] > MAX_DELAY:
+		return false
+	if not (info.get("rules") is Dictionary and info.get("shop") is Dictionary):
+		return false
+	if not _valid_roster(info.get("players")) or info["players"].is_empty():
+		return false
+	for key in ["map", "wave", "levels", "levelup", "enemy", "start_gold", "base_hp"]:
+		if not info["rules"].has(key):
+			return false
+	return true
 
 func _on_input(peer: int, m: Dictionary) -> void:
 	if not (m.get("t") is int and m.get("p") is int):
@@ -352,7 +395,11 @@ func _on_input(peer: int, m: Dictionary) -> void:
 	var floor_tick := world.tick if world != null else 0
 	if t > floor_tick + MAX_AHEAD or (world != null and t < floor_tick - HISTORY):
 		return
-	var cmds := Wire.decode_commands(m.get("c"), p, t)
+	var raw_cmds = m.get("c")
+	if raw_cmds is Array and raw_cmds.size() > MAX_CMDS_PER_FRAME:
+		dropped_messages += 1
+		return
+	var cmds := Wire.decode_commands(raw_cmds, p, t)
 	_store_input(p, t, cmds)
 	if is_host():
 		for other in transport.peers():
@@ -364,7 +411,11 @@ func _on_hash(peer: int, m: Dictionary) -> void:
 		return
 	var t: int = m["t"]
 	var src := peer - 1 if is_host() else 0
-	if not is_host() and peer != Transport.HOST_ID:
+	if is_host() and not (src in players):
+		return
+	var floor_tick := world.tick if world != null else 0
+	if t < floor_tick - HISTORY or t > floor_tick + MAX_AHEAD or t % HASH_EVERY != 0:
+		dropped_messages += 1
 		return
 	if not _peer_hash.has(t):
 		_peer_hash[t] = {}
@@ -375,6 +426,11 @@ func _on_hash(peer: int, m: Dictionary) -> void:
 func _on_snap_req(peer: int) -> void:
 	if not is_host() or world == null:
 		return
+	var now := Time.get_ticks_msec()
+	if now - _snap_req_at.get(peer, -SNAP_REQ_COOLDOWN_MS) < SNAP_REQ_COOLDOWN_MS:
+		dropped_messages += 1
+		return
+	_snap_req_at[peer] = now
 	var plain := var_to_bytes(world.to_dict())
 	var size := plain.size()
 	var raw := plain.compress(FileAccess.COMPRESSION_DEFLATE)
@@ -387,7 +443,12 @@ func _on_snap_req(peer: int) -> void:
 func _on_snap_chunk(m: Dictionary) -> void:
 	if is_host() or phase != Phase.RESYNC:
 		return
-	if not (m.get("id") is int and m.get("i") is int and m.get("n") is int and m.get("d") is PackedByteArray):
+	if not (m.get("id") is int and m.get("i") is int and m.get("n") is int and m.get("d") is PackedByteArray
+			and m.get("size") is int and m.get("tick") is int and m.get("h") is int):
+		return
+	if m["n"] < 1 or m["n"] > MAX_SNAP_CHUNKS or m["i"] < 0 or m["i"] >= m["n"] \
+			or m["d"].size() > CHUNK or m["size"] < 1 or m["size"] > MAX_SNAP_BYTES:
+		_fail(tr("Resync fehlgeschlagen: ungueltige Snapshot-Daten."))
 		return
 	var parts: Dictionary = _snap_parts.get(m["id"], {})
 	parts[m["i"]] = m["d"]
@@ -398,8 +459,9 @@ func _on_snap_chunk(m: Dictionary) -> void:
 	for i in m["n"]:
 		raw.append_array(parts[i])
 	_snap_parts.clear()
-	var d = bytes_to_var(raw.decompress(m["size"], FileAccess.COMPRESSION_DEFLATE))
-	if not (d is Dictionary):
+	var plain := raw.decompress(m["size"], FileAccess.COMPRESSION_DEFLATE)
+	var d = bytes_to_var(plain) if plain.size() == m["size"] else null
+	if not (d is Dictionary and _valid_snapshot(d)):
 		_fail(tr("Resync fehlgeschlagen: Snapshot ungueltig."))
 		return
 	var w := SimWorld.from_dict(d, rules.duplicate(true), shop)
@@ -413,6 +475,22 @@ func _on_snap_chunk(m: Dictionary) -> void:
 	phase = Phase.RUNNING
 	world_replaced.emit(w)
 	resynced.emit(w.tick)
+
+static func _valid_snapshot(d: Dictionary) -> bool:
+	for key in ["seed", "tick", "gold", "exp", "kills", "base_hp", "level", "exp_needed", "exp_per_sec",
+			"gold_per_sec", "next_id"]:
+		if not d.get(key) is int:
+			return false
+	for key in ["pending_choices", "entities"]:
+		if not d.get(key) is Array:
+			return false
+	for key in ["buy_counts", "dmg_bonus", "prices", "rng", "pending"]:
+		if not d.get(key) is Dictionary:
+			return false
+	for e in d["entities"]:
+		if not (e is Dictionary and e.get("kind") is String and e.get("id") is int):
+			return false
+	return true
 
 func _fail(text: String) -> void:
 	if phase == Phase.FAILED:
