@@ -1,0 +1,36 @@
+class_name BuyCommand
+extends Command
+## Gebäude aus dem Shop kaufen und auf eine freie Kachel setzen.
+
+var item_id: String = ""
+var cell: Vector2i = Vector2i.ZERO
+
+func type_name() -> String:
+	return "buy"
+
+func apply(world: SimWorld) -> void:
+	var def: Dictionary = world.shop_defs.get(item_id, {})
+	if def.is_empty() or not world.can_build_at(cell):
+		return
+	var price := world.price_of(item_id)
+	if world.gold < price:
+		return
+	world.gold -= price
+	world.record_purchase(item_id)
+	world.place_building(def, cell, player_id)
+
+func _to_payload() -> Dictionary:
+	return {"i": item_id, "cx": cell.x, "cy": cell.y}
+
+func _from_payload(d: Dictionary) -> void:
+	item_id = d["i"]
+	cell = Vector2i(d["cx"], d["cy"])
+
+static func make(p_player: int, p_tick: int, p_seq: int, p_item: String, p_cell: Vector2i) -> BuyCommand:
+	var c := BuyCommand.new()
+	c.player_id = p_player
+	c.tick = p_tick
+	c.seq = p_seq
+	c.item_id = p_item
+	c.cell = p_cell
+	return c

@@ -1,0 +1,59 @@
+class_name Tower
+extends Building
+## Turm. Modus "single": trifft den nächsten Gegner. Modus "area": Flächenschaden um den nächsten Gegner.
+## Treffer sofort (Hitscan).
+
+var mode: String
+var damage: int
+var range_fx: int
+var radius_fx: int
+
+func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
+	if def.is_empty():
+		return
+	_setup_base(def, p_cell, p_owner)
+	mode = def["mode"]
+	damage = def["damage"]
+	range_fx = def["range"]
+	radius_fx = def["radius"]
+
+func kind() -> String:
+	return "tower"
+
+func step(world: SimWorld) -> void:
+	if not _tick_cooldown():
+		return
+	var target := _nearest_enemy(world)
+	if target == null:
+		return
+	var dmg := damage * world.damage_permille(mode) / 1000
+	if mode == "area":
+		var r2 := radius_fx * radius_fx
+		var tx := target.x
+		var ty := target.y
+		for e in world.entities:
+			if e is Enemy and e.alive:
+				var dx: int = e.x - tx
+				var dy: int = e.y - ty
+				if dx * dx + dy * dy <= r2:
+					e.take_damage(world, dmg)
+	else:
+		target.take_damage(world, dmg)
+	_cd_left = cooldown
+	world.fired.append(id)   # nur für die Darstellung (nicht Teil des Hashes)
+
+func _nearest_enemy(world: SimWorld) -> Enemy:
+	var best: Enemy = null
+	var best_d2 := range_fx * range_fx + 1
+	for e in world.entities:  # id aufsteigend => bei Gleichstand gewinnt die kleinste id
+		if e is Enemy and e.alive:
+			var dx: int = e.x - x
+			var dy: int = e.y - y
+			var d2 := dx * dx + dy * dy
+			if d2 < best_d2:
+				best_d2 = d2
+				best = e
+	return best
+
+func state_ints() -> Array[int]:
+	return super.state_ints() + [damage, range_fx, radius_fx]

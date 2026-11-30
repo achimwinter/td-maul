@@ -33,6 +33,12 @@ func step(world: SimWorld) -> void:
 			return
 	_update_pos()
 
+## Für Tests/Werkzeuge: Position auf der Straße setzen.
+func set_road_index(i: int) -> void:
+	idx = i
+	sub = 0
+	_update_pos()
+
 func _update_pos() -> void:
 	var a := MapDef.cell_center(road[idx])
 	var b := MapDef.cell_center(road[mini(idx + 1, road.size() - 1)])

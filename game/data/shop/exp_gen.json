@@ -1,0 +1,4 @@
+{ "id": "exp_gen", "kind": "utility", "produces": "exp",
+  "cost": 40, "cost_growth_permille": 1200,
+  "amount": 1, "cooldown": 40,
+  "upgrade_cost": 25, "upgrade_growth_permille": 1300 }

@@ -15,21 +15,59 @@ var base_hp: int = 25
 var rules: Dictionary = {}
 var map: MapDef
 var director: WaveDirector
+var shop_defs: Dictionary = {}     ## id -> Definition (data/shop)
+var buy_counts: Dictionary = {}    ## id -> bisherige Käufe (Preis steigt exponentiell)
+var dmg_bonus: Dictionary = {}     ## Turmmodus -> Bonus in Promille (Level-up)
+var fired: Array[int] = []         ## Turm-ids, die diesen Tick gefeuert haben (nur Darstellung)
 
 var _next_id: int = 1
 var _pending: Dictionary = {}  # tick -> Array[Command]
+var _building_cells: Dictionary = {}  # Vector2i -> id
+var _prices: Dictionary = {}
 
 func _init(run_seed: int) -> void:
 	rng = RngStreams.new(run_seed)
+	CommandCatalog.register_all()
 
 ## Spiel aus Regeldaten aufbauen (data/rules.json): Karte generieren, Startwerte, Wellen.
-func setup(p_rules: Dictionary) -> void:
+func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 	rules = p_rules
+	shop_defs = p_shop
 	var m: Dictionary = rules["map"]
 	map = MapDef.generate(rng, m["width"], m["height"], m["roads"], m["margin"])
 	gold = rules["start_gold"]
 	base_hp = rules["base_hp"]
 	director = add_entity(WaveDirector.new(rules["wave"])) as WaveDirector
+
+## Aktueller Preis eines Shop-Gegenstands (exponentiell je Kauf, ganzzahlig).
+func price_of(item_id: String) -> int:
+	if not _prices.has(item_id):
+		_prices[item_id] = shop_defs[item_id]["cost"]
+	return _prices[item_id]
+
+func record_purchase(item_id: String) -> void:
+	var p := price_of(item_id)
+	_prices[item_id] = maxi(p + 1, p * int(shop_defs[item_id]["cost_growth_permille"]) / 1000)
+	buy_counts[item_id] = buy_counts.get(item_id, 0) + 1
+
+func can_build_at(cell: Vector2i) -> bool:
+	return map.is_buildable(cell) and not _building_cells.has(cell)
+
+func place_building(def: Dictionary, cell: Vector2i, owner_id: int) -> Building:
+	var b: Building
+	if def["kind"] == "tower":
+		b = Tower.new(def, cell, owner_id)
+	else:
+		b = Utility.new(def, cell, owner_id)
+	add_entity(b)
+	_building_cells[cell] = b.id
+	return b
+
+func building_at(cell: Vector2i) -> Building:
+	return get_entity(_building_cells.get(cell, 0)) as Building
+
+func damage_permille(mode: String) -> int:
+	return 1000 + dmg_bonus.get(mode, 0)
 
 func spawn_enemy(road_index: int, hp: int) -> Enemy:
 	var e: Dictionary = rules["enemy"]
@@ -77,6 +115,7 @@ func submit(c: Command) -> bool:
 func step() -> void:
 	if is_lost():
 		return
+	fired.clear()
 	var cmds: Array = _pending.get(tick, [])
 	cmds.sort_custom(func(a: Command, b: Command) -> bool:
 		if a.player_id != b.player_id:
@@ -98,6 +137,14 @@ func run(ticks: int) -> void:
 func state_hash() -> int:
 	var h := StateHash.new()
 	h.add_all([tick, gold, exp, kills, base_hp, _next_id, entities.size()])
+	var ids: Array = buy_counts.keys()
+	ids.sort()
+	for k in ids:
+		h.add(buy_counts[k])
+	var modes: Array = dmg_bonus.keys()
+	modes.sort()
+	for k in modes:
+		h.add(dmg_bonus[k])
 	for e in entities:
 		h.add_all(e.state_ints())
 	var rs := rng.get_state()

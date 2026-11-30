@@ -1,0 +1,4 @@
+{ "id": "gold_gen", "kind": "utility", "produces": "gold",
+  "cost": 30, "cost_growth_permille": 1200,
+  "amount": 2, "cooldown": 40,
+  "upgrade_cost": 20, "upgrade_growth_permille": 1300 }

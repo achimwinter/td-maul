@@ -1,0 +1,4 @@
+{ "id": "single", "kind": "tower", "mode": "single",
+  "cost": 20, "cost_growth_permille": 1150,
+  "damage": 5, "range": 4000, "radius": 0, "cooldown": 10,
+  "upgrade_cost": 15, "upgrade_growth_permille": 1300 }
