@@ -11,6 +11,11 @@ func _init() -> void:
 	var failed := 0
 	for path in files:
 		var script: GDScript = load(path)
+		if script == null or not script.can_instantiate():
+			print("  FAIL %s (Skript lädt nicht)" % path.get_file())
+			total += 1
+			failed += 1
+			continue
 		var inst = script.new()
 		var methods: Array[String] = []
 		for m in inst.get_method_list():

@@ -4,3 +4,5 @@ extends RefCounted
 
 static func register_all() -> void:
 	Command.register(BuyCommand)
+	Command.register(UpgradeCommand)
+	Command.register(ChooseLevelUpCommand)

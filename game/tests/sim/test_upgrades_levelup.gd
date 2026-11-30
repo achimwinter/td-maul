@@ -1,0 +1,122 @@
+extends "res://tests/test_case.gd"
+
+func _world(seed_value := 1) -> SimWorld:
+	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	r["map"]["width"] = 40
+	r["map"]["height"] = 40
+	r["map"]["margin"] = 6
+	r["wave"]["first_tick"] = 100000
+	var w := SimWorld.new(seed_value)
+	w.setup(r, Registry.load_dir("res://data/shop"))
+	return w
+
+func _tower(w: SimWorld, item := "single", at := Vector2i(2, 2)) -> Building:
+	w.gold = 1000
+	w.submit(BuyCommand.make(0, w.tick, 0, item, at))
+	w.step()
+	return w.building_at(at)
+
+func _up(w: SimWorld, b: Building, stat: String, seq := 0) -> void:
+	w.submit(UpgradeCommand.make(0, w.tick, seq, b.id, stat))
+
+func test_upgrade_power_and_price_growth() -> void:
+	var w := _world()
+	var t := _tower(w) as Tower
+	var g := w.gold
+	_up(w, t, "power")
+	w.step()
+	assert_eq(t.damage, 6)
+	assert_eq(w.gold, g - 15)
+	_up(w, t, "power")
+	w.step()
+	assert_eq(w.gold, g - 15 - 19)   # 15 * 1.3 = 19
+	assert_eq(t.level, 2)
+
+func test_upgrade_cooldown_and_range() -> void:
+	var w := _world()
+	var t := _tower(w) as Tower
+	_up(w, t, "cooldown", 0)
+	_up(w, t, "range", 1)
+	w.step()
+	assert_eq(t.cooldown, 9)
+	assert_eq(t.range_fx, 4400)
+
+func test_cooldown_has_minimum() -> void:
+	var w := _world()
+	var t := _tower(w) as Tower
+	for i in 20:
+		_up(w, t, "cooldown", i)
+	w.step()
+	assert_eq(t.cooldown, 2)
+	assert_eq(t.level, 8)   # nur erfolgreiche Upgrades zählen
+
+func test_utility_upgrades() -> void:
+	var w := _world()
+	var u := _tower(w, "gold_gen") as Utility
+	_up(w, u, "power", 0)
+	_up(w, u, "range", 1)    # nicht möglich => kein Abzug
+	var g := w.gold
+	w.step()
+	assert_eq(u.amount, 3)
+	assert_eq(g - w.gold, 20 + 0 + 0)
+	assert_eq(u.level, 1)
+
+func test_upgrade_needs_gold() -> void:
+	var w := _world()
+	var t := _tower(w) as Tower
+	w.gold = 3
+	_up(w, t, "power")
+	w.step()
+	assert_eq(t.damage, 5)
+	assert_eq(w.gold, 3)
+
+func test_level_up_creates_three_distinct_options() -> void:
+	var w := _world()
+	w.exp = 10
+	w.step()
+	assert_eq(w.level, 2)
+	assert_eq(w.exp, 0)
+	assert_eq(w.exp_needed, 13)
+	assert_eq(w.pending_choices.size(), 1)
+	var opts: Array = w.pending_choices[0]
+	assert_eq(opts.size(), 3)
+	assert_eq(opts.size(), {opts[0]: 1, opts[1]: 1, opts[2]: 1}.size())
+
+func test_choose_each_option_effect() -> void:
+	var w := _world()
+	w.pending_choices.append(["exp_per_sec", "gold_per_sec", "dmg_single"])
+	w.pending_choices.append(["dmg_area", "gold_per_sec", "exp_per_sec"])
+	w.submit(ChooseLevelUpCommand.make(0, w.tick, 0, 0))
+	w.step()
+	assert_eq(w.exp_per_sec, 1)
+	w.submit(ChooseLevelUpCommand.make(0, w.tick, 0, 0))
+	w.step()
+	assert_eq(w.damage_permille("area"), 1250)
+	assert_eq(w.pending_choices.size(), 0)
+	w.submit(ChooseLevelUpCommand.make(0, w.tick, 0, 0))  # nichts offen => ignoriert
+	w.step()
+
+func test_passive_income_per_second() -> void:
+	var w := _world()
+	w.gold_per_sec = 3
+	w.exp_per_sec = 2
+	var g := w.gold
+	w.run(SimWorld.TICKS_PER_SECOND * 2 + 1)
+	assert_eq(w.gold, g + 3 * 2)
+
+func test_damage_bonus_applies() -> void:
+	var w := _world()
+	var t := _tower(w, "single", Vector2i(2, 2)) as Tower
+	w.dmg_bonus["single"] = 1000   # +100 %
+	var e := w.spawn_enemy(0, 100)
+	e.x = t.x + 1000
+	e.y = t.y
+	w.step()
+	assert_eq(e.hp, 90)
+
+func test_levelup_options_deterministic() -> void:
+	var a := _world(5)
+	var b := _world(5)
+	a.exp = 100; b.exp = 100
+	a.step(); b.step()
+	assert_eq(a.pending_choices, b.pending_choices)

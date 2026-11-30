@@ -2,7 +2,7 @@
 
 > Einstiegspunkt für frische Agents/Sessions nach `/clear`. Lies diese Datei **zuerst**, danach `CLAUDE.md`. Halte sie kurz (< 120 Zeilen) und aktuell: sie beschreibt den **Ist-Zustand**, nicht die Historie (die steht in Git/ADRs/Sprint-Notizen).
 
-**Zuletzt aktualisiert:** 2026-11-30 · **von:** Claude (M1-Session)
+**Zuletzt aktualisiert:** 2026-11-30 · **von:** Claude (M2-Session)
 
 ## 1. Projekt in 3 Sätzen
 Roguelike-Tower-Defense mit Koop, Godot 4.4 (GDScript), Web-Export auf GitHub Pages, Koop per WebRTC + deterministischem Lockstep. Live: https://achimwinter.github.io/td-rogue/ · Repo: https://github.com/achimwinter/td-rogue (public).
@@ -15,19 +15,20 @@ Roguelike-Tower-Defense mit Koop, Godot 4.4 (GDScript), Web-Export auf GitHub Pa
 - Export lokal: `cd game && ~/tools/godot/godot --headless --export-release Web ../build/index.html`, testen mit `python3 -m http.server -d build 8000`
 
 ## 3. Aktueller Stand
-- **Meilenstein:** M0 + **M1 (Sim-Kern) fertig**. Nächster: **M2 Spielbares Level** (View, Bauen per Maus, HUD).
-- **Sprint:** Sprint 1 lief als Setup+M1 (ca. 20 SP geliefert, Forecast war 10 -> Kalibrierung, noch kein Commitment).
-- **Code (alles headless getestet, 29 Tests):**
-  - `core/`: `Fx` (Fixed-Point), `RngStreams` (splitmix64), `Registry` (JSON -> Daten)
-  - `sim/`: `SimWorld` (Tick, Commands, StateHash, Win/Loss), `SimEntity`, `Command` (+`CommandCatalog`, `PlaceTowerCommand`), `map/MapDef`, `enemies/{Enemy,WaveDirector}`, `towers/Tower`, `combat/Projectile`
-  - Daten: `game/data/{maps,enemies,towers,waves}/*.json` (map_01, grunt, runner, arrow, waves_01)
-  - Tests: `game/tests/` (eigener Runner, ADR-0012): `cd game && ~/tools/godot/godot --headless --path . -s tests/run_tests.gd`
-- **Workflow:** Issues -> Branch -> PR -> CI grün -> Squash-Merge. Hilfsskript im Scratchpad existierte nur lokal; Ablauf siehe `docs/PROZESS.md`. `gh` hier ohne `label`/`pr checks --watch`; Labels über `gh api`, CI über `gh run watch <id>`.
-- Noch ohne Darstellung: `game/scripts/main.gd` ist weiter der Platzhalter.
+- **Verbindliche Spielidee:** `CORE_IDEA.md` (PO). Umsetzung/Annahmen: `docs/DESIGN.md`, Entscheidung: ADR-0013.
+- **Meilenstein:** M0, M1, **M2 (Kernidee-Sim) fertig**. Nächster: **M3 Spielbar im Browser** (Issues #13-#16, Label `M3`).
+- **Sim ist komplett headless spielbar (51 Tests):**
+  - `core/`: `Fx`, `RngStreams`, `Registry`
+  - `sim/`: `SimWorld` (20 Ticks/s; setup(rules, shop); Preise, Level-up-Queue, passive Einnahmen), `Command`+`CommandCatalog` (`BuyCommand`, `UpgradeCommand`, `ChooseLevelUpCommand`), `map/{MapGen,MapDef}`, `enemies/{Enemy,WaveDirector}`, `buildings/{Building,Tower,Utility}`
+  - Daten: `game/data/rules.json` (alle globalen Zahlen), `game/data/shop/*.json` (single, area, gold_gen, exp_gen)
+  - Darstellungshilfen der Sim: `world.fired` (Turm-ids, die diesen Tick feuerten), `world.pending_choices`, `world.map.roads/base`
+- **Tests:** `cd game && ~/tools/godot/godot --headless --path . -s tests/run_tests.gd` (CI bricht auch bei `SCRIPT ERROR` ab). Karte 100x100 generieren dauert ~0.5-1 s (einmal pro Run).
+- **Workflow:** Issues -> Branch -> PR -> CI grün -> Squash-Merge (siehe `docs/PROZESS.md`). `gh` hier ohne `label`, `pr checks --watch`, `issue close -c`; Labels via `gh api`, CI via `gh run watch <id>`.
+- **Noch ohne Darstellung:** `game/scripts/main.gd` ist weiter der Platzhalter.
 
-## 4. In Arbeit / als Nächstes (M2)
-Issues siehe GitHub (Label `M2`). Reihenfolge: (1) `view/` Brücke Sim->Nodes (Gegner/Türme/Projektile als Platzhalter-Sprites, Fixed->Float nur hier), (2) Spielschleife `scripts/level_runner.gd` (Fixed-Tick-Accumulator in `_physics_process`, Commands mit Tick = aktueller Tick + Delay), (3) Bauen per Maus (Ghost, Gültigkeit, Command senden), (4) HUD (Gold, Basis-HP, Welle, Win/Loss), (5) Platzhalter-Grafik als Tilemap/prozedural.
-Danach M3 (Inhalte) laut `docs/PLAN.md`.
+## 4. In Arbeit / als Nächstes (M3)
+Issues #13-#16: (1) `view/` Brücke Sim->Nodes (Straßen, Basis, Gegner, Gebäude; Fixed->Float nur hier), (2) Level-Runner (20-Hz-Tick-Akkumulator in `_physics_process`, Commands mit Tick = aktueller Tick + Delay), (3) Kamera mit Zoom/Pan für 100x100 + Bauen per Maus mit Shop-Leiste, Upgrade-Panel, (4) HUD (Gold, EXP/Level, Basis-HP, Welle), Level-up-Dialog mit 3 Optionen, Game Over.
+Hinweis: UI sendet nur Commands. Danach M4 Koop laut `docs/PLAN.md`.
 
 ## 5. Offene Entscheidungen / Fragen an PO (Achim)
 - Keine Branch-Protection auf `main` gesetzt (PO wünscht Prozess-Disziplin statt technischer Sperre).

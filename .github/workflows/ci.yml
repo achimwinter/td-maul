@@ -17,9 +17,12 @@ jobs:
       - name: Projekt importieren
         run: cd game && godot --headless --import || true
       - name: Tests (falls vorhanden)
+        shell: bash
         run: |
           if [ -f game/tests/run_tests.gd ]; then
-            cd game && godot --headless --path . -s tests/run_tests.gd
+            cd game && godot --headless --path . -s tests/run_tests.gd 2>&1 | tee ../test.log
+            test ${PIPESTATUS[0]} -eq 0
+            if grep -q 'SCRIPT ERROR' ../test.log; then echo 'Skriptfehler im Testlauf'; exit 1; fi
           else
             echo "Noch keine Tests vorhanden (wird ab M1 Pflicht)."
           fi

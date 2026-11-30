@@ -42,6 +42,19 @@ func step(world: SimWorld) -> void:
 	_cd_left = cooldown
 	world.fired.append(id)   # nur für die Darstellung (nicht Teil des Hashes)
 
+func apply_upgrade(stat: String, cfg: Dictionary) -> bool:
+	match stat:
+		"power":
+			damage = Building.boost(damage, cfg["power_permille"])
+		"range":
+			range_fx = Building.boost(range_fx, cfg["range_permille"])
+			if mode == "area":
+				radius_fx = Building.boost(radius_fx, cfg["range_permille"])
+		_:
+			return super.apply_upgrade(stat, cfg)
+	level += 1
+	return true
+
 func _nearest_enemy(world: SimWorld) -> Enemy:
 	var best: Enemy = null
 	var best_d2 := range_fx * range_fx + 1
@@ -56,4 +69,6 @@ func _nearest_enemy(world: SimWorld) -> Enemy:
 	return best
 
 func state_ints() -> Array[int]:
-	return super.state_ints() + [damage, range_fx, radius_fx]
+	var a: Array[int] = super.state_ints()
+	a.append_array([damage, range_fx, radius_fx])
+	return a

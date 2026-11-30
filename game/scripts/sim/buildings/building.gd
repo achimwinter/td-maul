@@ -28,3 +28,18 @@ func _tick_cooldown() -> bool:  ## true, wenn bereit zu handeln
 
 func state_ints() -> Array[int]:
 	return [id, 1 if alive else 0, cell.x, cell.y, level, _cd_left, cooldown]
+
+## Upgrade anwenden. stat: "power" | "cooldown" | "range". false = nicht möglich (keine Kosten).
+func apply_upgrade(stat: String, cfg: Dictionary) -> bool:
+	if stat == "cooldown":
+		var lowest: int = cfg["min_cooldown"]
+		if cooldown <= lowest:
+			return false
+		cooldown = maxi(lowest, mini(cooldown - 1, cooldown * int(cfg["cooldown_permille"]) / 1000))
+		_cd_left = mini(_cd_left, cooldown)
+		level += 1
+		return true
+	return false
+
+static func boost(v: int, permille: int) -> int:
+	return maxi(v + 1, v * permille / 1000)

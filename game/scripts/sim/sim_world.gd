@@ -18,6 +18,12 @@ var director: WaveDirector
 var shop_defs: Dictionary = {}     ## id -> Definition (data/shop)
 var buy_counts: Dictionary = {}    ## id -> bisherige Käufe (Preis steigt exponentiell)
 var dmg_bonus: Dictionary = {}     ## Turmmodus -> Bonus in Promille (Level-up)
+var level := 1
+var exp_needed := 0
+var exp_per_sec := 0
+var gold_per_sec := 0
+var pending_choices: Array = []    ## Warteschlange offener Level-up-Wahlen; je Eintrag 3 Options-ids
+const LEVELUP_OPTIONS: Array[String] = ["exp_per_sec", "gold_per_sec", "dmg_single", "dmg_area"]
 var fired: Array[int] = []         ## Turm-ids, die diesen Tick gefeuert haben (nur Darstellung)
 
 var _next_id: int = 1
@@ -36,6 +42,7 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 	var m: Dictionary = rules["map"]
 	map = MapDef.generate(rng, m["width"], m["height"], m["roads"], m["margin"])
 	gold = rules["start_gold"]
+	exp_needed = rules["levels"]["exp_base"]
 	base_hp = rules["base_hp"]
 	director = add_entity(WaveDirector.new(rules["wave"])) as WaveDirector
 
@@ -68,6 +75,40 @@ func building_at(cell: Vector2i) -> Building:
 
 func damage_permille(mode: String) -> int:
 	return 1000 + dmg_bonus.get(mode, 0)
+
+func upgrade_price(b: Building) -> int:
+	var def: Dictionary = shop_defs[b.def_id]
+	var p: int = def["upgrade_cost"]
+	for i in b.level:
+		p = maxi(p + 1, p * int(def["upgrade_growth_permille"]) / 1000)
+	return p
+
+## Level-up-Wahl anwenden (Option aus der ältesten offenen Wahl).
+func choose_levelup(index: int) -> bool:
+	if pending_choices.is_empty() or index < 0 or index >= 3:
+		return false
+	var opt: String = pending_choices.pop_front()[index]
+	var cfg: Dictionary = rules["levelup"]
+	match opt:
+		"exp_per_sec": exp_per_sec += cfg["exp_per_sec"]
+		"gold_per_sec": gold_per_sec += cfg["gold_per_sec"]
+		"dmg_single": dmg_bonus["single"] = dmg_bonus.get("single", 0) + cfg["damage_permille"]
+		"dmg_area": dmg_bonus["area"] = dmg_bonus.get("area", 0) + cfg["damage_permille"]
+	return true
+
+func _check_level_up() -> void:
+	while exp_needed > 0 and exp >= exp_needed:
+		exp -= exp_needed
+		level += 1
+		exp_needed = maxi(exp_needed + 1, exp_needed * int(rules["levels"]["exp_growth_permille"]) / 1000)
+		# 3 verschiedene Optionen (Fisher-Yates mit Stream "levelup")
+		var pool := LEVELUP_OPTIONS.duplicate()
+		for i in range(pool.size() - 1, 0, -1):
+			var j := rng.range_int("levelup", i + 1)
+			var t = pool[i]
+			pool[i] = pool[j]
+			pool[j] = t
+		pending_choices.append(pool.slice(0, 3))
 
 func spawn_enemy(road_index: int, hp: int) -> Enemy:
 	var e: Dictionary = rules["enemy"]
@@ -124,9 +165,13 @@ func step() -> void:
 	for c in cmds:
 		c.apply(self)
 	_pending.erase(tick)
+	if tick > 0 and tick % TICKS_PER_SECOND == 0:
+		gold += gold_per_sec
+		exp += exp_per_sec
 	for e in entities:  # Array-Reihenfolge == Erzeugungsreihenfolge
 		if e.alive:
 			e.step(self)
+	_check_level_up()
 	entities = entities.filter(func(e: SimEntity) -> bool: return e.alive)
 	tick += 1
 
@@ -137,6 +182,10 @@ func run(ticks: int) -> void:
 func state_hash() -> int:
 	var h := StateHash.new()
 	h.add_all([tick, gold, exp, kills, base_hp, _next_id, entities.size()])
+	h.add_all([level, exp_needed, exp_per_sec, gold_per_sec, pending_choices.size()])
+	for ch in pending_choices:
+		for o in ch:
+			h.add(LEVELUP_OPTIONS.find(o))
 	var ids: Array = buy_counts.keys()
 	ids.sort()
 	for k in ids:

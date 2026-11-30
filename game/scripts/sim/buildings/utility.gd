@@ -25,5 +25,14 @@ func step(world: SimWorld) -> void:
 		world.exp += amount
 	_cd_left = cooldown
 
+func apply_upgrade(stat: String, cfg: Dictionary) -> bool:
+	if stat == "power":
+		amount = Building.boost(amount, cfg["power_permille"])
+		level += 1
+		return true
+	return super.apply_upgrade(stat, cfg)  # "range" gibt es für Hilfsgebäude nicht
+
 func state_ints() -> Array[int]:
-	return super.state_ints() + [amount]
+	var a: Array[int] = super.state_ints()
+	a.append(amount)
+	return a

@@ -58,6 +58,7 @@ Scrum-light für ein kleines Team (Mensch + KI-Rollen aus `.claude/agents/`). Zi
 | Bot-Balancing | automatische Runs, Siegrate/Kurven | nightly/pro Sprint |
 | Manuell | Spielgefühl, Koop zu zweit, Browser (Chrome, Firefox) | pro Sprint-Review |
 - CI-Workflows: `.github/workflows/ci.yml` (PR) und `deploy.yml` (main).
+- Jeder `SCRIPT ERROR` im Testlauf lässt die CI fehlschlagen (auch wenn alle Tests grün sind).
 - Flaky Tests werden sofort isoliert und als Bug mit Priorität behandelt, nicht ignoriert.
 
 ## Architekturentscheidungen
