@@ -21,7 +21,10 @@ func test_speed_is_one_tile_per_second() -> void:
 	assert_eq(e.idx, 5)
 
 func test_enemy_reaches_base_and_hurts() -> void:
-	var w := _world()
+	var r := _rules()
+	r["wave"]["first_tick"] = 100000   # keine Welle stört den einzelnen Gegner
+	var w := SimWorld.new(1)
+	w.setup(r)
 	var e := w.spawn_enemy(0, 10)
 	var secs: int = e.road.size() - 1
 	w.run(secs * SimWorld.TICKS_PER_SECOND)

@@ -10,28 +10,76 @@ func _is_edge(c: Vector2i, w: int, h: int) -> bool:
 
 func test_properties_over_many_seeds() -> void:
 	for s in 40:
-		var m := _gen(s)
-		assert_eq(m.roads.size(), 4, "seed %d" % s)
-		var owner := {}  # Kachel -> Straßenindex (ohne Basis)
+		_check_map(_gen(s), 40, 40, 6, s)
+
+func _check_map(m: MapDef, w: int, h: int, margin: int, s: int) -> void:
+	assert_eq(m.roads.size(), 4, "seed %d" % s)
+	var owner := {}  # Kachel -> Straßenindex (ohne Basis)
+	for i in m.roads.size():
+		var road: Array = m.roads[i]
+		assert_true(_is_edge(road[0], w, h), "Start am Rand, seed %d" % s)
+		assert_eq(road[road.size() - 1], m.base)
+		for k in road.size() - 1:
+			var c: Vector2i = road[k]
+			assert_true(m.in_bounds(c))
+			assert_true(not owner.has(c), "Straßen überschneiden sich, seed %d" % s)
+			owner[c] = i
+			if k > 0:  # 4-zusammenhängend
+				var d: Vector2i = c - road[k - 1]
+				assert_eq(absi(d.x) + absi(d.y), 1)
+	# Straßen nie seitlich benachbart (außer an der Basis)
+	for c in owner:
+		for d in DIRS:
+			var n: Vector2i = c + d
+			if owner.has(n) and owner[n] != owner[c]:
+				assert_true(false, "Straßen benachbart bei %s, seed %d" % [str(c), s])
+	assert_true(m.base.x >= margin and m.base.x <= w - 1 - margin and m.base.y >= margin and m.base.y <= h - 1 - margin)
+
+## #40: Eigenschaften auch auf der Spielkartengröße und über viele Seeds, mit Zeit-Obergrenze je Karte.
+func test_properties_100x100_many_seeds() -> void:
+	var worst := 0
+	for s in 25:
+		var t0 := Time.get_ticks_msec()
+		var m := _gen(1000 + s, 100, 100, 4, 12)
+		worst = maxi(worst, Time.get_ticks_msec() - t0)
+		assert_true(not m.is_fallback, "seed %d: Zufallskarte" % s)
+		_check_map(m, 100, 100, 12, s)
+	assert_true(worst < 4000, "langsamste Karte %d ms" % worst)
+
+## #40: Heap-Schluessel brach bei > 65535 Zellen (300x300 = 90000).
+func test_large_map_over_65535_cells() -> void:
+	var m := _gen(11, 300, 300, 4, 20)
+	assert_true(not m.is_fallback)
+	_check_map(m, 300, 300, 20, 11)
+
+## #40: Fehlschlag ist kein Crash: Fallback-Karte erfuellt dieselben Eigenschaften.
+func test_fallback_map_is_valid() -> void:
+	for size in [[40, 40], [41, 37], [100, 100]]:
+		var g := MapGen.fallback(size[0], size[1], 4)
+		var m := MapDef.new()
+		m.width = size[0]
+		m.height = size[1]
+		m.base = g["base"]
+		m.roads = g["roads"]
 		for i in m.roads.size():
-			var road: Array = m.roads[i]
-			assert_true(_is_edge(road[0], 40, 40), "Start am Rand, seed %d" % s)
-			assert_eq(road[road.size() - 1], m.base)
-			for k in road.size() - 1:
-				var c: Vector2i = road[k]
-				assert_true(m.in_bounds(c))
-				assert_true(not owner.has(c), "Straßen überschneiden sich, seed %d" % s)
-				owner[c] = i
-				if k > 0:  # 4-zusammenhängend
-					var d: Vector2i = c - road[k - 1]
-					assert_eq(absi(d.x) + absi(d.y), 1)
-		# Straßen nie seitlich benachbart (außer an der Basis)
-		for c in owner:
-			for d in DIRS:
-				var n: Vector2i = c + d
-				if owner.has(n) and owner[n] != owner[c]:
-					assert_true(false, "Straßen benachbart bei %s, seed %d" % [str(c), s])
-		assert_true(m.base.x >= 6 and m.base.x <= 33 and m.base.y >= 6 and m.base.y <= 33)
+			for c in m.roads[i]:
+				if c != m.base:
+					m._road_cells[c] = i
+		_check_map(m, size[0], size[1], 1, 0)
+
+func test_invalid_parameters_do_not_crash() -> void:
+	var m := MapDef.generate(RngStreams.new(1), 3, 3, 9, 50)   # zu klein, zu viele Strassen, absurder Rand
+	assert_true(m != null and m.roads.size() >= 1)
+	var m2 := MapDef.generate(RngStreams.new(1), 40, 40, 4, 99)  # Rand groesser als die Karte
+	assert_eq(m2.roads.size(), 4)
+
+func test_progress_callback_and_determinism() -> void:
+	var calls := []
+	var a := MapDef.generate(RngStreams.new(8), 40, 40, 4, 6, func(att, done, total): calls.append([att, done, total]))
+	var b := _gen(8)
+	assert_eq(a.roads, b.roads)
+	assert_true(calls.size() >= 4)
+	assert_eq(calls[-1][1], 4)
 
 func test_default_size_100() -> void:
 	var m := _gen(1, 100, 100, 4, 12)

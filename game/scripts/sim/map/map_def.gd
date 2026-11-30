@@ -6,13 +6,16 @@ var width: int
 var height: int
 var base: Vector2i
 var roads: Array = []        ## Array[Array[Vector2i]]; letzte Kachel jeder Straße = Basis
+var is_fallback := false     ## true: Kreuz-Karte statt Zufallskarte (Suche erfolglos)
 var _road_cells := {}        ## Vector2i -> Straßenindex
 
-static func generate(rng: RngStreams, w: int, h: int, road_count: int, margin: int) -> MapDef:
-	var g := MapGen.generate(rng, w, h, road_count, margin)
+## Schlägt nie fehl: ungültige Maße werden begrenzt, bei erfolgloser Suche greift MapGen.fallback.
+static func generate(rng: RngStreams, w: int, h: int, road_count: int, margin: int, progress := Callable()) -> MapDef:
+	var g := MapGen.generate(rng, w, h, road_count, margin, progress)
 	var m := MapDef.new()
-	m.width = w
-	m.height = h
+	m.width = g["width"]
+	m.height = g["height"]
+	m.is_fallback = g["fallback"]
 	m.base = g["base"]
 	m.roads = g["roads"]
 	for i in m.roads.size():
