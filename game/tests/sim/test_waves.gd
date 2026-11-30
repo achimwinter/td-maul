@@ -1,0 +1,65 @@
+extends "res://tests/test_case.gd"
+
+func _rules() -> Dictionary:
+	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	r["map"]["width"] = 40
+	r["map"]["height"] = 40
+	r["map"]["margin"] = 6
+	return r
+
+func _world(seed_value := 1) -> SimWorld:
+	var w := SimWorld.new(seed_value)
+	w.setup(_rules())
+	return w
+
+func test_speed_is_one_tile_per_second() -> void:
+	var w := _world()
+	var e := w.spawn_enemy(0, 10)
+	w.run(SimWorld.TICKS_PER_SECOND)       # 1 s
+	assert_eq(e.idx, 1)
+	w.run(SimWorld.TICKS_PER_SECOND * 4)   # +4 s
+	assert_eq(e.idx, 5)
+
+func test_enemy_reaches_base_and_hurts() -> void:
+	var w := _world()
+	var e := w.spawn_enemy(0, 10)
+	var secs: int = e.road.size() - 1
+	w.run(secs * SimWorld.TICKS_PER_SECOND)
+	assert_true(not e.alive)
+	assert_eq(w.base_hp, 24)
+
+func test_hp_grows_exponentially() -> void:
+	var d := WaveDirector.new(_rules()["wave"])
+	assert_eq(d.hp_for_wave(0), 10)
+	assert_eq(d.hp_for_wave(1), 11)
+	assert_true(d.hp_for_wave(30) > d.hp_for_wave(10) * 3)
+	assert_true(d.hp_for_wave(11) > d.hp_for_wave(10))
+
+func test_wave_spawns_per_road_at_edge() -> void:
+	var w := _world()
+	w.run(200 + 1)  # erste Welle bei Tick 200
+	assert_eq(w.wave_number(), 1)
+	assert_true(w.enemy_count() >= 4)  # je Straße mindestens der erste Gegner
+	for e in w.entities:
+		if e is Enemy:
+			assert_true(e.idx <= 1)
+
+func test_kill_rewards_constant() -> void:
+	var w := _world()
+	var g := w.gold
+	var e := w.spawn_enemy(0, 999)
+	e.take_damage(w, 999)
+	assert_eq(w.gold, g + 2)
+	assert_eq(w.exp, 1)
+	assert_eq(w.kills, 1)
+
+func test_game_over_when_base_falls() -> void:
+	var w := _world()
+	w.run(20 * 60 * 10)  # 10 Minuten ohne Verteidigung
+	assert_true(w.is_lost())
+
+func test_same_seed_same_hash() -> void:
+	var a := _world(9)
+	var b := _world(9)
+	a.run(1500); b.run(1500)
+	assert_eq(a.state_hash(), b.state_hash())

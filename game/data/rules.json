@@ -1,0 +1,10 @@
+{
+  "id": "rules",
+  "map":   { "width": 100, "height": 100, "roads": 4, "margin": 12 },
+  "start_gold": 50,
+  "base_hp": 25,
+  "wave":  { "first_tick": 200, "interval_ticks": 600, "spawn_gap_ticks": 20,
+             "enemies_base": 5, "extra_every_waves": 5,
+             "hp0": 10, "hp_growth_permille": 1150 },
+  "enemy": { "gold": 2, "exp": 1, "damage": 1, "speed": 1000 }
+}

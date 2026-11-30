@@ -3,46 +3,49 @@ extends RefCounted
 ## Deterministische Simulation (ADR-0004/0005/0008). Kennt keine Nodes.
 ## Ablauf pro Tick: Commands dieses Ticks (sortiert) -> Entities in id-Reihenfolge -> Aufräumen -> tick++.
 
-const TICKS_PER_SECOND := 30
+const TICKS_PER_SECOND := 20   ## 1 Kachel/s = exakt 50/1000 Kachel pro Tick
 
 var tick: int = 0
 var rng: RngStreams
 var entities: Array[SimEntity] = []
 var gold: int = 0
+var exp: int = 0
+var kills: int = 0
+var base_hp: int = 25
+var rules: Dictionary = {}
 var map: MapDef
-var enemy_defs: Dictionary = {}
-var tower_defs: Dictionary = {}
 var director: WaveDirector
-var base_hp: int = 20
 
 var _next_id: int = 1
 var _pending: Dictionary = {}  # tick -> Array[Command]
 
 func _init(run_seed: int) -> void:
 	rng = RngStreams.new(run_seed)
-	CommandCatalog.register_all()
 
-## Level aufbauen: Karte, Gegnerdefinitionen und Wellenplan.
-func setup(map_data: Dictionary, enemies: Dictionary, wave_data: Dictionary, towers: Dictionary = {}) -> void:
-	map = MapDef.from_data(map_data)
-	enemy_defs = enemies
-	tower_defs = towers
-	gold = map_data.get("start_gold", 0)
-	base_hp = map_data.get("base_hp", base_hp)
-	director = add_entity(WaveDirector.new(wave_data)) as WaveDirector
+## Spiel aus Regeldaten aufbauen (data/rules.json): Karte generieren, Startwerte, Wellen.
+func setup(p_rules: Dictionary) -> void:
+	rules = p_rules
+	var m: Dictionary = rules["map"]
+	map = MapDef.generate(rng, m["width"], m["height"], m["roads"], m["margin"])
+	gold = rules["start_gold"]
+	base_hp = rules["base_hp"]
+	director = add_entity(WaveDirector.new(rules["wave"])) as WaveDirector
 
-func spawn_enemy(def_id: String) -> Enemy:
-	return add_entity(Enemy.new(enemy_defs[def_id], map)) as Enemy
+func spawn_enemy(road_index: int, hp: int) -> Enemy:
+	var e: Dictionary = rules["enemy"]
+	return add_entity(Enemy.new(map.roads[road_index], hp, e["speed"], e["damage"])) as Enemy
+
+func on_enemy_killed(_e: Enemy) -> void:
+	gold += rules["enemy"]["gold"]
+	exp += rules["enemy"]["exp"]
+	kills += 1
+
+func wave_number() -> int:
+	return director.wave if director != null else 0
 
 func get_entity(entity_id: int) -> SimEntity:
 	for e in entities:
 		if e.id == entity_id:
-			return e
-	return null
-
-func tower_at(cell: Vector2i) -> Tower:
-	for e in entities:
-		if e is Tower and e.cell == cell:
 			return e
 	return null
 
@@ -52,9 +55,6 @@ func enemy_count() -> int:
 		if e is Enemy:
 			n += 1
 	return n
-
-func is_won() -> bool:
-	return director != null and director.finished() and enemy_count() == 0 and base_hp > 0
 
 func is_lost() -> bool:
 	return base_hp <= 0
@@ -75,6 +75,8 @@ func submit(c: Command) -> bool:
 	return true
 
 func step() -> void:
+	if is_lost():
+		return
 	var cmds: Array = _pending.get(tick, [])
 	cmds.sort_custom(func(a: Command, b: Command) -> bool:
 		if a.player_id != b.player_id:
@@ -95,7 +97,7 @@ func run(ticks: int) -> void:
 
 func state_hash() -> int:
 	var h := StateHash.new()
-	h.add_all([tick, gold, base_hp, _next_id, entities.size()])
+	h.add_all([tick, gold, exp, kills, base_hp, _next_id, entities.size()])
 	for e in entities:
 		h.add_all(e.state_ints())
 	var rs := rng.get_state()

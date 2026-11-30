@@ -1,57 +1,55 @@
 class_name Enemy
 extends SimEntity
-## Gegner läuft entlang der Wegpunkte. Alle Werte Fixed-Point/Integer.
+## Gegner läuft auf einer Straße, exakt `speed` (Fixed-Point-Kacheln/s; Standard 1 Kachel/s).
 
-var def_id: String
+var road: Array
+var idx := 0              ## aktuelle Kachel auf der Straße
+var sub := 0              ## Fortschritt zur nächsten Kachel, 0..999
 var hp: int
 var speed_per_tick: int
 var damage: int
-var bounty: int
 var x: int
 var y: int
-var next_wp: int = 1
 
-func _init(def: Dictionary = {}, map: MapDef = null) -> void:
-	if def.is_empty():
-		return
-	def_id = def["id"]
-	hp = def["hp"]
-	speed_per_tick = def["speed"] / SimWorld.TICKS_PER_SECOND
-	damage = def["damage"]
-	bounty = def["bounty"]
-	var start := MapDef.cell_center(map.waypoints[0])
-	x = start.x
-	y = start.y
+func _init(p_road: Array = [], p_hp := 0, p_speed := 1000, p_damage := 1) -> void:
+	road = p_road
+	hp = p_hp
+	speed_per_tick = p_speed / SimWorld.TICKS_PER_SECOND
+	damage = p_damage
+	if not road.is_empty():
+		_update_pos()
 
 func kind() -> String:
 	return "enemy"
 
 func step(world: SimWorld) -> void:
-	var target := MapDef.cell_center(world.map.waypoints[next_wp])
-	var dx := target.x - x
-	var dy := target.y - y
-	var dist := Fx.length(dx, dy)
-	if dist <= speed_per_tick:
-		x = target.x
-		y = target.y
-		next_wp += 1
-		if next_wp >= world.map.waypoints.size():
+	sub += speed_per_tick
+	while sub >= Fx.ONE:
+		sub -= Fx.ONE
+		idx += 1
+		if idx >= road.size() - 1:
 			world.base_hp -= damage
 			alive = false
-	else:
-		x += dx * speed_per_tick / dist
-		y += dy * speed_per_tick / dist
+			return
+	_update_pos()
 
-## Fortschritt auf dem Pfad (größer = näher an der Basis). Für Targeting.
-func progress(world: SimWorld) -> int:
-	var t := MapDef.cell_center(world.map.waypoints[mini(next_wp, world.map.waypoints.size() - 1)])
-	return next_wp * 1000000 - Fx.length(t.x - x, t.y - y)
+func _update_pos() -> void:
+	var a := MapDef.cell_center(road[idx])
+	var b := MapDef.cell_center(road[mini(idx + 1, road.size() - 1)])
+	x = a.x + (b.x - a.x) * sub / Fx.ONE
+	y = a.y + (b.y - a.y) * sub / Fx.ONE
+
+## Fortschritt entlang der Straße (nur zur Anzeige/Statistik).
+func progress() -> int:
+	return idx * Fx.ONE + sub
 
 func take_damage(world: SimWorld, amount: int) -> void:
+	if not alive:
+		return
 	hp -= amount
-	if hp <= 0 and alive:
+	if hp <= 0:
 		alive = false
-		world.gold += bounty
+		world.on_enemy_killed(self)
 
 func state_ints() -> Array[int]:
-	return [id, 1 if alive else 0, hp, x, y, next_wp]
+	return [id, 1 if alive else 0, hp, idx, sub]

@@ -1,26 +1,45 @@
 class_name WaveDirector
 extends SimEntity
-## Erzeugt Gegner nach Wellenplan. Plan wird einmal zu sortierten Spawn-Ereignissen aufgelöst.
+## Löst Wellen aus: alle `interval_ticks` eine Welle; pro Straße N Gegner im Abstand `spawn_gap_ticks`.
+## Nur die HP steigt exponentiell (CORE_IDEA.md).
 
-var _events: Array = []  ## [tick, enemy_id], aufsteigend
+var _cfg: Dictionary
+var _queue: Array = []        ## [tick, road_index, hp], aufsteigend nach Einfügung
 var _next := 0
+var wave := 0                 ## Anzahl bereits gestarteter Wellen
+var _hp_by_wave: Array[int] = []
 
-func _init(wave_data: Dictionary = {}) -> void:
-	for g in wave_data.get("groups", []):
-		for i in g["count"]:
-			_events.append([g["start_tick"] + i * g["interval"], g["enemy"]])
-	_events.sort_custom(func(a, b): return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
+func _init(wave_cfg: Dictionary = {}) -> void:
+	_cfg = wave_cfg
 
 func kind() -> String:
 	return "wave_director"
 
+func hp_for_wave(n: int) -> int:  ## n ab 0
+	if _hp_by_wave.is_empty():
+		_hp_by_wave.append(_cfg["hp0"])
+	while _hp_by_wave.size() <= n:
+		_hp_by_wave.append(_hp_by_wave[-1] * _cfg["hp_growth_permille"] / 1000)
+	return _hp_by_wave[n]
+
+func enemies_for_wave(n: int) -> int:
+	return _cfg["enemies_base"] + n / _cfg["extra_every_waves"]
+
 func step(world: SimWorld) -> void:
-	while _next < _events.size() and _events[_next][0] <= world.tick:
-		world.spawn_enemy(_events[_next][1])
+	var t := world.tick
+	var first: int = _cfg["first_tick"]
+	var interval: int = _cfg["interval_ticks"]
+	if t >= first and (t - first) % interval == 0:
+		var n := wave
+		var hp := hp_for_wave(n)
+		var cnt := enemies_for_wave(n)
+		for i in cnt:
+			for r in world.map.roads.size():
+				_queue.append([t + i * _cfg["spawn_gap_ticks"], r, hp])
+		wave += 1
+	while _next < _queue.size() and _queue[_next][0] <= t:
+		world.spawn_enemy(_queue[_next][1], _queue[_next][2])
 		_next += 1
 
-func finished() -> bool:
-	return _next >= _events.size()
-
 func state_ints() -> Array[int]:
-	return [id, 1 if alive else 0, _next]
+	return [id, 1 if alive else 0, wave, _next, _queue.size()]

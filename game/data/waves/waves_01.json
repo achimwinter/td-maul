@@ -1,8 +1,0 @@
-{
-  "id": "waves_01",
-  "groups": [
-    { "start_tick": 60,  "enemy": "grunt",  "count": 5, "interval": 20 },
-    { "start_tick": 400, "enemy": "runner", "count": 8, "interval": 10 },
-    { "start_tick": 800, "enemy": "grunt",  "count": 10, "interval": 12 }
-  ]
-}
