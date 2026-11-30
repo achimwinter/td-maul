@@ -19,7 +19,14 @@ var _fx: Node2D                 ## additive Ebene (Blitze, Glühen)
 var _particles: ParticleFx
 var _vignette: ColorRect
 var _effects: Array = []        ## {type, from, to, pos, radius, age, ttl}
-var _glows: Array = []          ## pro Frame: {pos, color, scale}
+var _vis_ents: Array = []          ## wiederverwendete Draw-Listen (keine Allokation pro Frame)
+var _vis_pos := PackedVector2Array()
+var _vis_keys := PackedInt64Array()
+var _scan_tick := -1
+var _scale_cache := {}          ## max_hp -> Groessenfaktor
+var _glow_pos := PackedVector2Array()    ## pro Frame (parallele Arrays statt Dictionaries)
+var _glow_col := PackedColorArray()
+var _glow_scale := PackedFloat32Array()
 var _t := 0.0
 var _hp_seen := {}              ## Gegner-id -> letzte HP (Treffer-Erkennung)
 var _flash := {}                ## Gegner-id -> Restzeit Treffer-Blitz
@@ -29,7 +36,36 @@ var _recoil := {}               ## Turm-id -> Rückstoß 0..1
 var _base_hp_last := -1
 var _base_hit := 0.0
 
+## Vorberechnete Sprite-Namen (kein String-Format pro Objekt und Frame).
+static var _N_BUILDING := {}    ## def_id -> PackedStringArray[tier]
+static var _N_ENEMY: Array = []   ## [variante][frame]
+static var _N_FLASH: PackedStringArray
+static var _N_FLAG: PackedStringArray
+static var _N_HEAD_SINGLE: PackedStringArray
+static var _N_HEAD_AREA: PackedStringArray
+
+static func _init_names() -> void:
+	if not _N_ENEMY.is_empty():
+		return
+	for id in ["single", "area", "gold_gen", "exp_gen"]:
+		var a := PackedStringArray()
+		for t in 4:
+			a.append("building/%s/%d" % [id, t])
+		_N_BUILDING[id] = a
+	for v in 3:
+		var a := PackedStringArray()
+		for f in 4:
+			a.append("enemy/%d/%d" % [v, f])
+		_N_ENEMY.append(a)
+	for f in 4:
+		_N_FLASH.append("enemy/flash/%d" % f)
+		_N_FLAG.append("base/flag/%d" % f)
+	for t in 4:
+		_N_HEAD_SINGLE.append("head/single/%d" % t)
+		_N_HEAD_AREA.append("head/area/%d" % t)
+
 func _ready() -> void:
+	_init_names()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_terrain = TerrainView.new()
 	_terrain.z_index = -10   # Kinder zeichnen sonst nach dem eigenen _draw
@@ -72,6 +108,9 @@ func fx_to_px(v: int) -> float:
 func _on_world_created() -> void:
 	_effects.clear()
 	_hp_seen.clear()
+	_scale_cache.clear()
+	_scan_tick = -1
+	_particles.clear_all()
 	_flash.clear()
 	_pop.clear()
 	_aim.clear()
@@ -98,9 +137,13 @@ func _process(delta: float) -> void:
 		_base_hit = 0.35
 	_base_hp_last = w.base_hp
 	_base_hit = maxf(0.0, _base_hit - delta)
-	for e in _effects:
-		e["age"] += delta
-	_effects = _effects.filter(func(e): return e["age"] < e["ttl"])
+	var i := _effects.size() - 1
+	while i >= 0:
+		var fx: Dictionary = _effects[i]
+		fx["age"] += delta
+		if fx["age"] >= fx["ttl"]:
+			_effects.remove_at(i)
+		i -= 1
 	var period := 4800.0   # Ticks pro Tag/Nacht-Zyklus (4 min)
 	var v := 0.5 - 0.5 * cos(float(w.tick) * TAU / period)
 	(_vignette.material as ShaderMaterial).set_shader_parameter("night", smoothstep(0.5, 1.0, v) * 0.75)
@@ -133,13 +176,15 @@ func _consume_shots(w: SimWorld, vis: Rect2) -> void:
 
 ## Treffer-Blitz (HP gesunken) aus dem Sim-Zustand; Tod/Ankunft/Ertrag kommen als Sim-Ereignisse (world.events).
 func _watch_enemies(w: SimWorld, delta: float) -> void:
-	for e in w.entities:
-		if e is Enemy and e.alive:
-			var en := e as Enemy
-			var prev: int = _hp_seen.get(en.id, en.hp)
-			if en.hp < prev:
-				_flash[en.id] = 0.1
-			_hp_seen[en.id] = en.hp
+	if w.tick != _scan_tick:   # HP aendert sich nur beim Sim-Tick, nicht pro Render-Frame
+		_scan_tick = w.tick
+		for e in w.entities:
+			if e is Enemy and e.alive:
+				var en := e as Enemy
+				var prev: int = _hp_seen.get(en.id, en.hp)
+				if en.hp < prev:
+					_flash[en.id] = 0.1
+				_hp_seen[en.id] = en.hp
 	for id in _flash.keys():
 		_flash[id] -= delta
 		if _flash[id] <= 0.0:
@@ -178,8 +223,12 @@ func _watch_buildings(delta: float) -> void:
 
 ## Größenfaktor nach HP relativ zur Start-HP der Welle (aus rules.json, nicht hartkodiert).
 func _enemy_scale(max_hp: int) -> float:
+	if _scale_cache.has(max_hp):
+		return _scale_cache[max_hp]
 	var hp0 := float(maxi(1, int(runner.world.rules["wave"]["hp0"])))
-	return clampf(1.0 + 0.09 * log(maxf(float(max_hp) / hp0, 1.0)) / log(2.0), 1.0, 1.7)
+	var f := clampf(1.0 + 0.09 * log(maxf(float(max_hp) / hp0, 1.0)) / log(2.0), 1.0, 1.7)
+	_scale_cache[max_hp] = f
+	return f
 
 func _visible_rect() -> Rect2:
 	var cam := get_viewport().get_camera_2d()
@@ -202,23 +251,32 @@ func _draw() -> void:
 		return
 	var w := runner.world
 	var vis := _visible_rect()
-	_glows.clear()
+	_glow_pos.resize(0)
+	_glow_col.resize(0)
+	_glow_scale.resize(0)
 	_draw_grid_hint(vis)
 	_draw_base(w)
-	var items: Array = []
+	_vis_ents.clear()
+	_vis_pos.resize(0)
+	_vis_keys.resize(0)
 	for e in w.entities:
 		if not e.alive:
 			continue
 		if e is Building or e is Enemy:
 			var p := _ent_pos(e)
 			if vis.has_point(p):
-				items.append([p.y, e, p])
-	items.sort_custom(func(a, b): return a[0] < b[0])
-	for it in items:
-		if it[1] is Building:
-			_draw_building(it[1], it[2], it[1].id == selected_id)
+				# Sortierschluessel: y (1/8 px) in den oberen Bits, Slot unten -> native Sortierung ohne Lambda
+				_vis_keys.append((int(p.y * 8.0) << 20) | _vis_ents.size())
+				_vis_ents.append(e)
+				_vis_pos.append(p)
+	_vis_keys.sort()
+	for k in _vis_keys:
+		var slot: int = k & 0xFFFFF
+		var ent = _vis_ents[slot]
+		if ent is Building:
+			_draw_building(ent, _vis_pos[slot], ent.id == selected_id)
 		else:
-			_draw_enemy(it[1], it[2])
+			_draw_enemy(ent, _vis_pos[slot])
 	_draw_ghost(w)
 
 func _draw_grid_hint(vis: Rect2) -> void:
@@ -249,7 +307,7 @@ func _draw_base(w: SimWorld) -> void:
 	var center := c + Vector2(0, -4) + shake
 	_spr("base/castle", center, Vector2(k, k), tint)
 	var apex := center + Vector2(0, -36 * k) + Vector2(5, 0)
-	_spr("base/flag/%d" % (int(_t * 6.0) % 4), apex + Vector2(5, 1), Vector2(0.9, 0.9))
+	_spr(_N_FLAG[int(_t * 6.0) % 4], apex + Vector2(5, 1), Vector2(0.9, 0.9))
 	var hp_ratio := clampf(float(w.base_hp) / float(w.rules["base_hp"]), 0.0, 1.0)
 	_draw_bar(c + Vector2(0, -46), 40.0, hp_ratio, Color(0.36, 0.82, 0.42) if hp_ratio > 0.35 else Color(0.9, 0.3, 0.3))
 	var hs := Art.region("icon/heart")
@@ -271,12 +329,26 @@ func _draw_enemy(e: Enemy, p: Vector2) -> void:
 		flipped = dx < 0
 	var variant := e.id % 3
 	_spr("fx/shadow", p + Vector2(0, 7 * sc), Vector2(0.55 * sc, 0.55 * sc))
-	var name := "enemy/flash/%d" % frame if _flash.has(e.id) else "enemy/%d/%d" % [variant, frame]
+	var name: String = _N_FLASH[frame] if _flash.has(e.id) else _N_ENEMY[variant][frame]
 	var body := p + Vector2(0, -3 * sc - hopping * 0.8)
 	_spr(name, body, Vector2((-1.0 if flipped else 1.0) * sc, sc))
 	if e.hp < e.max_hp:
 		_draw_bar(p + Vector2(0, -17 * sc), 18.0, clampf(float(e.hp) / float(maxi(e.max_hp, 1)), 0.0, 1.0),
 			Color(0.45, 0.9, 0.45), 3.0)
+
+func _add_glow(pos: Vector2, color: Color, sc: float) -> void:
+	_glow_pos.append(pos)
+	_glow_col.append(color)
+	_glow_scale.append(sc)
+
+## Sprite-Name (def_id, tier); unbekannte def_ids (neue Shop-Eintraege) werden einmalig nachgetragen.
+static func _building_name(def_id: String, tier: int) -> String:
+	if not _N_BUILDING.has(def_id):
+		var a := PackedStringArray()
+		for t in 4:
+			a.append("building/%s/%d" % [def_id, t])
+		_N_BUILDING[def_id] = a
+	return _N_BUILDING[def_id][tier]
 
 func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 	var tier := Art.tier(b.level)
@@ -285,27 +357,27 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 	var sy := 1.0 - 0.06 * pop + 0.012 * sin(_t * 2.0 + b.id)
 	_spr("fx/shadow", p + Vector2(0, 12), Vector2(1.2, 1.1))
 	var sprite_center := p + Vector2(0, -8 + 8 * (1.0 - sy))
-	_spr("building/%s/%d" % [b.def_id, tier], sprite_center, Vector2(sx, sy))
+	_spr(_building_name(b.def_id, tier), sprite_center, Vector2(sx, sy))
 	if b is Tower:
 		var t := b as Tower
 		var rc: float = _recoil.get(b.id, 0.0)
 		if t.mode == "single":
 			var ang: float = _aim.get(b.id, -PI * 0.5)
 			var hp := p + Vector2(0, -17) - Vector2.from_angle(ang) * (2.5 * rc)
-			_spr("head/single/%d" % tier, hp, Vector2.ONE, Color.WHITE, ang)
+			_spr(_N_HEAD_SINGLE[tier], hp, Vector2.ONE, Color.WHITE, ang)
 		else:
 			var bob := sin(_t * 2.5 + b.id) * 1.2
 			var s := 1.0 + 0.22 * rc
 			var hp := p + Vector2(0, -21 + bob)
-			_spr("head/area/%d" % tier, hp, Vector2(s, s))
-			_glows.append({"pos": hp, "color": Color(1.0, 0.55, 0.2, 0.55 + 0.3 * rc), "scale": 0.9 + 0.5 * rc})
+			_spr(_N_HEAD_AREA[tier], hp, Vector2(s, s))
+			_add_glow(hp, Color(1.0, 0.55, 0.2, 0.55 + 0.3 * rc), 0.9 + 0.5 * rc)
 	else:
 		var u := b as Utility
 		if u.produces == "exp":
 			var cy := p + Vector2(0, -22)
-			_glows.append({"pos": cy, "color": Color(0.7, 0.4, 1.0, 0.45 + 0.15 * sin(_t * 3.0 + b.id) + 0.3 * pop), "scale": 1.0 + 0.3 * tier})
+			_add_glow(cy, Color(0.7, 0.4, 1.0, 0.45 + 0.15 * sin(_t * 3.0 + b.id) + 0.3 * pop), 1.0 + 0.3 * tier)
 		elif tier >= 3:
-			_glows.append({"pos": p + Vector2(0, -22), "color": Color(1.0, 0.85, 0.3, 0.3), "scale": 1.0})
+			_add_glow(p + Vector2(0, -22), Color(1.0, 0.85, 0.3, 0.3), 1.0)
 	for i in mini(b.level, 8):   # Stufenpunkte
 		var q := p + Vector2(-13 + i * 3.6, 15)
 		draw_circle(q, 1.7, Color(0.11, 0.09, 0.13))
@@ -339,9 +411,9 @@ func _draw_fx() -> void:
 		return
 	var atlas := Art.atlas()
 	var glow := Art.region("fx/glow")
-	for g in _glows:
-		var s: float = g["scale"] * 1.1
-		_fx.draw_texture_rect_region(atlas, Rect2(g["pos"] - glow.size * 0.5 * s, glow.size * s), glow, g["color"])
+	for gi in _glow_pos.size():
+		var gs: float = _glow_scale[gi] * 1.1
+		_fx.draw_texture_rect_region(atlas, Rect2(_glow_pos[gi] - glow.size * 0.5 * gs, glow.size * gs), glow, _glow_col[gi])
 	for e in _effects:
 		var a: float = 1.0 - float(e["age"]) / float(e["ttl"])
 		match e["type"]:

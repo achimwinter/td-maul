@@ -3,15 +3,14 @@ extends Node2D
 ## Gepoolte CPUParticles2D-Bursts (Münzen, EXP, Funken, Rauch). CPUParticles2D, weil GPUParticles2D im Web
 ## (GL Compatibility) unnötig riskant ist. Nur Darstellung.
 
-const POOL := 8
 const KINDS := {
-	"coin":  {"tex": "res://assets/particles/coin.png", "amount": 5, "life": 0.95, "vel": [70.0, 120.0], "spread": 38.0,
+	"coin":  {"tex": "res://assets/particles/coin.png", "pool": 32, "amount": 5, "life": 0.95, "vel": [70.0, 120.0], "spread": 38.0,
 			"dir": Vector2(0, -1), "grav": Vector2(0, 300), "scale": [0.5, 0.75], "add": false},
-	"exp":   {"tex": "res://assets/particles/exp.png", "amount": 5, "life": 1.1, "vel": [20.0, 55.0], "spread": 180.0,
+	"exp":   {"tex": "res://assets/particles/exp.png", "pool": 32, "amount": 5, "life": 1.1, "vel": [20.0, 55.0], "spread": 180.0,
 			"dir": Vector2(0, -1), "grav": Vector2(0, -35), "scale": [0.5, 0.8], "add": true},
-	"spark": {"tex": "res://assets/particles/spark.png", "amount": 10, "life": 0.45, "vel": [60.0, 150.0], "spread": 180.0,
+	"spark": {"tex": "res://assets/particles/spark.png", "pool": 24, "amount": 10, "life": 0.45, "vel": [60.0, 150.0], "spread": 180.0,
 			"dir": Vector2(0, -1), "grav": Vector2(0, 220), "scale": [0.5, 1.0], "add": true},
-	"smoke": {"tex": "res://assets/particles/smoke.png", "amount": 6, "life": 0.8, "vel": [8.0, 28.0], "spread": 180.0,
+	"smoke": {"tex": "res://assets/particles/smoke.png", "pool": 16, "amount": 6, "life": 0.8, "vel": [8.0, 28.0], "spread": 180.0,
 			"dir": Vector2(0, -1), "grav": Vector2(0, -24), "scale": [0.5, 1.0], "add": false},
 }
 
@@ -23,7 +22,7 @@ func _ready() -> void:
 		var cfg: Dictionary = KINDS[kind]
 		var arr: Array[CPUParticles2D] = []
 		var tex: Texture2D = load(cfg["tex"])
-		for i in POOL:
+		for i in int(cfg["pool"]):
 			var p := CPUParticles2D.new()
 			p.emitting = false
 			p.one_shot = true
@@ -67,10 +66,25 @@ static func _grow_curve() -> Curve:
 
 func burst(kind: String, pos: Vector2, color := Color.WHITE) -> void:
 	var arr: Array = _pools[kind]
+	var n := arr.size()
 	var i: int = _next[kind]
-	_next[kind] = (i + 1) % POOL
+	# freien (fertigen) Emitter bevorzugen; sonst den aeltesten ueberschreiben
+	for k in n:
+		var cand: CPUParticles2D = arr[(i + k) % n]
+		if not cand.emitting:
+			i = (i + k) % n
+			break
+	_next[kind] = (i + 1) % n
 	var p: CPUParticles2D = arr[i]
 	p.global_position = pos
 	p.color = color
 	p.restart()
 	p.emitting = true
+
+## Alle laufenden Partikel entfernen (z.B. bei Neustart).
+func clear_all() -> void:
+	for kind in _pools:
+		for p in _pools[kind]:
+			p.emitting = false
+			p.restart()
+			p.emitting = false
