@@ -32,8 +32,9 @@
 | `scripts/sim/progression/` | EXP/Level, Level-up-Optionen (Roguelike-Wahl), Modifikatoren |
 | `scripts/net/` | `Transport` (WebRTC), `Signaling` (Copy/Paste, später Relay), `Lobby`, `LockstepSession`, `ResyncService` |
 | `scripts/view/` | Sim->Node-Brücke: Sprites, Animationen, Partikel, Kamera, Lichter, Treffer-Feedback („Juice“) |
-| `scripts/ui/` + `ui/` | Hauptmenü, Lobby, HUD, Turmmenü, Draft-Screen, Run-Karte, Optionen; Themes |
-| `assets/` | `sprites/`, `tilesets/`, `shaders/`, `audio/`, `fonts/` + Import-Konventionen |
+| `scripts/view/` im Detail | `WorldView` (Sprites, y-Sortierung, Effekte, konsumiert `runner.shots`/`runner.events`), `TerrainView` (TileMapLayer-Boden, Weg-Autotiling, Deko mit Wind-Shader), `ParticleFx` (gepoolte CPUParticles2D), `Art` (Atlas/Manifest-Zugriff `assets/sprites/world.json`), `CameraRig`. Nur lesend auf der Sim; Ereignisse kommen aus `world.events`/`world.fired`, nie aus privaten Sim-Feldern. |
+| `scripts/ui/` + `ui/` | Hauptmenü, Lobby, HUD, Turmmenü, Draft-Screen, Run-Karte, Optionen; `UiTheme` (zentrales Theme mit Typ-Varianten, Icons aus dem Atlas) |
+| `assets/` | `sprites/` (Atlas), `tiles/` (Terrain-/Deko-Tileset), `particles/`, `shaders/`, `audio/`, `fonts/` + Import-Konventionen; erzeugt mit `tools/art/` (siehe `docs/ART.md`) |
 | `data/` | `towers/`, `enemies/`, `waves/`, `relics/`, `events/`, `maps/` |
 | `tests/` | GUT/gdUnit4: Sim-Tests headless, Determinismus-Test (gleicher Seed+Commands = gleicher Hash) |
 

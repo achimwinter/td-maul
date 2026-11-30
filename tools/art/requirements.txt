@@ -1,0 +1,2 @@
+# Gepinnt: Resampling/Antialiasing aendert sich zwischen Pillow-Versionen, sonst entstehen unbemerkt PNG-Diffs.
+pillow==13.0.0

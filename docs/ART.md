@@ -5,7 +5,7 @@ Stil: **weicher, flacher 2D-Look in warmer Fantasy-Palette** ("Cozy Kingdom"): k
 ## Reproduzierbarkeit
 `tools/art/` erzeugt alles nach `game/assets/` (deterministisch, feste Seeds):
 ```
-python3 -m venv .venv && .venv/bin/pip install pillow
+python3 -m venv .venv && .venv/bin/pip install -r tools/art/requirements.txt   # gepinnt (pillow==13.0.0)
 .venv/bin/python tools/art/gen_art.py
 cd game && godot --headless --import     # .import/.uid mitcommitten
 ```
