@@ -1,0 +1,30 @@
+name: CI
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-and-export:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export-Templates einrichten
+        run: |
+          mkdir -p "$HOME/.local/share/godot" "$HOME/.config/godot"
+          cp -r /root/.local/share/godot/export_templates "$HOME/.local/share/godot/"
+      - name: Projekt importieren
+        run: cd game && godot --headless --import || true
+      - name: Tests (falls vorhanden)
+        run: |
+          if [ -f game/tests/run_tests.gd ]; then
+            cd game && godot --headless -s tests/run_tests.gd
+          else
+            echo "Noch keine Tests vorhanden (wird ab M1 Pflicht)."
+          fi
+      - name: Web-Export Smoke
+        run: |
+          mkdir -p build
+          cd game && godot --headless --export-release "Web" ../build/index.html
+          test -s ../build/index.pck
