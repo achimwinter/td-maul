@@ -74,3 +74,10 @@ func test_hp_saturates_instead_of_overflowing() -> void:
 		assert_true(hp >= prev, "HP darf nie fallen (Welle %d)" % n)
 		prev = hp
 	assert_eq(d.hp_for_wave(399), WaveDirector.MAX_HP)
+
+func test_enemy_speed_is_exact() -> void:
+	var w := _world()
+	var e := Enemy.new(w.map.roads[0], 10, 1010, 1)   # 1,010 Kacheln/s
+	for i in SimWorld.TICKS_PER_SECOND:
+		e.step(w)
+	assert_eq(e.idx * Fx.ONE + e.sub, 1010)

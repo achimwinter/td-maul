@@ -7,7 +7,8 @@ var idx := 0              ## aktuelle Kachel auf der Straße
 var sub := 0              ## Fortschritt zur nächsten Kachel, 0..999
 var hp: int
 var max_hp: int            ## nur für die Anzeige (Lebensbalken)
-var speed_per_tick: int
+var speed: int            ## Fixed-Kacheln/s (1000 = 1 Kachel/s)
+var _rem := 0              ## Rest der Geschwindigkeit/TICKS_PER_SECOND (exakt, nichts geht verloren)
 var damage: int
 var x: int
 var y: int
@@ -16,7 +17,7 @@ func _init(p_road: Array = [], p_hp := 0, p_speed := 1000, p_damage := 1) -> voi
 	road = p_road
 	hp = p_hp
 	max_hp = p_hp
-	speed_per_tick = p_speed / SimWorld.TICKS_PER_SECOND
+	speed = p_speed
 	damage = p_damage
 	if not road.is_empty():
 		_update_pos()
@@ -25,7 +26,9 @@ func kind() -> String:
 	return "enemy"
 
 func step(world: SimWorld) -> void:
-	sub += speed_per_tick
+	_rem += speed
+	sub += _rem / SimWorld.TICKS_PER_SECOND
+	_rem %= SimWorld.TICKS_PER_SECOND
 	while sub >= Fx.ONE:
 		sub -= Fx.ONE
 		idx += 1
@@ -60,11 +63,11 @@ func take_damage(world: SimWorld, amount: int) -> void:
 		world.on_enemy_killed(self)
 
 func state_ints() -> Array[int]:
-	return [id, 1 if alive else 0, hp, idx, sub]
+	return [id, 1 if alive else 0, hp, idx, sub, _rem]
 
 func to_dict() -> Dictionary:
 	var d := super.to_dict()
-	d.merge({"idx": idx, "sub": sub, "hp": hp, "max_hp": max_hp, "spt": speed_per_tick,
+	d.merge({"idx": idx, "sub": sub, "hp": hp, "max_hp": max_hp, "spd": speed, "rem": _rem,
 		"dmg": damage, "x": x, "y": y})
 	return d
 
@@ -74,7 +77,8 @@ func load_dict(d: Dictionary) -> void:
 	sub = d["sub"]
 	hp = d["hp"]
 	max_hp = d["max_hp"]
-	speed_per_tick = d["spt"]
+	speed = d["spd"]
+	_rem = d["rem"]
 	damage = d["dmg"]
 	x = d["x"]
 	y = d["y"]

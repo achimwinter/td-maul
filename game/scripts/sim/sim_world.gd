@@ -32,6 +32,7 @@ var _pending: Dictionary = {}  # tick -> Array[Command]
 var _building_cells: Dictionary = {}  # Vector2i -> id
 var _prices: Dictionary = {}
 var _content_hash := 0
+var _upgrade_prices: Dictionary = {}   ## def_id -> Array: Preis je Upgrade-Stufe (reiner Cache, abgeleitet)
 
 func _init(p_seed: int) -> void:
 	run_seed = p_seed
@@ -51,14 +52,17 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 	director = add_entity(WaveDirector.new(rules["wave"])) as WaveDirector
 
 ## Aktueller Preis eines Shop-Gegenstands (exponentiell je Kauf, ganzzahlig).
+## Rein lesend (kein Cache-Schreiben).
 func price_of(item_id: String) -> int:
-	if not _prices.has(item_id):
-		_prices[item_id] = shop_defs[item_id]["cost"]
-	return _prices[item_id]
+	return _prices.get(item_id, shop_defs[item_id]["cost"])
+
+## Preis-/Schwellenwachstum: mindestens +1, saturiert bei Fx.SAT.
+static func _grow(v: int, permille: int) -> int:
+	return mini(Fx.SAT, maxi(v + 1, Fx.mulpermille(v, permille)))
 
 func record_purchase(item_id: String) -> void:
 	var p := price_of(item_id)
-	_prices[item_id] = maxi(p + 1, p * int(shop_defs[item_id]["cost_growth_permille"]) / 1000)
+	_prices[item_id] = _grow(p, int(shop_defs[item_id]["cost_growth_permille"]))
 	buy_counts[item_id] = buy_counts.get(item_id, 0) + 1
 
 func can_build_at(cell: Vector2i) -> bool:
@@ -81,11 +85,14 @@ func damage_permille(mode: String) -> int:
 	return 1000 + dmg_bonus.get(mode, 0)
 
 func upgrade_price(b: Building) -> int:
-	var def: Dictionary = shop_defs[b.def_id]
-	var p: int = def["upgrade_cost"]
-	for i in b.level:
-		p = maxi(p + 1, p * int(def["upgrade_growth_permille"]) / 1000)
-	return p
+	var table: Array = _upgrade_prices.get(b.def_id, [])
+	if table.is_empty():
+		table = [int(shop_defs[b.def_id]["upgrade_cost"])]
+		_upgrade_prices[b.def_id] = table
+	var growth := int(shop_defs[b.def_id]["upgrade_growth_permille"])
+	while table.size() <= b.level:   # inkrementell erweitern: O(1) amortisiert statt O(level) pro Aufruf
+		table.append(_grow(table[-1], growth))
+	return table[b.level]
 
 ## Level-up-Wahl anwenden (Option aus der ältesten offenen Wahl).
 func choose_levelup(index: int) -> bool:
@@ -104,7 +111,7 @@ func _check_level_up() -> void:
 	while exp_needed > 0 and exp >= exp_needed:
 		exp -= exp_needed
 		level += 1
-		exp_needed = maxi(exp_needed + 1, exp_needed * int(rules["levels"]["exp_growth_permille"]) / 1000)
+		exp_needed = _grow(exp_needed, int(rules["levels"]["exp_growth_permille"]))
 		# 3 verschiedene Optionen (Fisher-Yates mit Stream "levelup")
 		var pool := LEVELUP_OPTIONS.duplicate()
 		for i in range(pool.size() - 1, 0, -1):

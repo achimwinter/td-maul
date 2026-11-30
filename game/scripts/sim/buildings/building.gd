@@ -58,5 +58,9 @@ func apply_upgrade(stat: String, cfg: Dictionary) -> bool:
 		return true
 	return false
 
-static func boost(v: int, permille: int) -> int:
-	return maxi(v + 1, v * permille / 1000)
+## Wert um `permille` erhöhen (mindestens +1), saturiert bei `cap` (Standard Fx.SAT).
+static func boost(v: int, permille: int, cap := Fx.SAT) -> int:
+	return mini(cap, maxi(v + 1, Fx.mulpermille(v, permille)))
+
+## Obergrenze für Reichweite/Radius (Fixed-Point, = 1000 Kacheln): hält Distanzquadrate in int64.
+const RANGE_CAP := 1000000

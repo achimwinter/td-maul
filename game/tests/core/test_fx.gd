@@ -12,3 +12,9 @@ func test_isqrt() -> void:
 
 func test_length_3_4_5() -> void:
 	assert_eq(Fx.length(Fx.from_int(3), Fx.from_int(4)), Fx.from_int(5))
+
+func test_div_by_zero_and_saturation() -> void:
+	assert_eq(Fx.div(Fx.from_int(3), 0), 0)
+	assert_eq(Fx.mulpermille(Fx.SAT, 1500), Fx.SAT)
+	assert_eq(Fx.mulpermille(Fx.SAT * 8, 1500), Fx.SAT)
+	assert_eq(Fx.mulpermille(1000, 1150), 1150)

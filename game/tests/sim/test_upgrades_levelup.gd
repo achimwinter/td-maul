@@ -120,3 +120,26 @@ func test_levelup_options_deterministic() -> void:
 	a.exp = 100; b.exp = 100
 	a.step(); b.step()
 	assert_eq(a.pending_choices, b.pending_choices)
+
+## Regression #38: Preise saturieren, Upgrade-Preis ist gecacht/inkrementell, price_of liest nur.
+func test_prices_saturate_and_upgrade_price_is_cached() -> void:
+	var w := _world()
+	var t := _tower(w) as Tower
+	t.level = 5000
+	var p := w.upgrade_price(t)
+	assert_true(p > 0 and p <= Fx.SAT, "upgrade price %d" % p)
+	assert_eq(w.upgrade_price(t), p)
+	for i in 600:
+		w.record_purchase("single")
+	assert_eq(w.price_of("single"), Fx.SAT)
+	w.exp_needed = Fx.SAT - 5
+	w.exp = Fx.SAT
+	w.step()
+	assert_true(w.exp_needed > 0 and w.exp_needed <= Fx.SAT)
+
+func test_price_of_does_not_mutate() -> void:
+	var w := _world()
+	var h := w.state_hash()
+	assert_eq(w.price_of("area"), 40)
+	assert_eq(w._prices.size(), 0)
+	assert_eq(w.state_hash(), h)

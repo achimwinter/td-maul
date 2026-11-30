@@ -49,9 +49,9 @@ func apply_upgrade(stat: String, cfg: Dictionary) -> bool:
 		"power":
 			damage = Building.boost(damage, cfg["power_permille"])
 		"range":
-			range_fx = Building.boost(range_fx, cfg["range_permille"])
+			range_fx = Building.boost(range_fx, cfg["range_permille"], Building.RANGE_CAP)
 			if mode == "area":
-				radius_fx = Building.boost(radius_fx, cfg["range_permille"])
+				radius_fx = Building.boost(radius_fx, cfg["range_permille"], Building.RANGE_CAP)
 		_:
 			return super.apply_upgrade(stat, cfg)
 	level += 1
