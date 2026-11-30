@@ -41,6 +41,7 @@ Scrum-light für ein kleines Team (Mensch + KI-Rollen aus `.claude/agents/`). Zi
 - **Deploy:** jeder Merge auf `main` deployt automatisch auf Pages. Daher muss `main` immer grün sein; ein roter `main` hat Vorrang vor allem anderen.
 
 ## Pull Requests & Review
+- Agents pushen Branches, öffnen PRs und mergen selbstständig nach bestandenem Review und grüner CI. Rückfrage beim PO nur bei den Ausnahmen in `UEBERGABE.md` (Abschnitt 6).
 - PR klein (Richtwert < 400 Zeilen ohne generierte Assets), Template wird ausgefüllt (`.github/pull_request_template.md`).
 - **Mindestens 1 Review** vor Merge: Mensch oder `lead-architect`/`qa-engineer` als Reviewer-Agent. Architektur-/ADR-/Netcode-/Sim-Änderungen **immer** durch `lead-architect`.
 - Autor mergt nicht ohne Review und nicht bei roter CI. Review-Kommentare: *blocker* müssen gelöst werden, *nit* optional.

@@ -25,7 +25,7 @@ Roguelike-Tower-Defense mit Koop, Godot 4.4 (GDScript), Web-Export auf GitHub Pa
 3. [ ] M1: `core/` (EventBus, RngStreams), `sim/SimWorld` mit Tick-Loop, `Command`, Fixed-Point-Helfer, Determinismus-Test.
 
 ## 5. Offene Entscheidungen / Fragen an PO (Achim)
-- Branch-Protection auf `main` (Review + CI-Pflicht) per `gh api` aktivieren? Noch **nicht** gesetzt, wartet auf Freigabe.
+- Keine Branch-Protection auf `main` gesetzt (PO wünscht Prozess-Disziplin statt technischer Sperre).
 - Spielthema/Setting und Art-Stil noch offen (Voraussetzung für M6, Entwurf in `docs/design/`).
 
 ## 6. Bekannte Fallstricke
@@ -33,7 +33,7 @@ Roguelike-Tower-Defense mit Koop, Godot 4.4 (GDScript), Web-Export auf GitHub Pa
 - Sim deterministisch halten: kein `randf()`, keine Echtzeit, keine Floats in `sim/` (ADR-0004/0008).
 - Im CI-Container (`barichello/godot-ci:4.4`) liegen Export-Templates unter `/root/...`, `HOME` ist `/github/home` -> Workflow kopiert sie.
 - Neue Subagenten in `.claude/agents/` werden erst in einer neuen Session geladen.
-- Aktionen wie Repo anlegen/pushen/Pages wurden vom PO explizit freigegeben; weitere externe Aktionen (z.B. Branch-Protection, Releases) vorher bestätigen lassen.
+- **Autonomie (vom PO freigegeben):** Agents dürfen selbst Branches pushen, PRs anlegen, reviewen lassen und mergen sowie Issues/Releases im Repo `achimwinter/td-rogue` pflegen, solange sie `docs/PROZESS.md` einhalten (PR, Review, grüne CI, DoD). Nicht ohne Rückfrage: Repo löschen/Sichtbarkeit ändern, Force-Push auf `main`, Secrets, externe Dienste/Kosten.
 
 ## 7. Arbeitsregeln für die Übergabe
 - **Vor jedem `/clear`, am Ende jeder Arbeitseinheit und nach jedem gemergten PR:** Abschnitte 3-6 aktualisieren, `Zuletzt aktualisiert` setzen, mit committen (`docs: update Uebergabe`).
