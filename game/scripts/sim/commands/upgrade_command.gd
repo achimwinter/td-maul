@@ -21,8 +21,11 @@ func apply(world: SimWorld) -> void:
 func _to_payload() -> Dictionary:
 	return {"b": building_id, "st": stat}
 
+func _valid_payload(d: Dictionary) -> bool:
+	return Command.ok_int(d, "b") and Command.ok_str(d, "st")
+
 func _from_payload(d: Dictionary) -> void:
-	building_id = d["b"]
+	building_id = int(d["b"])
 	stat = d["st"]
 
 static func make(p_player: int, p_tick: int, p_seq: int, p_building: int, p_stat: String) -> UpgradeCommand:

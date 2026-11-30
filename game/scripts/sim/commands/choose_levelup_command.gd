@@ -13,8 +13,11 @@ func apply(world: SimWorld) -> void:
 func _to_payload() -> Dictionary:
 	return {"ix": index}
 
+func _valid_payload(d: Dictionary) -> bool:
+	return Command.ok_int(d, "ix")
+
 func _from_payload(d: Dictionary) -> void:
-	index = d["ix"]
+	index = int(d["ix"])
 
 static func make(p_player: int, p_tick: int, p_seq: int, p_index: int) -> ChooseLevelUpCommand:
 	var c := ChooseLevelUpCommand.new()

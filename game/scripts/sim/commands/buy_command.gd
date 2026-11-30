@@ -22,9 +22,12 @@ func apply(world: SimWorld) -> void:
 func _to_payload() -> Dictionary:
 	return {"i": item_id, "cx": cell.x, "cy": cell.y}
 
+func _valid_payload(d: Dictionary) -> bool:
+	return Command.ok_str(d, "i") and Command.ok_int(d, "cx", -100000, 100000) and Command.ok_int(d, "cy", -100000, 100000)
+
 func _from_payload(d: Dictionary) -> void:
 	item_id = d["i"]
-	cell = Vector2i(d["cx"], d["cy"])
+	cell = Vector2i(int(d["cx"]), int(d["cy"]))
 
 static func make(p_player: int, p_tick: int, p_seq: int, p_item: String, p_cell: Vector2i) -> BuyCommand:
 	var c := BuyCommand.new()

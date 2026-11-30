@@ -24,10 +24,14 @@ func next_u32(stream: String) -> int:
 
 ## Ganzzahl in [0, n)
 func range_int(stream: String, n: int) -> int:
+	if n <= 0:
+		return 0
 	return next_u32(stream) % n
 
 ## Ganzzahl in [lo, hi]
 func between(stream: String, lo: int, hi: int) -> int:
+	if hi < lo:   # defensive: kein Modulo 0 bei fehlerhaften Daten
+		return lo
 	return lo + range_int(stream, hi - lo + 1)
 
 ## Zustand für Snapshots/Resync.

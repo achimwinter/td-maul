@@ -32,12 +32,13 @@ func next_wave_tick() -> int:
 	return int(_cfg["first_tick"]) + wave * int(_cfg["interval_ticks"])
 
 func enemies_for_wave(n: int) -> int:
-	return _cfg["enemies_base"] + n / _cfg["extra_every_waves"]
+	var every: int = _cfg["extra_every_waves"]
+	return _cfg["enemies_base"] + (n / every if every > 0 else 0)   # 0 = keine Zusatzgegner (statt Division durch 0)
 
 func step(world: SimWorld) -> void:
 	var t := world.tick
 	var first: int = _cfg["first_tick"]
-	var interval: int = _cfg["interval_ticks"]
+	var interval: int = maxi(1, _cfg["interval_ticks"])   # Schutz vor Modulo 0 bei fehlerhaften Daten
 	if t >= first and (t - first) % interval == 0:
 		var n := wave
 		var hp := hp_for_wave(n)
