@@ -198,3 +198,65 @@ Stufe %d,Stufe %d,Tier %d
 Anderer Spielmodus als der Host.,Anderer Spielmodus als der Host.,Different game mode than the host.
 Unterschiedliche Spielversion (Protokoll). Bitte beide Seiten neu laden.,Unterschiedliche Spielversion (Protokoll). Bitte beide Seiten neu laden.,Different game version (protocol). Please reload both sides.
 "Anderer Spielmodus (Host: %s, Du: %s). Beide Seiten muessen denselben Modus waehlen.","Anderer Spielmodus (Host: %s, Du: %s). Beide Seiten muessen denselben Modus waehlen.","Different game mode (host: %s, you: %s). Both sides must pick the same mode."
+(+%d/s),(+%d/s),(+%d/s)
+Level %d   EXP %d / %d,Level %d   EXP %d / %d,Level %d   EXP %d / %d
+Welle %d  ·  nächste in %d s,Welle %d  ·  nächste in %d s,Wave %d  ·  next in %d s
+Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben  ·  Gebäude anklicken: Upgrades,Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben  ·  Gebäude anklicken: Upgrades,Mouse wheel: zoom  ·  Middle mouse/WASD: pan  ·  Click a building: upgrades
+Erreichte Welle: %d   ·   Level %d   ·   Gegner besiegt: %d,Erreichte Welle: %d   ·   Level %d   ·   Gegner besiegt: %d,Wave reached: %d   ·   Level %d   ·   Enemies defeated: %d
+%s  (Stufe %d),%s  (Stufe %d),%s  (tier %d)
+Schaden  %d → %d,Schaden  %d → %d,Damage  %d → %d
+Reichweite  %.1f → %.1f,Reichweite  %.1f → %.1f,Range  %.1f → %.1f
++%d %s alle %.1f s,+%d %s alle %.1f s,+%d %s every %.1f s
+Gold,Gold,Gold
+EXP,EXP,EXP
+Ertrag  %d → %d,Ertrag  %d → %d,Yield  %d → %d
+Cooldown  %.2f → %.2f s,Cooldown  %.2f → %.2f s,Cooldown  %.2f → %.2f s
+Cooldown  (Minimum),Cooldown  (Minimum),Cooldown  (minimum)
+%s   [%d Gold],%s   [%d Gold],%s   [%d gold]
+Level %d erreicht – wähle eine Belohnung%s,Level %d erreicht – wähle eine Belohnung%s,Level %d reached – choose a reward%s
+(+%d weitere),(+%d weitere),(+%d more)
++{v} EXP pro Sekunde,+{v} EXP pro Sekunde,+{v} EXP per second
++{v} Gold pro Sekunde,+{v} Gold pro Sekunde,+{v} gold per second
+"+{v} % Schaden
+Einzelturm","+{v} % Schaden
+Einzelturm","+{v} % damage
+Single tower"
+"+{v} % Schaden
+Flächenturm","+{v} % Schaden
+Flächenturm","+{v} % damage
+Area tower"
+Goldmine,Goldmine,Gold mine
+Erfahrungsquelle,Erfahrungsquelle,Experience source
+"Gegner laufen auf der Straße zur Basis. Baue Türme an die Straße, damit sie unterwegs fallen. Mit Gold kaufst du Türme und Hilfsgebäude, mit Erfahrung steigst du auf und wählst Belohnungen. Fällt die Basis, ist das Spiel vorbei.","Gegner laufen auf der Straße zur Basis. Baue Türme an die Straße, damit sie unterwegs fallen. Mit Gold kaufst du Türme und Hilfsgebäude, mit Erfahrung steigst du auf und wählst Belohnungen. Fällt die Basis, ist das Spiel vorbei.","Enemies walk along the road to your base. Build towers next to the road so they fall on the way. Gold buys towers and utility buildings; experience levels you up and lets you pick rewards. If the base falls, the game is over."
+"Steuerung
+1-4: Gebäude wählen · Linksklick auf Kachel: bauen · Linksklick auf Gebäude: Upgrades
+Rechtsklick oder Esc: Auswahl abbrechen · Leertaste: Pause (nur Solo)
+Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
+Touch: Antippen = Klick, ein Finger ziehen = verschieben, zwei Finger = Zoom","Steuerung
+1-4: Gebäude wählen · Linksklick auf Kachel: bauen · Linksklick auf Gebäude: Upgrades
+Rechtsklick oder Esc: Auswahl abbrechen · Leertaste: Pause (nur Solo)
+Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
+Touch: Antippen = Klick, ein Finger ziehen = verschieben, zwei Finger = Zoom","Controls
+1-4: pick building · Left-click a tile: build · Left-click a building: upgrades
+Right-click or Esc: cancel selection · Space: pause (solo only)
+Mouse wheel: zoom · Middle mouse or WASD/arrow keys: pan the map
+Touch: tap = click, one finger drag = pan, two fingers = zoom"
+Erzeugt regelmäßig Gold. Kein Angriff.,Erzeugt regelmäßig Gold. Kein Angriff.,Produces gold regularly. Does not attack.
+Erzeugt regelmäßig Erfahrung. Kein Angriff.,Erzeugt regelmäßig Erfahrung. Kein Angriff.,Produces experience regularly. Does not attack.
+Preis: %d Gold (steigt mit jedem Kauf),Preis: %d Gold (steigt mit jedem Kauf),Price: %d gold (rises with every purchase)
+Das Spiel läuft weiter – wähle bald!,Das Spiel läuft weiter – wähle bald!,The game keeps running – choose soon!
+Belohnung wählen!,Belohnung wählen!,Choose a reward!
+Erhöht Schaden bzw. Ertrag dauerhaft. Jedes Upgrade macht das nächste teurer.,Erhöht Schaden bzw. Ertrag dauerhaft. Jedes Upgrade macht das nächste teurer.,Permanently raises damage or yield. Every upgrade makes the next one more expensive.
+Verkürzt die Pause zwischen zwei Aktionen.,Verkürzt die Pause zwischen zwei Aktionen.,Shortens the pause between two actions.
+Vergrößert die Reichweite des Turms.,Vergrößert die Reichweite des Turms.,Increases the tower's range.
+"Willkommen! Gegner marschieren über die Straße zu deiner Basis. Verteidige sie mit Türmen, bevor deine Lebenspunkte aufgebraucht sind. Während Erklärungen läuft das Spiel nicht.","Willkommen! Gegner marschieren über die Straße zu deiner Basis. Verteidige sie mit Türmen, bevor deine Lebenspunkte aufgebraucht sind. Während Erklärungen läuft das Spiel nicht.",Welcome! Enemies march along the road to your base. Defend it with towers before your health runs out. The game is paused while things are explained.
+"Das ist deine Basis. Erreicht ein Gegner sie, verlierst du Lebenspunkte (Herz oben). Die braune Straße ist der Weg der Gegner.","Das ist deine Basis. Erreicht ein Gegner sie, verlierst du Lebenspunkte (Herz oben). Die braune Straße ist der Weg der Gegner.","This is your base. If an enemy reaches it, you lose health (heart at the top). The brown road is the enemies' path."
+Wähle im Shop unten den Einzelturm (Taste 1). Türme kosten Gold; dein Gold steht oben links.,Wähle im Shop unten den Einzelturm (Taste 1). Türme kosten Gold; dein Gold steht oben links.,Pick the single tower in the shop below (key 1). Towers cost gold; your gold is shown at the top left.
+"Klicke auf die markierte Kachel neben der Straße, um den Turm zu bauen. Der Kreis zeigt seine Reichweite.","Klicke auf die markierte Kachel neben der Straße, um den Turm zu bauen. Der Kreis zeigt seine Reichweite.",Click the highlighted tile next to the road to build the tower. The circle shows its range.
+Klicke deinen Turm an. Rechts öffnet sich das Upgrade-Fenster.,Klicke deinen Turm an. Rechts öffnet sich das Upgrade-Fenster.,Click your tower. The upgrade window opens on the right.
+"Kaufe ein Upgrade: mehr Schaden, kürzerer Cooldown oder mehr Reichweite. Jede Stufe macht das nächste Upgrade teurer.","Kaufe ein Upgrade: mehr Schaden, kürzerer Cooldown oder mehr Reichweite. Jede Stufe macht das nächste Upgrade teurer.","Buy an upgrade: more damage, shorter cooldown or more range. Every tier makes the next upgrade more expensive."
+"Hilfsgebäude greifen nicht an, liefern aber Gold oder Erfahrung. Wähle die Goldmine (Taste 3) und baue sie auf eine freie Kachel.","Hilfsgebäude greifen nicht an, liefern aber Gold oder Erfahrung. Wähle die Goldmine (Taste 3) und baue sie auf eine freie Kachel.",Utility buildings do not attack but provide gold or experience. Pick the gold mine (key 3) and build it on a free tile.
+Oben läuft der Countdown bis zur nächsten Welle. Jede Welle bringt mehr und stärkere Gegner. Baue und rüste rechtzeitig auf.,Oben läuft der Countdown bis zur nächsten Welle. Jede Welle bringt mehr und stärkere Gegner. Baue und rüste rechtzeitig auf.,The countdown to the next wave runs at the top. Every wave brings more and stronger enemies. Build and upgrade in time.
+"Besiegte Gegner geben Erfahrung (violette Leiste). Ist sie voll, steigst du auf. Die Zeit läuft jetzt schneller; baue währenddessen weiter aus.","Besiegte Gegner geben Erfahrung (violette Leiste). Ist sie voll, steigst du auf. Die Zeit läuft jetzt schneller; baue währenddessen weiter aus.","Defeated enemies give experience (purple bar). When it is full, you level up. Time runs faster now; keep building meanwhile."
+Stufe aufgestiegen! Wähle eine von drei Belohnungen. Sie wirkt sofort und dauerhaft.,Stufe aufgestiegen! Wähle eine von drei Belohnungen. Sie wirkt sofort und dauerhaft.,Level up! Choose one of three rewards. It takes effect immediately and permanently.
+"Geschafft! Baue Türme, rüste auf, sammle Gold und Erfahrung. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!","Geschafft! Baue Türme, rüste auf, sammle Gold und Erfahrung. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!","Done! Build towers, upgrade, collect gold and experience. You can repeat the tutorial any time from the menu. Good luck!"
