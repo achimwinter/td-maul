@@ -2,16 +2,17 @@
   "id": "rules",
   "players": 4,
   "map": {
-    "width": 40,
-    "height": 40,
-    "zone_radius": 2,
+    "width": 26,
+    "height": 26,
+    "zone_radius": 1,
     "spawn": [2, 2],
-    "goal": [37, 37],
+    "goal": [23, 23],
     "checkpoint_regions": [
-      [4, 24, 14, 36],
-      [24, 3, 36, 14],
-      [4, 12, 16, 20]
-    ]
+      [3, 15, 9, 23],
+      [15, 2, 23, 9],
+      [3, 8, 10, 13]
+    ],
+    "rocks": { "walls": 4, "wall_min": 6, "wall_max": 12, "gap": 2, "blobs": 6, "blob_max": 3 }
   },
   "start_gold": 100,
   "lives": 30,

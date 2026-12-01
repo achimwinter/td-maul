@@ -7,7 +7,8 @@
 Offene Bauflaeche, Gegner laufen von einem Spawn ueber feste Checkpoints zum Ziel. **Es gibt keine vorgegebene Strasse**: Spieler bauen Tuerme, die zugleich Wegblocker sind, und formen so ein langes Labyrinth ("Mazing"). Gegner nehmen immer den kuerzesten freien Weg; je laenger der Weg, desto laenger sind sie im Feuer.
 
 ## Feld
-- (A) 40x40 Felder, Spawn links oben, Ziel rechts unten, 3 Checkpoints (Reihenfolge Pflicht), Zonen um Spawn/Checkpoints/Ziel nicht bebaubar.
+- (A) Kleine Karte (PO-Wunsch, Wert in `rules.map`, aktuell 26x26; urspruenglich 40x40), Spawn links oben, Ziel rechts unten, 3 Checkpoints (Reihenfolge Pflicht), Zonen um Spawn/Checkpoints/Ziel nicht bebaubar.
+- **Natuerliche Felsen (PO-Wunsch):** seed-deterministisch generierte Felsmauern mit Luecken (Engstellen) und Brocken (`rules.map.rocks`, Stream `rocks`); unbebaubar und fuer Gegner undurchlaufbar, zeigen sich als Fels in der View (Ablehnungsgrund `rock`). Der Weg Spawn -> Checkpoints -> Ziel existiert immer (Generator entfernt sonst zuletzt erzeugte Formen). Fliegende Einheiten ignorieren sie.
 - Ein Bau, der **keinen Weg** Spawn -> Checkpoints -> Ziel mehr uebrig laesst, wird abgelehnt.
 - (A) Tuerme belegen 2x2 Felder (wie Maul TD) oder 1x1 — Entscheidung per ADR im ersten Meilenstein.
 

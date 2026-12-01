@@ -159,6 +159,17 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 	for k in ["spawn", "goal"]:
 		if not _is_cell(m.get(k), m["width"], m["height"]):
 			return "rules.map.%s ungueltig" % k
+	var rk = m.get("rocks")   # natuerliche Felsen (optional; wenn vorhanden, strikt geprueft)
+	if rk != null:
+		if not rk is Dictionary:
+			return "rules.map.rocks ungueltig"
+		var lim := mini(m["width"], m["height"])
+		var spec := {"walls": [0, 32], "wall_min": [1, lim - 1], "wall_max": [1, lim - 1], "gap": [0, 8], "blobs": [0, 64], "blob_max": [1, mini(8, lim)]}
+		for k in spec:
+			if not (rk.get(k) is int and rk[k] >= spec[k][0] and rk[k] <= spec[k][1]):
+				return "rules.map.rocks.%s fehlt/ausserhalb" % k
+		if rk["wall_min"] > rk["wall_max"] or rk["gap"] + 2 > rk["wall_min"]:
+			return "rules.map.rocks: wall_min/wall_max/gap unstimmig"
 	var regions = m.get("checkpoint_regions")
 	if not (regions is Array and regions.size() >= 1 and regions.size() <= 8):
 		return "rules.map.checkpoint_regions: 1..8 Regionen"
@@ -243,7 +254,7 @@ func can_build_at(cell: Vector2i) -> bool:
 	return map.is_buildable(cell) and not _building_cells.has(cell)
 
 ## Turm bauen. Gibt "" bei Erfolg zurueck, sonst den Ablehnungsgrund ("invalid", "gold", "occupied", "enemy",
-## "blocked", "phase" = nur in der Bauphase, "budget" = zu viele Wegberechnungen in diesem Tick, "nohand" = nur mit
+## "blocked", "rock" = natuerlicher Fels, "phase" = nur in der Bauphase, "budget" = zu viele Wegberechnungen in diesem Tick, "nohand" = nur mit
 ## `from_command`: Turm liegt nicht in der Hand und ist nicht kaufbar); bei Ablehnung wird nichts veraendert und das Event "build_rejected" erzeugt.
 ## "blocked": nach dem Bau gaebe es keinen Weg Spawn -> Checkpoints -> Ziel mehr (oder ein Gegner waere eingeschlossen).
 func try_build(player: int, item_id: String, cell: Vector2i, from_command := false) -> String:
@@ -281,6 +292,8 @@ func _build_check(player: int, item_id: String, cell: Vector2i, dry := false, fr
 		return "phase"
 	if from_command and not from_hand and not def.get("buyable", true):
 		return "nohand"
+	if map.is_rock(cell):
+		return "rock"
 	if _building_cells.has(cell) or map.is_solid(cell):
 		return "occupied"
 	if not from_hand and golds[player] < def["cost"]:
@@ -966,6 +979,8 @@ static func _map_error(d: Dictionary, m: MapDef) -> String:
 					return "Gebaeude ausserhalb der Karte"
 				if m.is_zone(c) and ed["alive"]:
 					return "Gebaeude in einer Sperrzone"
+				if m.is_rock(c) and ed["alive"]:
+					return "Gebaeude auf einem Fels"
 				if cells.has(c):
 					return "zwei Gebaeude auf einer Kachel"
 				cells[c] = true
