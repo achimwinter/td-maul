@@ -144,15 +144,16 @@ func _pending_up(bid: int) -> void:
 
 func _buy_cost(item: String) -> int:
 	var p := world.price_of(item)
+	var g := int(world.shop_defs[item]["cost_growth_permille"])
 	for i in _extra_buys.get(item, 0):
-		p = maxi(p + 1, p * int(world.shop_defs[item]["cost_growth_permille"]) / 1000)
+		p = SimWorld._grow(p, g)
 	return p
 
 func _up_cost(b: Building) -> int:
-	var def: Dictionary = world.shop_defs[b.def_id]
-	var p: int = def["upgrade_cost"]
-	for i in b.level + _extra_ups.get(b.id, 0):
-		p = maxi(p + 1, p * int(def["upgrade_growth_permille"]) / 1000)
+	var p := world.upgrade_price(b)
+	var g := int(world.shop_defs[b.def_id]["upgrade_growth_permille"])
+	for i in _extra_ups.get(b.id, 0):
+		p = SimWorld._grow(p, g)
 	return p
 
 func _buildings() -> Array:
