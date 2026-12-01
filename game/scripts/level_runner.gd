@@ -22,12 +22,16 @@ var _rules: Dictionary
 var _shop: Dictionary
 
 ## Solo-Spiel. `seed_value` nur lokal gewuerfelt (im Koop kommt der Seed vom Host).
-func start(seed_value: int) -> void:
+## `rules_override`: oberste Regel-Schluessel, die ueberschrieben werden (z.B. {"start_gold": 600} fuer Dev/Screenshots).
+## So laeuft auch der Dev-Pfad ueber Regeldaten statt ueber Schreibzugriffe auf die Welt (ADR-0005).
+func start(seed_value: int, rules_override: Dictionary = {}) -> void:
 	if _rules.is_empty():
 		_rules = Registry.load_json("res://data/rules.json")
 		_shop = Registry.load_dir("res://data/shop")
 	world = SimWorld.new(seed_value)
-	world.setup(_rules.duplicate(true), _shop)
+	var r := _rules.duplicate(true)
+	r.merge(rules_override, true)
+	world.setup(r, _shop)
 	_detach_session()
 	tick_source = SoloTickSource.new()
 	tick_source.world = world

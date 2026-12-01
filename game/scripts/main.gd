@@ -84,7 +84,7 @@ func _new_game() -> void:
 	net_overlay.unbind()
 	await get_tree().process_frame
 	await get_tree().process_frame   # erst Hinweis zeichnen, dann die (kurze) Generierung
-	runner.start(randi())
+	runner.start(randi(), _dev_rules())
 	_enter_game()
 
 func _new_coop(info: Dictionary) -> void:
@@ -143,15 +143,21 @@ func _click_cell(cell: Vector2i) -> void:
 		hud.select_building(b.id if b != null else 0)
 
 # --- Entwickler-Hook: Autoplay + Screenshot -----------------------------------
-func _dev_hook() -> void:
-	var path := ""
+func _shot_path() -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
-			path = a.substr(7)
+			return a.substr(7)
+	return ""
+
+## Regel-Override fuer den Screenshot-Autoplay (Startgold statt Schreibzugriff auf die Welt).
+func _dev_rules() -> Dictionary:
+	return {"start_gold": 600} if _shot_path() != "" else {}
+
+func _dev_hook() -> void:
+	var path := _shot_path()
 	if path == "":
 		return
 	var w := runner.world
-	w.gold = 600
 	var road: Array = w.map.roads[0]
 	var items := ["single", "area", "gold_gen", "single", "exp_gen", "area", "single", "single"]
 	for k in items.size():
