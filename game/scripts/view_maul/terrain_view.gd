@@ -18,7 +18,7 @@ func build(m: MapDef) -> void:
 	var seed_v := m.goal.x * 131 + m.goal.y * 7
 	_ground = TileMapLayer.new()
 	_ground.tile_set = _make_tileset(TERRAIN, 16, 3)
-	_ground.rendering_quadrant_size = 16
+	_ground.rendering_quadrant_size = 64   # grosse Quadranten: ganze Karte ist sichtbar, weniger Canvas-Items/Draw-Calls
 	_ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_ground)
 	for y in m.height:
@@ -80,6 +80,7 @@ func _build_decor(m: MapDef, seed_v: int) -> void:
 	# kein Texture-Padding: UV.y des Streifens (0 oben .. 1 unten) wird vom Wind-Shader gebraucht
 	_decor.tile_set = _make_tileset(DECOR, Art.decor_names().size(), 1, false)
 	_decor.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_decor.rendering_quadrant_size = 64
 	var mat := ShaderMaterial.new()
 	mat.shader = load(WIND)
 	_decor.material = mat

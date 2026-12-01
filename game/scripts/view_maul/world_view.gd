@@ -19,6 +19,7 @@ var show_path := true           ## kürzesten Weg der Gegner einzeichnen
 var preview: BuildPreview       ## Vorschau des Bauversuchs auf `hover_cell` (null, wenn kein Geisterbild)
 
 var _terrain: TerrainView
+var _rocks: RockLayer           ## Felsen als ein Mesh (ein Draw-Call)
 var _fx: Node2D                 ## additive Ebene (Blitze, Glühen)
 var _particles: ParticleFx
 var _vignette: ColorRect
@@ -93,6 +94,9 @@ func _ready() -> void:
 	_terrain = TerrainView.new()
 	_terrain.z_index = -10   # Kinder zeichnen sonst nach dem eigenen _draw
 	add_child(_terrain)
+	_rocks = RockLayer.new()
+	_rocks.z_index = -9   # ueber dem Boden, unter allem aus _draw (Zonen, Pfad, Tuerme)
+	add_child(_rocks)
 	_fx = Node2D.new()
 	var add_mat := CanvasItemMaterial.new()
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -152,6 +156,7 @@ func _on_world_created() -> void:
 	_recoil.clear()
 	_lives_last = -1
 	_terrain.build(sim_world.map)
+	_rocks.build(sim_world.map, TILE)
 
 func _ent_pos(e) -> Vector2:
 	return Vector2(fx_to_px(e.x), fx_to_px(e.y))
@@ -374,11 +379,17 @@ func _draw() -> void:
 	_glow_scale.resize(0)
 	_draw_grid_hint(vis)
 	_draw_areas(w)
-	_draw_rocks(w, vis)
 	_draw_zones(w)
 	_draw_path(w)
 	_draw_markers(w)
 	_draw_base(w)
+	_ov_air.resize(0)
+	_ov_star.resize(0)
+	_bar_c.resize(0)
+	_bar_w.resize(0)
+	_bar_r.resize(0)
+	_bar_h.resize(0)
+	_bar_col.resize(0)
 	_vis_ents.clear()
 	_vis_pos.resize(0)
 	_vis_keys.resize(0)
@@ -405,6 +416,7 @@ func _draw() -> void:
 			var fp := _ent_pos(e)
 			if vis.has_point(fp):
 				_draw_flyer(e, fp)
+	_flush_overlays()
 	_draw_projectiles()
 	_draw_popups()
 	_draw_flashes()
@@ -484,6 +496,34 @@ func _draw_bar(center: Vector2, width: float, ratio: float, col: Color, h := 5.0
 	draw_rect(Rect2(r.position, Vector2(r.size.x * ratio, r.size.y)), col)
 	draw_rect(Rect2(r.position, Vector2(r.size.x * ratio, r.size.y * 0.4)), Color(1, 1, 1, 0.25))
 
+func _queue_bar(center: Vector2, width: float, ratio: float, col: Color, h: float) -> void:
+	_bar_c.append(center)
+	_bar_w.append(width)
+	_bar_r.append(ratio)
+	_bar_h.append(h)
+	_bar_col.append(col)
+
+## Zweiter Durchgang: Luft-Symbole, Sterne (je eine Textur => ein Batch), danach alle Lebensleisten (untexturierte Rechtecke => ein Batch).
+func _flush_overlays() -> void:
+	if not _ov_air.is_empty():
+		var tex := AirIcon.texture()
+		for c in _ov_air:
+			draw_texture_rect(tex, Rect2(c - Vector2(5.2, 5.2), Vector2(10.4, 10.4)), false)
+	if not _ov_star.is_empty():
+		var st := StarIcon.texture()
+		var h := StarIcon.SIZE * 0.5
+		for c in _ov_star:
+			draw_texture_rect(st, Rect2(c - Vector2(h, h), Vector2(StarIcon.SIZE, StarIcon.SIZE)), false)
+	for i in _bar_c.size():
+		var r := Rect2(_bar_c[i] - Vector2(_bar_w[i] * 0.5, _bar_h[i] * 0.5), Vector2(_bar_w[i], _bar_h[i]))
+		draw_rect(r.grow(1.0), Color(0.11, 0.09, 0.13, 0.85))
+	for i in _bar_c.size():
+		var r := Rect2(_bar_c[i] - Vector2(_bar_w[i] * 0.5, _bar_h[i] * 0.5), Vector2(_bar_w[i], _bar_h[i]))
+		draw_rect(Rect2(r.position, Vector2(r.size.x * _bar_r[i], r.size.y)), _bar_col[i])
+	for i in _bar_c.size():
+		var r := Rect2(_bar_c[i] - Vector2(_bar_w[i] * 0.5, _bar_h[i] * 0.5), Vector2(_bar_w[i], _bar_h[i]))
+		draw_rect(Rect2(r.position, Vector2(r.size.x * _bar_r[i], r.size.y * 0.4)), Color(1, 1, 1, 0.25))
+
 func _draw_enemy(e: Enemy, p: Vector2) -> void:
 	var look: Array = ENEMY_LOOK.get(e.type_id, ENEMY_LOOK["normal"])
 	var sc: float = look[1]
@@ -498,7 +538,7 @@ func _draw_enemy(e: Enemy, p: Vector2) -> void:
 	var body := p + Vector2(0, -3 * sc - hopping * 0.8)
 	_spr(name, body, Vector2((-1.0 if flipped else 1.0) * sc, sc), Color.WHITE if _flash.has(e.id) else tint)
 	if e.hp < e.max_hp:
-		_draw_bar(p + Vector2(0, -17 * sc), 18.0 * maxf(sc, 0.9), clampf(float(e.hp) / float(maxi(e.max_hp, 1)), 0.0, 1.0),
+		_queue_bar(p + Vector2(0, -17 * sc), 18.0 * maxf(sc, 0.9), clampf(float(e.hp) / float(maxi(e.max_hp, 1)), 0.0, 1.0),
 			Color(0.45, 0.9, 0.45), 3.0)
 
 ## Flieger: Schatten am Boden, Koerper erhoeht mit Fluegelschlag; Tint hellblau, kleine Lebensleiste ueber dem Koerper.
@@ -513,7 +553,7 @@ func _draw_flyer(e: Enemy, p: Vector2) -> void:
 	var name: String = _N_FLASH[0] if _flash.has(e.id) else _N_ENEMY[e.type_index % 3][int(_t * 9.0 + e.id) % 4]
 	_spr(name, body + Vector2(0, -1), Vector2(0.8, 0.8), Color.WHITE if _flash.has(e.id) else Color(0.6, 0.9, 1.3))
 	if e.hp < e.max_hp:
-		_draw_bar(body + Vector2(0, -16), 18.0, clampf(float(e.hp) / float(maxi(e.max_hp, 1)), 0.0, 1.0), Color(0.45, 0.9, 0.45), 3.0)
+		_queue_bar(body + Vector2(0, -16), 18.0, clampf(float(e.hp) / float(maxi(e.max_hp, 1)), 0.0, 1.0), Color(0.45, 0.9, 0.45), 3.0)
 
 func _add_glow(pos: Vector2, color: Color, sc: float) -> void:
 	_glow_pos.append(pos)
@@ -528,6 +568,15 @@ static func _building_name(def_id: String, tier: int) -> String:
 			a.append("building/%s/%d" % [def_id, t])
 		_N_BUILDING[def_id] = a
 	return _N_BUILDING[def_id][tier]
+
+## Deferred Overlays (zweiter Durchgang nach allen Sprites): haelt das Batching der Atlas-Sprites zusammen (Draw-Calls, docs/PERF.md).
+var _ov_air := PackedVector2Array()     ## Luft-Symbol-Mittelpunkte
+var _ov_star := PackedVector2Array()    ## Stufenstern-Mittelpunkte
+var _bar_c := PackedVector2Array()
+var _bar_w := PackedFloat32Array()
+var _bar_r := PackedFloat32Array()
+var _bar_h := PackedFloat32Array()
+var _bar_col := PackedColorArray()
 
 static var _N_HEAD := {}   ## "<kopf>/<stufe>" -> Regionsname
 
@@ -586,10 +635,7 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 				_spr(hname, hp, Vector2(s, s), tint)
 				_add_glow(hp, Color(accent.r * 0.9, accent.g * 0.8, accent.b * 0.6, 0.35 + 0.3 * rc), 0.9 + 0.5 * rc)
 	if tw != null and tw.mode != "stone" and tw.targets == "both":   # kleines Luft-Symbol oben rechts: dieser Turm greift Flieger an
-		var ac := p + Vector2(TILE * 0.5 - 5.0, -TILE * 0.5 + 5.0)
-		for poly in AirIcon.polys(ac, 4.6):
-			draw_colored_polygon(poly, AirIcon.COLOR)
-			draw_polyline(poly + PackedVector2Array([poly[0]]), AirIcon.OUTLINE, 0.8, true)
+		_ov_air.append(p + Vector2(TILE * 0.5 - 5.0, -TILE * 0.5 + 5.0))
 	if tw != null and tw.mode != "stone" and TowerLook.is_master(tw.tier):   # Meisterstufe: Edelsteine (1-3) in Fraktionsfarbe statt Sterne
 		var mc2 := TowerLook.master_color(sim_world.shop_defs.get(b.def_id, {}))
 		var gems := tw.tier - 5
@@ -597,7 +643,7 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 			_draw_gem(p + Vector2((float(si) - float(gems - 1) * 0.5) * 11.0, 14.0), 5.0, mc2)
 	elif tw != null and tw.mode != "stone" and tw.tier >= 2:   # Stufenpunkte: Sterne unter dem Turm
 		for si in tw.tier - 1:
-			_draw_star(p + Vector2((float(si) - float(tw.tier - 2) * 0.5) * 9.0, 13.0), 4.2, Color(1.0, 0.86, 0.3))
+			_ov_star.append(p + Vector2((float(si) - float(tw.tier - 2) * 0.5) * 9.0, 13.0))
 	if selected:
 		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
 		draw_rect(Rect2(p - Vector2(TILE, TILE) * 0.5, Vector2(TILE, TILE)).grow(2), Color(1, 1, 1, 0.55 + 0.35 * pulse), false, 2.0)
@@ -690,33 +736,6 @@ func _draw_areas(w: SimWorld) -> void:
 		draw_rect(px.grow(-1.0), Color(col.r, col.g, col.b, 0.9 if mine else 0.45), false, (3.0 if mine else 1.5) * _ui_scale())
 		if mine:
 			_text_at(px.position + Vector2(px.size.x * 0.5, 14.0 * _ui_scale()), tr("Dein Bereich"), Color(col.r, col.g, col.b), 14)
-
-## Natuerliche Felsen (unbebaubar, fuer Gegner undurchlaufbar): unregelmaessige graue Brocken mit Licht/Schatten.
-func _draw_rocks(w: SimWorld, vis: Rect2) -> void:
-	var m := w.map
-	for y in m.height:
-		for x in m.width:
-			var c := Vector2i(x, y)
-			if not m.is_rock(c):
-				continue
-			var r := _cell_rect(c)
-			if not vis.intersects(r):
-				continue
-			var h := (x * 73856093) ^ (y * 19349663)
-			var j := func(k: int) -> float: return float(((h >> k) & 7)) / 7.0 * 0.12
-			var p0 := r.position
-			var s := r.size
-			var pts := PackedVector2Array([
-				p0 + Vector2(s.x * (0.08 + j.call(0)), s.y * (0.20 + j.call(3))),
-				p0 + Vector2(s.x * (0.45 + j.call(6)), s.y * (0.04 + j.call(9))),
-				p0 + Vector2(s.x * (0.92 - j.call(12)), s.y * (0.18 + j.call(15))),
-				p0 + Vector2(s.x * (0.96 - j.call(18)), s.y * (0.80 - j.call(21))),
-				p0 + Vector2(s.x * (0.50 + j.call(2)), s.y * (0.96 - j.call(5))),
-				p0 + Vector2(s.x * (0.06 + j.call(8)), s.y * (0.84 - j.call(11)))])
-			var shade := 0.42 + float((h >> 4) & 7) / 7.0 * 0.08
-			draw_colored_polygon(pts, Color(shade, shade * 0.98, shade * 1.04))
-			draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.17, 0.17, 0.2, 0.9), 1.5 * _ui_scale())
-			draw_colored_polygon(PackedVector2Array([pts[0], pts[1], pts[2], p0 + s * Vector2(0.5, 0.42)]), Color(1, 1, 1, 0.14))
 
 func _zone_rect(c: Vector2i, r: int) -> Rect2:
 	return Rect2(Vector2(c - Vector2i(r, r)) * TILE, Vector2.ONE * float(2 * r + 1) * TILE)

@@ -35,3 +35,10 @@ func test_atlas_has_all_building_tiers_and_icons() -> void:
 			assert_true(Art.has("building/%s/%d" % [id, t]), "%s/%d" % [id, t])
 	for n in ["gold", "exp", "heart", "wave", "pause", "speed1", "speed2", "speed3"]:
 		assert_true(Art.has("icon/" + n), n)
+
+## Stufenstern-Textur (ersetzt Polygon+Polylinie je Stern): nicht leer, Mitte gold, Ecke transparent.
+func test_star_icon_texture() -> void:
+	var img := StarIcon.texture().get_image()
+	assert_eq(img.get_width(), StarIcon.N)
+	assert_true(img.get_pixel(StarIcon.N / 2, StarIcon.N / 2 + 1).a > 0.9, "Mitte deckend")
+	assert_true(img.get_pixel(0, 0).a < 0.01, "Ecke transparent")

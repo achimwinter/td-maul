@@ -71,3 +71,22 @@ Der PO hoerte mit 100 ms noch Aussetzer. Test mit Dauer-Last je Frame (zusaetzli
   1-s-Spitzenpegel, ohne Seed-Effekt): 4,8 dB vs 5,1 dB (beides Eigenstruktur der Musik), nach der Glaettung 3,2 dB. Keine Bus-Effekte (Kompressor/Limiter) im Projekt,
   keine Tweens ausser dem 3-s-Fade-in beim Entsperren; das Sicherheitsnetz in `Audio._process` startet nur gestoppte Loops neu (kein Lautstaerkesprung).
 - Nur der PO kann hoeren, ob das An-/Abschwellen weg ist; ein weiterer moeglicher Faktor ist Windows/Brave (44,1/48 kHz-Resampling im Browser, nicht messbar in WSL).
+
+## H2 (Issue #84): Draw-Calls im Welt-Zeichnen
+Messung `ONLY=voll W=640 H=360 SECS=4 tools/web/perf.mjs` (Debug-Export, stumm), Draw-Calls je Frame; Frame-/Zeichenzeit in SwiftShader (Software-GL, nur relativ):
+
+| Szene | vorher | nachher |
+|---|---|---|
+| leere Karte | 279 | 121 |
+| 150 Tuerme | 1991 | 135 |
+| 132 Gegner | 328 | 170 |
+| 150 Tuerme + 143 Gegner | **2359** (Frame 166 ms, Zeichnen 117 ms) | **231** (Frame 128 ms, Zeichnen 98 ms) |
+
+Hotspots (je Turm ca. 11 Calls): Luft-Symbol (4 Polygone + 4 Polylinien) und Stufensterne (Polygon + Polylinie je Stern) wechselten jedes Mal
+zwischen texturiert/untexturiert und brachen das Batching; Lebensleisten ebenso; Felsen 3 Befehle je Fels (ca. 160 Calls).
+Massnahmen: Overlays (Luft-Symbol, Sterne, Lebensleisten) werden gesammelt und nach allen Sprites in einem zweiten Durchgang gezeichnet
+(Symbole/Sterne als Texturen: `AirIcon.texture()`, neu `StarIcon`), Felsen einmalig als ein Vertexfarben-Mesh (`RockLayer`), Terrain-Quadranten 64.
+Sichtbare Aenderung: Leisten/Symbole liegen jetzt ueber allen Sprites statt in Tiefenreihenfolge; Luft-Symbol ohne dunklen Umriss.
+Rest (ca. 120 ohne Tuerme/Gegner): HUD ca. 48, Marker-/Zonen-Text (draw_string je Glyphe). Ziel < 150 Calls bei 150 Tuermen allein erreicht (135),
+mit Gegnern 231 (Sprites wechseln Schatten/Koerper/Flash). Auf echter GPU zaehlen CPU-Kosten pro Call; der Hauptthread wird entsprechend kuerzer belastet.
+Diagnose: `?hide=terrain|rocks|fx|particles` in perf.mjs (`HIDE=...`) blendet Teile der Ansicht aus.
