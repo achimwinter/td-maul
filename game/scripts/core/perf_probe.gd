@@ -39,8 +39,10 @@ func start(p_runner: LevelRunner, p_ctl: ModeController) -> void:
 	ctl = p_ctl
 	_secs = float(param("secs", "8"))
 	_audio_mode = param("audio", "0") == "1"
-	if _audio_mode:   # Phasen = Hauptthread-Last 0/10/20/40 ms je Frame (Ansicht/HUD aus, Pause): isoliert die Audio-Pipeline
-		_phases = [["stall_0", false, false, 0], ["stall_10", false, false, 0], ["stall_20", false, false, 0], ["stall_40", false, false, 0]]
+	if _audio_mode:   # Phasen = Hauptthread-Last (?stalls=0,10,..., Standard 0/10/20/40 ms) je Frame (Ansicht/HUD aus, Pause): isoliert die Audio-Pipeline
+		_phases = []
+		for st in param("stalls", "0,10,20,40").split(","):
+			_phases.append(["stall_" + st, false, false, 0])
 	_towers = int(param("towers", "120"))
 	_enemies = int(param("enemies", "150"))
 	if param("reduce", "0") == "1":
