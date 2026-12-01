@@ -43,3 +43,6 @@
 
 ## Nachtrag (PO-Wunsch, D2): kleinere Karte und Felsen
 Feld nun 26x26 (Zonenradius 1), `rules.map.rocks` {walls, wall_min, wall_max, gap, blobs, blob_max}. `MapGen.rocks` (Stream `rocks`) erzeugt Felsmauern mit Luecke und Brocken ausserhalb der Zonen und entfernt bei Wegverlust die zuletzt erzeugten Formen. Felsen sind in `MapDef._solid` (Blockade fuer Wegsuche/Bau) und zusaetzlich in `_rock` (unveraenderlich, `is_rock`, Fingerprint/Hash, Ablehnung `rock`). Snapshot/Restore leiten sie aus dem Seed ab; ein Turm auf einem Fels ist ein ungueltiger Snapshot. Tests nutzen `MazeUtil.rules()` (klassische 40x40-Karte ohne Felsen) fuer Bau-/Weglogik und `MazeUtil.game_rules()` fuer die Spieldaten.
+
+## Nachtrag: Budget und Pause (ADR-0021)
+Das Budget bleibt Missbrauchsschutz in der Sim. Ehrliche Sender verteilen wegrechnende Commands selbst auf mehrere Ticks, im Solo-Pausemodus (Tempo 0) werden Commands sofort ohne Spielzeit ausgefuehrt (`apply_commands_frozen`). Siehe `0021-bauen-in-der-pause-und-command-verteilung.md`.

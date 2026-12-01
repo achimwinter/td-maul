@@ -428,7 +428,7 @@ func _process(delta: float) -> void:
 	var gold := w.gold_of(runner.local_player)
 	_gold.text = "%d" % gold
 	_others.text = HudModel.others_gold_text(w, runner.local_player)
-	_level.text = HudModel.phase_text(w)
+	_level.text = HudModel.phase_text(w) + HudModel.pause_suffix(runner.is_frozen_solo(), w.in_build_phase())
 	var max_lives: int = w.rules["lives"]
 	_hp.text = HudModel.lives_text(w)
 	_pulse += delta

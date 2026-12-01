@@ -8,6 +8,10 @@ var player_id: int = 0
 var tick: int = 0     ## Tick, zu dem der Command ausgeführt wird
 var seq: int = 0      ## Reihenfolge pro Spieler und Tick (Tie-Breaker)
 
+## Wegrechnende Commands je Spieler und Tick, die die Sim hoechstens ausfuehrt (Missbrauchsschutz, #4).
+## Ehrliche Sender (Solo-/Lockstep-Quelle) verteilen ihre Commands darueber hinaus selbst auf mehrere Ticks.
+const MAX_HEAVY_PER_TICK := 2
+
 static var _registry: Dictionary = {}  # type_name -> GDScript
 
 ## Registry leeren (Moduswechsel, ADR-0019): danach nur Typen des aktiven Modus.
@@ -19,6 +23,10 @@ static func register(script: GDScript) -> void:
 
 func type_name() -> String:
 	return "base"
+
+## 1 = rechnet Wege neu (zaehlt zum Tick-Budget), sonst 0.
+func field_cost() -> int:
+	return 0
 
 ## Wirkung auf die Welt. Muss deterministisch sein.
 func apply(_world: SimBase) -> void:

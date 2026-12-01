@@ -9,6 +9,9 @@ var cell: Vector2i = Vector2i.ZERO
 func type_name() -> String:
 	return "build"
 
+func field_cost() -> int:
+	return 1
+
 func apply(sim: SimBase) -> void:
 	var world := sim as SimWorld
 	world.try_build(player_id, item_id, cell, true)   # Hand oder Gold (Stein), siehe SimWorld
