@@ -251,6 +251,8 @@ func _consume_events(w: SimWorld, vis: Rect2) -> void:
 					if not _reduce:
 						_particles.burst("coin", p + Vector2(0, -8))
 					_popup(p + Vector2(-6, -14), "+%d" % int(ev.get("gold", 0)), Color(1.0, 0.86, 0.3))
+			"round_bonus":   # Rundenbonus: Gold-Popup am Ziel
+				_popup(_cell_rect(w.map.goal).get_center() + Vector2(-10, -24), "+%d" % int(ev["gold"]), Color(1.0, 0.86, 0.3))
 			"build_rejected":
 				if ev["player"] == runner.local_player:
 					flash_cell(ev["cell"])

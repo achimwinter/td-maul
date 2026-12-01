@@ -129,6 +129,8 @@ const _SHOP_INTS := ["cost", "cooldown"]
 const _SHOP_MODES := ["single", "area", "slow", "poison", "stone"]
 ## Optionale Turm-Effektwerte mit Bereich (Verlangsamung, Gift).
 const _SHOP_OPT_INTS := {"slow_permille": [0, 900], "slow_ticks": [0, 1 << 16], "poison_dmg": [0, Fx.SAT], "poison_ticks": [0, 1 << 16]}
+## Oekonomie (PO-Wunsch): Kill-Gold waechst linear mit der Welle (Promille des Basiswerts je Welle), Rundenbonus je Spieler.
+const _ECONOMY_INTS := {"kill_gold_growth_permille": [0, 100000], "round_bonus_base": [0, 1 << 30], "round_bonus_per_wave": [0, 1 << 30]}
 const _TOP_RULE_INTS := {"players": [1, MAX_PLAYERS], "start_gold": [0, Fx.SAT], "lives": [1, Fx.SAT], "sell_permille": [0, 1000]}
 
 static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
@@ -138,6 +140,12 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 			return "rules.%s fehlt/kein int" % k
 		if tv < _TOP_RULE_INTS[k][0] or tv > _TOP_RULE_INTS[k][1]:
 			return "rules.%s ausserhalb [%d, %d]" % [k, _TOP_RULE_INTS[k][0], _TOP_RULE_INTS[k][1]]
+	if not p_rules.get("economy") is Dictionary:
+		return "rules.economy fehlt"
+	for k in _ECONOMY_INTS:
+		var ev = p_rules["economy"].get(k)
+		if not (ev is int and ev >= _ECONOMY_INTS[k][0] and ev <= _ECONOMY_INTS[k][1]):
+			return "rules.economy.%s fehlt/ungueltig" % k
 	for sec in _RULE_INTS:
 		if not p_rules.get(sec) is Dictionary:
 			return "rules.%s fehlt" % sec
@@ -513,9 +521,27 @@ func build_ticks_left() -> int:
 
 func spawn_enemy(type_index: int, hp: int) -> Enemy:
 	var e := Enemy.new(type_index, rules["enemy_types"][type_index], hp, map.spawn)
+	e.gold = kill_gold(e.gold, maxi(0, director.wave - 1))
 	add_entity(e)
 	e.start(self)
 	return e
+
+## Kill-Gold einer Einheit der Welle n (ab 0): Basis * (1000 + wachstum * n) / 1000 (Daten: rules.economy).
+func kill_gold(base: int, n: int) -> int:
+	return mini(Fx.SAT, base + base * rules["economy"]["kill_gold_growth_permille"] * n / 1000)
+
+## Rundenbonus nach abgeschlossener Welle `wave` (1-basiert): an jeden Spieler des Rosters.
+func round_bonus(wave: int) -> int:
+	var ec: Dictionary = rules["economy"]
+	return ec["round_bonus_base"] + ec["round_bonus_per_wave"] * maxi(0, wave - 1)
+
+func pay_round_bonus(wave: int) -> void:
+	var b := round_bonus(wave)
+	if b <= 0:
+		return
+	for p in roster:
+		golds[p] = mini(Fx.SAT, golds[p] + b)
+	events.append({"type": "round_bonus", "wave": wave, "gold": b})
 
 ## Gold geht an den Besitzer des toetenden Turms (killer_owner), bei unbekanntem Besitzer an niemanden.
 func on_enemy_killed(e: Enemy, killer_owner: int) -> void:

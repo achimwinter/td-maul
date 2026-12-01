@@ -121,7 +121,7 @@ func take_damage(world: SimWorld, amount: int, killer_owner: int = -1) -> void:
 
 func state_ints() -> Array[int]:
 	return [id, 1 if alive else 0, hp, cur.x, cur.y, nxt.x, nxt.y, leg, sub, _rem, type_index,
-		slow_pm, slow_left, poison_dmg, poison_left, poison_owner]
+		slow_pm, slow_left, poison_dmg, poison_left, poison_owner, gold]
 
 func identity_strings() -> Array[String]:
 	return [kind(), type_id]
@@ -131,7 +131,7 @@ func to_dict() -> Dictionary:
 	d.merge({"type": type_id, "ti": type_index, "cx": cur.x, "cy": cur.y, "nx": nxt.x, "ny": nxt.y, "leg": leg,
 		"sub": sub, "hp": hp, "max_hp": max_hp, "rem": _rem,
 		"slow_pm": slow_pm, "slow_left": slow_left, "poison_dmg": poison_dmg, "poison_left": poison_left,
-		"poison_owner": poison_owner})
+		"poison_owner": poison_owner, "gold": gold})
 	return d
 
 func load_dict(d: Dictionary) -> void:
@@ -148,4 +148,5 @@ func load_dict(d: Dictionary) -> void:
 	poison_dmg = d["poison_dmg"]
 	poison_left = d["poison_left"]
 	poison_owner = d["poison_owner"]
+	gold = d["gold"]
 	_update_pos()
