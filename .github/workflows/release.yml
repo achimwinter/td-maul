@@ -32,7 +32,14 @@ jobs:
         run: |
           V=$(grep -m1 '^config/version=' game/project.godot | cut -d'"' -f2)
           if [ "v$V" != "$GITHUB_REF_NAME" ]; then echo "Tag $GITHUB_REF_NAME passt nicht zu config/version $V"; exit 1; fi
-      - uses: ./.github/actions/run-tests
+      - name: Tests und Spielstart-Smoke Maul
+        uses: ./.github/actions/run-tests
+        with:
+          mode: maul
+      - name: Tests und Spielstart-Smoke Rogue
+        uses: ./.github/actions/run-tests
+        with:
+          mode: rogue
       - name: Web-Export
         run: ./tools/web/build.sh release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7

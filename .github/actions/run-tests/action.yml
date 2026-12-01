@@ -1,5 +1,9 @@
 name: Godot-Tests
 description: Export-Templates einrichten, Projekt importieren, Testsuite ausfuehren (Fehlschlag bei Exit-Code != 0 oder SCRIPT ERROR). Setzt checkout und den Container barichello/godot-ci:4.4 voraus.
+inputs:
+  mode:
+    description: "Spielmodus der Suites: maul | rogue | all (gemeinsame Suites core/net/common laufen immer)"
+    default: all
 runs:
   using: composite
   steps:
@@ -13,8 +17,15 @@ runs:
       run: cd game && godot --headless --import || true
     - name: Tests
       shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
       run: |
+        [[ "$MODE" =~ ^(maul|rogue|all)$ ]] || { echo "Ungueltiger mode: $MODE"; exit 1; }
         cd game
-        godot --headless --path . -s tests/run_tests.gd 2>&1 | tee ../test.log
+        godot --headless --path . -s tests/run_tests.gd -- --mode="$MODE" 2>&1 | tee ../test-$MODE.log
         test ${PIPESTATUS[0]} -eq 0
-        if grep -q 'SCRIPT ERROR' ../test.log; then echo 'Skriptfehler im Testlauf'; exit 1; fi
+        if grep -q 'SCRIPT ERROR' ../test-$MODE.log; then echo 'Skriptfehler im Testlauf'; exit 1; fi
+        # Spielstart-Smoke (Main-Szene headless, kein Menue): kein SCRIPT ERROR je Modus
+        for m in $([ "$MODE" = all ] && echo "maul rogue" || echo "$MODE"); do
+          ../tools/ci/mode_smoke.sh "$m" || exit 1
+        done
