@@ -71,3 +71,69 @@ func test_submit_dedup_and_tiebreak_order() -> void:
 	var x := BuyCommand.make(0, 7, 1, "single", Vector2i(3, 3))
 	var y := BuyCommand.make(0, 7, 1, "area", Vector2i(4, 4))  # gleicher Schluessel, anderer Inhalt
 	assert_true(SimWorld._command_order(x, y) != SimWorld._command_order(y, x), "totale Ordnung")
+
+# --- Snapshot-Validierung (#107): ungueltiger Inhalt -> null, nie ein Skriptfehler ---
+
+func _snap() -> Dictionary:
+	var w := _world(11)
+	_scripted(w, 0, 1500)
+	w.submit(BuyCommand.make(0, w.tick + 5, 77, "single", Vector2i(1, 1)))
+	return w.to_dict()
+
+func _restore(d: Dictionary) -> SimWorld:
+	return SimWorld.from_dict(d, _rules.duplicate(true), _shop)
+
+func _first_of(d: Dictionary, kind: String) -> Dictionary:
+	for e in d["entities"]:
+		if e["kind"] == kind:
+			return e
+	return {}
+
+func test_from_dict_valid_snapshot_ok() -> void:
+	assert_true(_restore(_snap()) != null)
+
+func test_from_dict_rejects_unknown_kind() -> void:
+	var d := _snap()
+	d["entities"][1]["kind"] = "foo"
+	assert_eq(_restore(d), null)
+
+func test_from_dict_rejects_unknown_def() -> void:
+	var d := _snap()
+	_first_of(d, "tower")["def"] = "gibts_nicht"
+	assert_eq(_restore(d), null)
+	d = _snap()
+	_first_of(d, "tower")["def"] = "gold_gen"   # falsche Art fuer die Definition
+	assert_eq(_restore(d), null)
+
+func test_from_dict_rejects_bad_road_and_missing_field() -> void:
+	var d := _snap()
+	var en := _first_of(d, "enemy")
+	assert_true(not en.is_empty(), "Szenario hat Gegner")
+	en["road"] = -1
+	assert_eq(_restore(d), null)
+	en["road"] = 99
+	assert_eq(_restore(d), null)
+	en["road"] = 0
+	en.erase("hp")
+	assert_eq(_restore(d), null)
+
+func test_from_dict_rejects_invalid_pending_command() -> void:
+	var d := _snap()
+	var t = d["pending"].keys()[0]
+	d["pending"][t][0]["cx"] = 999999
+	assert_eq(_restore(d), null)
+	d = _snap()
+	t = d["pending"].keys()[0]
+	d["pending"][t].append({"t": "gibts_nicht", "p": 0, "k": 1, "s": 1})
+	assert_eq(_restore(d), null)
+
+func test_from_dict_rejects_garbage_top_level() -> void:
+	var d := _snap()
+	d["rng"] = {"seed": 1}
+	assert_eq(_restore(d), null)
+	d = _snap()
+	d["pending_choices"] = [["a", "b"]]
+	assert_eq(_restore(d), null)
+	d = _snap()
+	d.erase("tick")
+	assert_eq(_restore(d), null)

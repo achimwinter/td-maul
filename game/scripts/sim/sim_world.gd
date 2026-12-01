@@ -436,10 +436,96 @@ func to_dict() -> Dictionary:
 		"rng": rng.get_state(), "entities": ents, "pending": pend,
 	}
 
+const _TOP_INTS := ["seed", "tick", "gold", "exp", "kills", "base_hp", "level", "exp_needed", "exp_per_sec",
+	"gold_per_sec", "next_id"]
+const _TOP_ARRAYS := ["pending_choices", "entities"]
+const _TOP_DICTS := ["buy_counts", "dmg_bonus", "prices", "rng", "pending"]
+## Pflicht-Integerfelder je Entity-Art (zusaetzlich "id" int, "alive" bool).
+const _ENTITY_INTS := {
+	"wave_director": ["wave", "next"],
+	"enemy": ["idx", "sub", "hp", "max_hp", "spd", "rem", "dmg", "x", "y", "road"],
+	"tower": ["cx", "cy", "owner", "level", "cooldown", "cd_left", "damage", "range", "radius"],
+	"utility": ["cx", "cy", "owner", "level", "cooldown", "cd_left", "amount"],
+}
+
+## Prueft einen (nicht vertrauenswuerdigen) Snapshot auf Struktur und Verweise (Shop-Definitionen).
+## Gibt "" zurueck, wenn gueltig, sonst eine Fehlerbeschreibung. Strassenindizes werden in from_dict geprueft
+## (brauchen die Karte).
+static func snapshot_error(d: Dictionary, p_shop: Dictionary) -> String:
+	for key in _TOP_INTS:
+		if not d.get(key) is int:
+			return "Feld %s fehlt/kein int" % key
+	for key in _TOP_ARRAYS:
+		if not d.get(key) is Array:
+			return "Feld %s fehlt/kein Array" % key
+	for key in _TOP_DICTS:
+		if not d.get(key) is Dictionary:
+			return "Feld %s fehlt/kein Dictionary" % key
+	for ch in d["pending_choices"]:
+		if not (ch is Array and ch.size() == 3):
+			return "pending_choices: ungueltige Wahl"
+		for o in ch:
+			if not o is String:
+				return "pending_choices: Option kein String"
+	var rs: Dictionary = d["rng"]
+	if not (rs.get("seed") is int and rs.get("state") is Dictionary):
+		return "rng: ungueltig"
+	for k in rs["state"]:
+		if not (k is String and rs["state"][k] is int):
+			return "rng: ungueltiger Streamzustand"
+	for k in d["pending"]:
+		if not (k is int and d["pending"][k] is Array):
+			return "pending: ungueltiger Eintrag"
+		for cd in d["pending"][k]:
+			if not cd is Dictionary:
+				return "pending: Command kein Dictionary"
+	for ed in d["entities"]:
+		if not (ed is Dictionary and ed.get("kind") is String and ed.get("id") is int and ed.get("alive") is bool):
+			return "Entity ohne kind/id/alive"
+		var kind: String = ed["kind"]
+		if not _ENTITY_INTS.has(kind):
+			return "Unbekannte Entity-Art '%s'" % kind.left(32)
+		for f in _ENTITY_INTS[kind]:
+			if not ed.get(f) is int:
+				return "Entity %s: Feld %s fehlt/kein int" % [kind, f]
+		if kind == "wave_director":
+			if not (ed.get("queue") is Array and ed.get("hp") is Array):
+				return "wave_director: queue/hp fehlen"
+			for q in ed["queue"]:
+				if not (q is Array and q.size() == 3 and q[0] is int and q[1] is int and q[2] is int):
+					return "wave_director: ungueltiger Queue-Eintrag"
+			for h in ed["hp"]:
+				if not h is int:
+					return "wave_director: ungueltige HP-Tabelle"
+		elif kind == "tower" or kind == "utility":
+			var def_id = ed.get("def")
+			if not (def_id is String and p_shop.has(def_id) and p_shop[def_id].get("kind") == kind):
+				return "Entity %s: unbekannte Definition" % kind
+	return ""
+
 ## Baut eine Welt aus Snapshot + Regeln/Shop (gleicher Datenstand wie der Absender!).
+## Gibt `null` zurueck (mit push_warning), wenn der Snapshot ungueltig ist - nie ein Skriptfehler.
 static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) -> SimWorld:
+	var err := snapshot_error(d, p_shop)
+	if err != "":
+		push_warning("Snapshot abgelehnt: " + err)
+		return null
 	var w := SimWorld.new(d["seed"])
 	w.setup(p_rules, p_shop)   # erzeugt Karte (deterministisch aus dem Seed)
+	var roads_n := w.map.roads.size()
+	var pending: Dictionary = {}
+	for t in d["pending"]:
+		pending[t] = []
+		for cd in d["pending"][t]:
+			var c := Command.from_dict(cd)
+			if c == null:
+				push_warning("Snapshot abgelehnt: ungueltiger Command in pending")
+				return null
+			pending[t].append(c)
+	for ed in d["entities"]:
+		if ed["kind"] == "enemy" and not (ed["road"] is int and ed["road"] >= 0 and ed["road"] < roads_n):
+			push_warning("Snapshot abgelehnt: Gegner mit ungueltiger Strasse")
+			return null
 	w._clear_entities()
 	w._building_cells.clear()
 	w.tick = d["tick"]
@@ -464,8 +550,7 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 				e = WaveDirector.new(p_rules["wave"])
 				w.director = e
 			"enemy":
-				var en := Enemy.new(w.map.roads[ed["road"]])
-				e = en
+				e = Enemy.new(w.map.roads[ed["road"]])
 			"tower":
 				e = Tower.new(p_shop[ed["def"]], Vector2i(ed["cx"], ed["cy"]), ed["owner"])
 			"utility":
@@ -474,8 +559,5 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 		w._register(e)
 		if e is Building:
 			w._building_cells[e.cell] = e.id
-	for t in d["pending"]:
-		w._pending[t] = []
-		for cd in d["pending"][t]:
-			w._pending[t].append(Command.from_dict(cd))
+	w._pending = pending
 	return w

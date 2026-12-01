@@ -486,6 +486,9 @@ func _on_snap_chunk(m: Dictionary) -> void:
 		_fail(tr("Resync fehlgeschlagen: Snapshot ungueltig."))
 		return
 	var w := SimWorld.from_dict(d, rules.duplicate(true), shop)
+	if w == null:
+		_fail(tr("Resync fehlgeschlagen: Snapshot ungueltig."))
+		return
 	if w.state_hash() != m["h"] or w.tick != m["tick"]:
 		_fail(tr("Resync fehlgeschlagen: Snapshot passt nicht zum Hash des Hosts."))
 		return
