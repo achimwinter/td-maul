@@ -137,3 +137,28 @@ func test_data_error_rejects_bad_values() -> void:
 	bad_shop = shop.duplicate(true)
 	bad_shop["single"]["kind"] = "utility"
 	assert_true(SimWorld.data_error(r, bad_shop) != "")
+
+func test_air_needs_anti_air_tower_in_pool() -> void:
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
+	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
+	assert_true(int(r["wave"].get("air_every", 0)) > 0, "Daten haben Luft")
+	var bad_shop := shop.duplicate(true)
+	for id in r["draw"]["pool"]:
+		bad_shop[id]["targets"] = "ground"
+	assert_true(SimWorld.data_error(r, bad_shop) != "", "Pool ohne targets=both")
+	var no_air := r.duplicate(true)
+	no_air["wave"]["air_every"] = 0
+	assert_eq(SimWorld.data_error(no_air, bad_shop), "", "ohne Luft kein both-Turm noetig")
+
+func test_kill_gold_and_round_bonus_never_overflow() -> void:
+	var w := MazeUtil.world()
+	w.rules["economy"]["kill_gold_growth_permille"] = 100000
+	for n in [0, 1, 1 << 20, 1 << 30, 1 << 40]:
+		var g := w.kill_gold(Fx.SAT, n)
+		assert_true(g >= 0 and g <= Fx.SAT, "n=%d" % n)
+	assert_eq(w.kill_gold(Fx.SAT, 1 << 30), Fx.SAT)
+	assert_eq(w.kill_gold(100, 0), 100)
+	w.rules["economy"]["round_bonus_per_wave"] = 1 << 30
+	w.rules["economy"]["round_bonus_base"] = 1 << 30
+	var b := w.round_bonus(1 << 40)
+	assert_true(b >= 0 and b <= Fx.SAT)
