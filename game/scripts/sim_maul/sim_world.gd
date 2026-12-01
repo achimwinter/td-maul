@@ -12,7 +12,9 @@ const MAX_PLAYERS := 16
 ## Commands (#4). Schuetzt alle Peers im Lockstep vor Ablehnungs-Fluten; deterministisch (gleiche Commands -> gleiche Wirkung).
 const MAX_FIELD_OPS_PER_TICK := Command.MAX_HEAVY_PER_TICK
 ## Hoechste Turmstufe (Upgrade in place: Stufe 1 gekauft, 2..5 per UpgradeCommand; ab Stufe 3 Pfad A/B, ADR-0022/0023).
-const MAX_TIER := 5
+const MAX_TIER := 8
+## Erste Meisterstufe (Endgame, ADR-0024): ab hier koennen Definitionen Freischaltbedingungen haben (`unlock_wave`, `unlock_kills`).
+const MASTER_TIER := 6
 ## Erste Stufe mit Spezialisierungspfaden (Stufe 2 -> 3 verlangt die Pfadwahl).
 const PATH_TIER := 3
 
@@ -144,7 +146,10 @@ const _SHOP_OPT_INTS := {"slow_permille": [0, 900], "slow_ticks": [0, 1 << 16], 
 	# Fraktions-Spezialeffekte (Paket E): Ruestungsdurchschlag, Luftbonus, Hinrichtung, Kettenschaden, Kopfgeld
 	"armor_pierce_permille": [0, 1000], "air_bonus_permille": [0, 100000], "execute_below_permille": [0, 1000],
 	"execute_bonus_permille": [0, 100000], "chain": [0, 8], "chain_range": [0, 1000000], "chain_permille": [0, 1000],
-	"kill_bonus": [0, Fx.SAT]}
+	"kill_bonus": [0, Fx.SAT],
+	# Meisterstufen (ADR-0024): Mehrfachschuss, Verlangsamungs-Aura, Kopfgeld in Promille des Kill-Golds, Freischaltbedingungen
+	"multi": [0, 8], "aura_slow_permille": [0, 900], "kill_bonus_permille": [0, 100000],
+	"unlock_wave": [0, 100000], "unlock_kills": [0, 1 << 30]}
 const _SHOP_SPRITES := ["single", "area", "gold_gen", "exp_gen"]   ## vorhandene Turm-Sprites (Look, nur Anzeige)
 const _SHOP_HEADS := ["single", "area"]
 ## Fraktions-Gold (Paket E): Faktoren in Promille und Startbonus.
@@ -269,6 +274,8 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 		for k in _SHOP_OPT_INTS:
 			if sd.has(k) and not (sd[k] is int and sd[k] >= _SHOP_OPT_INTS[k][0] and sd[k] <= _SHOP_OPT_INTS[k][1]):
 				return "shop.%s.%s ungueltig" % [id, k]
+		if (sd.get("unlock_wave", 0) > 0 or sd.get("unlock_kills", 0) > 0) and sd["tier"] < MASTER_TIER:
+			return "shop.%s: Freischaltbedingungen gibt es erst ab Stufe %d" % [id, MASTER_TIER]
 		if sd.get("chain", 0) > 0 and not (sd.get("chain_range", 0) > 0 and sd.get("chain_permille", 0) > 0):
 			return "shop.%s: chain braucht chain_range/chain_permille" % id
 		if sd.get("execute_below_permille", 0) > 0 and sd.get("execute_bonus_permille", 0) <= 0:
@@ -581,7 +588,7 @@ func upgrade_cost(cell: Vector2i, path := "") -> int:
 ## Upgrade in place (ADR-0022/0023): eigener Turm bekommt gegen Gold die naechste Stufe (Daten: `type`/`tier`/`path`, Preis = `cost`
 ## der naechsten Stufe). Stufe 2 -> 3 verlangt `path` ("a"|"b"), danach bleibt der Turm auf diesem Pfad. Die Kachel bleibt Hindernis,
 ## die Wege aendern sich nicht (kein Budget). Nur Bauphase und eigener Bereich. Bezahlter Wert (Verkauf) = Summe aller Preise der
-## Kette. Gibt "" oder den Ablehnungsgrund zurueck: "invalid", "area", "phase", "max", "path" (Pfad fehlt/falsch), "gold".
+## Kette. Gibt "" oder den Ablehnungsgrund zurueck: "invalid", "area", "phase", "max", "path" (Pfad fehlt/falsch), "locked" (Freischaltbedingung, ADR-0024), "gold".
 func try_upgrade(player: int, cell: Vector2i, path := "") -> String:
 	var reason := _upgrade_check(player, cell, path)
 	if reason != "":
@@ -593,6 +600,7 @@ func try_upgrade(player: int, cell: Vector2i, path := "") -> String:
 	golds[player] -= ndef["cost"]
 	var nt := Tower.new(ndef, cell, player)
 	nt.paid = mini(Fx.SAT, old.paid + ndef["cost"])
+	nt.kills = (old as Tower).kills   # der Kill-Zaehler gehoert zum Turm und bleibt beim Verbessern erhalten
 	nt._cd_left = mini(old._cd_left, nt.cooldown)
 	old.alive = false
 	note_death()
@@ -613,9 +621,40 @@ func _upgrade_check(player: int, cell: Vector2i, path := "") -> String:
 	var nid := next_tier_id(b.def_id, path)
 	if nid == "":
 		return "max" if upgrade_paths(b.def_id).is_empty() else "path"
+	if not unlock_unmet(b, nid).is_empty():
+		return "locked"
 	if golds[player] < shop_defs[nid]["cost"]:
 		return "gold"
 	return ""
+
+## Freischaltbedingungen der Definition `def_id` (Daten `unlock_wave`/`unlock_kills`): [{"kind": "wave"|"kills", "need": n}, ...]
+## in fester Reihenfolge, leer = keine. Rein aus den Daten (fuer Tooltips).
+func unlock_requirements(def_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var d: Dictionary = shop_defs.get(def_id, {})
+	if int(d.get("unlock_wave", 0)) > 0:
+		out.append({"kind": "wave", "need": int(d["unlock_wave"])})
+	if int(d.get("unlock_kills", 0)) > 0:
+		out.append({"kind": "kills", "need": int(d["unlock_kills"])})
+	return out
+
+## Noch nicht erfuellte Bedingungen fuer das Upgrade von `b` auf `target_id`: [{"kind", "need", "have"}], leer = freigeschaltet.
+## "wave": Anzahl gestarteter Wellen (in der Bauphase = geschaffte Wellen); "kills": Kills dieses Turms (bleiben beim Upgrade erhalten).
+func unlock_unmet(b: Building, target_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r in unlock_requirements(target_id):
+		var have: int = wave_number() if r["kind"] == "wave" else ((b as Tower).kills if b is Tower else 0)
+		if have < r["need"]:
+			out.append({"kind": r["kind"], "need": r["need"], "have": have})
+	return out
+
+## Wie `unlock_unmet` fuer den Turm auf `cell` und die Pfadwahl `path` (leer ohne Turm/ohne naechste Stufe).
+func upgrade_unmet(cell: Vector2i, path := "") -> Array[Dictionary]:
+	var b := building_at(cell)
+	if b == null or not b.alive:
+		return []
+	var nid := next_tier_id(b.def_id, path)
+	return unlock_unmet(b, nid) if nid != "" else []
 
 func preview_upgrade(player: int, cell: Vector2i, path := "") -> String:
 	return _upgrade_check(player, cell, path)
@@ -1025,7 +1064,7 @@ const _ENTITY_INTS := {
 	"wave_director": ["wave", "phase", "timer"],
 	"enemy": ["ti", "cx", "cy", "nx", "ny", "leg", "sub", "hp", "max_hp", "rem", "slow_pm", "slow_left", "poison_dmg",
 		"poison_left", "poison_owner", "gold"],
-	"tower": ["cx", "cy", "owner", "cooldown", "cd_left", "paid", "damage", "range", "radius"],
+	"tower": ["cx", "cy", "owner", "cooldown", "cd_left", "paid", "damage", "range", "radius", "kills"],
 }
 
 const _SNAP_MAX_ENTRIES := 1 << 20   ## Obergrenze fuer Listen im Snapshot (Schutz vor Speicher-/Zeitbomben)
@@ -1096,6 +1135,8 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 	var n_types: int = p_rules.get("enemy_types", []).size()
 	var last_id := 0
 	var directors := 0
+	var need_wave := 0       ## hoechste Freischaltwelle der Tuerme
+	var dir_wave := 0
 	for ed in d["entities"]:
 		if not (ed is Dictionary and ed.get("kind") is String and ed.get("id") is int and ed.get("alive") is bool):
 			return "Entity ohne kind/id/alive"
@@ -1110,6 +1151,7 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 				return "Entity %s: Feld %s fehlt/kein int" % [kind, f]
 		if kind == "wave_director":
 			directors += 1
+			dir_wave = ed.get("wave", 0) if ed.get("wave") is int else 0
 			if not (ed.get("queue") is Array and ed.get("hp") is Array):
 				return "wave_director: queue/hp fehlen"
 			if ed["queue"].size() > _SNAP_MAX_ENTRIES or ed["hp"].size() > _SNAP_MAX_ENTRIES:
@@ -1148,7 +1190,7 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 			if not (_in(ed["cooldown"], 0, Fx.SAT) and _in(ed["cd_left"], 0, Fx.SAT) and _in(ed["owner"], 0, MAX_PLAYERS - 1)
 					and _in(ed["paid"], 0, Fx.SAT) and _in(ed["cx"], 0, 1 << 16) and _in(ed["cy"], 0, 1 << 16)):
 				return "Entity %s: Wert ausserhalb des Wertebereichs" % kind
-			for f in ["damage", "radius"]:
+			for f in ["damage", "radius", "kills"]:
 				if not _in(ed[f], 0, Fx.SAT):
 					return "Entity %s: %s ausserhalb [0, 2^40]" % [kind, f]
 			if not _in(ed["range"], 0, Building.RANGE_CAP):
@@ -1157,10 +1199,15 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 			if ed["damage"] != sdef["damage"] or ed["range"] != sdef["range"] or ed["radius"] != sdef["radius"] \
 					or ed["cooldown"] != sdef["cooldown"]:
 				return "Entity %s: Werte weichen von der Shop-Definition ab" % kind
+			if ed["kills"] < int(sdef.get("unlock_kills", 0)):   # Meisterstufe ohne die geforderten Kills ist nicht erreichbar (Exploit)
+				return "Entity %s: kills unter der Freischaltbedingung der Stufe" % kind
+			need_wave = maxi(need_wave, int(sdef.get("unlock_wave", 0)))
 			if ed["paid"] != _paid_total(p_shop, sdef):   # bezahlter Wert = Summe der Preise der Stufen 1..n (sonst Verkaufs-Exploit)
 				return "Entity %s: paid weicht vom Gesamtpreis der Stufen ab" % kind
 	if directors != 1:
 		return "Snapshot braucht genau einen wave_director"
+	if dir_wave < need_wave:
+		return "Turm auf einer Meisterstufe vor der Freischaltwelle"
 	return ""
 
 ## Gesamtpreis einer Turmdefinition: Summe der Kosten der Stufen 1..tier desselben Typs (= `paid` eines Turms).

@@ -5,7 +5,9 @@ Die erzeugten JSON-Dateien sind die Quelle der Wahrheit fuer das Spiel; dieses S
 Werte hier aendern, Skript starten (`python3 tools/data/gen_faction_towers.py`), Ergebnis committen.
 Alle Zahlen sind ganzzahlig (Sim: nur Integer). Alle Werte sind Platzhalter (Balancing: docs/design/BALANCE_FRAKTIONEN.md).
 
-Stufen: 1 = Kaufpreis, 2 = lineares Upgrade, ab Stufe 3 Spezialisierungspfad "a" oder "b" (dauerhafte Wahl), Stufen 3-5 je Pfad.
+Stufen: 1 = Kaufpreis, 2 = lineares Upgrade, ab Stufe 3 Spezialisierungspfad "a" oder "b" (dauerhafte Wahl), Stufen 3-5 je Pfad,
+Stufen 6-8 = Meisterstufen (ADR-0024, Endgame): sehr teuer (COST_FACTORS_PM) und mit Freischaltbedingungen als Daten (`unlock_wave` =
+Mindestzahl gestarteter Wellen, `unlock_kills` = Kills dieses Turms, je Kategorie skaliert, UNLOCK/KILL_SCALE_PM), eigene Effekte je Pfad (MASTER).
 Kosten: Preis der Zielstufe = Basispreis (Stufe 1) * COST_FACTORS_PM[stufe-1] / 1000 * Pfadfaktor (cost_pm) / 1000.
 Die Faktoren steigen mit der Stufe (steile Kostenkurve); die Kennzahl "Effektwert je Gold" (game/tools/tower_value.gd,
 Test test_upgrade_balance) verlangt, dass ein Upgrade pro Gold nie effizienter ist als ein neuer Stufe-1-Turm.
@@ -26,7 +28,7 @@ CSV = os.path.join(ROOT, "game", "locale", "translations.csv")
 TPS = 20
 # Obergrenze fuer den EW-Gewinn je Gold eines Upgrades relativ zum Neukauf eines Stufe-1-Turms (je Zielstufe 2..5, Promille).
 # Liegt der Faktor-Preis darunter, hebt der Generator den Preis auf diese Untergrenze an (Upgrade nie effizienter als Neukauf).
-MARGINAL_LIMIT_PM = {2: 900, 3: 850, 4: 800, 5: 750}
+MARGINAL_LIMIT_PM = {2: 900, 3: 850, 4: 800, 5: 750, 6: 950, 7: 900, 8: 850}
 SLOW_SUPPORT = 40.0   # EW je 100 % Verlangsamung bei voller Abdeckung (Slow unterstuetzt alle Tuerme)
 
 
@@ -47,15 +49,27 @@ def effect_value(d: dict) -> float:
     if d.get("execute_below_permille", 0) > 0:
         v *= 1.0 + 0.2 * d["execute_below_permille"] / 1000.0 * d.get("execute_bonus_permille", 0) / 1000.0
     v *= 1.0 + 0.05 * d.get("kill_bonus", 0)
+    v *= 1.0 + 0.5 * d.get("kill_bonus_permille", 0) / 1000.0
+    v *= 1.0 + 0.6 * d.get("multi", 0)
+    v += SLOW_SUPPORT * d.get("aura_slow_permille", 0) / 1000.0
     v += SLOW_SUPPORT * d.get("slow_permille", 0) / 1000.0 * min(1.0, d.get("slow_ticks", 0) / cd)
     v *= 1.0 + 0.15 * (d["range"] - 4000.0) / 1000.0
     return v
 
 
 # Kostenfaktoren in Promille des Basispreises je Zielstufe 1..5 (Stufe 1 = Kaufpreis). Steigend = steile Kurve.
-COST_FACTORS_PM = [1000, 1100, 1500, 2200, 3300]
+COST_FACTORS_PM = [1000, 1100, 1500, 2200, 3300, 4000, 5800, 8500]
 RISE_MIN_PM = 1200   # jede Stufe kostet mindestens 120 % der vorigen Upgrade-Stufe (steile Kurve)
-ROMAN = {3: "III", 4: "IV", 5: "V"}
+ROMAN = {3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII"}
+# Meisterstufen 6-8: Freischaltung (Welle, Kills des Turms) und Skalierung der Kills je Kategorie (Promille), Standardwerte fuer Werte
+# relativ zu Stufe 5 (Schaden, Feuerpause, Reichweite, Radius). Alle Werte Platzhalter (Balancing: docs/design/BALANCE_FRAKTIONEN.md).
+UNLOCK = [(18, 12), (26, 30), (34, 60)]
+KILL_SCALE_PM = {"single": 1000, "splash": 1600, "slow": 400, "special": 800}
+M_EFF_PM = (550, 500, 450)    # Ziel: EW-Gewinn je Gold der Meisterstufe relativ zum Neukauf (Schaden wird danach kalibriert, s. u.)
+M_DMG_CAP_PM = 4000           # Schaden-Obergrenze der Kalibrierung relativ zu Stufe 5 (Promille)
+M_CD = (940, 880, 820)        # Feuerpause-Promille relativ zu Stufe 5 (Untergrenze 50 % von Stufe 1, Test)
+M_RNG = (100, 200, 300)       # Reichweiten-Zuschlag auf Stufe 5
+M_RAD = (200, 350, 500)       # Radius-Zuschlag auf Stufe 5 (nur Flaechenturm)
 LIN = {"dmg": 1700, "cd": 880, "rng": 200}   # lineares Upgrade Stufe 2 (Standard), je Turm ueberschreibbar
 
 
@@ -238,6 +252,80 @@ FACTIONS = {
     ]},
 }
 
+# Meisterstufen 6-8 je Pfad: (Name Stufe 8 de, en, Effektlisten fuer Stufe 6/7/8). Nicht genannte Effekte bleiben auf dem Wert von Stufe 5.
+# Neue Meister-Effekte: multi (Mehrfachschuss), aura_slow_permille (Verlangsamungs-Aura), kill_bonus_permille (Seelen-Ernte: Gold),
+# dazu Kette/Hinrichtung/Luftbonus/Gift/Slow aus den Pfaden. `rad` = optionaler Radius-Zuschlag (Standard M_RAD).
+MASTER = {
+    "elves_ranger": {
+        "a": ("Sturmschütze", "Storm shooter", {"chain": [2, 3, 3], "chain_permille": [650, 700, 750], "multi": [0, 0, 1], "armor_pierce_permille": [250, 300, 350]}),
+        "b": ("Adlerauge", "Eagle eye", {"air_bonus_permille": [1300, 1600, 2000], "armor_pierce_permille": [450, 550, 650],
+                                         "execute_below_permille": [0, 0, 200], "execute_bonus_permille": [0, 0, 4000]})},
+    "elves_starfall": {
+        "a": ("Weltenbrand", "World blaze", {"slow_permille": [250, 300, 350], "slow_ticks": [35, 40, 45], "aura_slow_permille": [0, 0, 300]}),
+        "b": ("Sternensturz", "Star plunge", {"slow_permille": [400, 450, 500], "slow_ticks": [55, 60, 65], "air_bonus_permille": [700, 900, 1200],
+                                              "aura_slow_permille": [0, 250, 350]})},
+    "elves_vine": {
+        "a": ("Urwald", "Primal forest", {"slow_permille": [800, 850, 880], "slow_ticks": [80, 85, 90], "aura_slow_permille": [400, 500, 600]}),
+        "b": ("Pestranke", "Plague vine", {"poison_dmg": [8, 10, 13], "poison_ticks": [75, 80, 90], "multi": [0, 1, 2]})},
+    "elves_prism": {
+        "a": ("Sonnenlanze", "Sun lance", {"chain": [3, 4, 5], "chain_permille": [850, 900, 950], "chain_range": [2800, 3000, 3200]}),
+        "b": ("Regenbogenprisma", "Rainbow prism", {"chain": [5, 5, 6], "chain_permille": [800, 850, 900], "air_bonus_permille": [500, 650, 800],
+                                                   "multi": [0, 0, 1]})},
+    "humans_crossbow": {
+        "a": ("Schnellfeuer-Batterie", "Rapid-fire battery", {"multi": [0, 1, 2], "armor_pierce_permille": [300, 350, 400]}),
+        "b": ("Belagerungsballiste", "Siege ballista", {"armor_pierce_permille": [550, 650, 800], "air_bonus_permille": [750, 900, 1100],
+                                                        "execute_below_permille": [0, 150, 250], "execute_bonus_permille": [0, 3000, 5000]})},
+    "humans_cannon": {
+        "a": ("Belagerungsmörser", "Siege mortar", {"slow_permille": [250, 300, 350], "slow_ticks": [45, 50, 55], "armor_pierce_permille": [300, 400, 500]}),
+        "b": ("Flakbatterie", "Flak battery", {"air_bonus_permille": [750, 950, 1200], "armor_pierce_permille": [300, 400, 500]})},
+    "humans_net": {
+        "a": ("Netzwerk", "Web of nets", {"chain": [4, 5, 6], "chain_permille": [650, 700, 750], "slow_permille": [600, 650, 700],
+                                         "aura_slow_permille": [0, 0, 300]}),
+        "b": ("Stahlfalle", "Steel trap", {"slow_permille": [850, 880, 900], "slow_ticks": [95, 105, 115], "air_bonus_permille": [650, 800, 1000],
+                                           "multi": [0, 1, 2]})},
+    "humans_mercenary": {
+        "a": ("Kopfgeldkönig", "Bounty king", {"kill_bonus": [10, 13, 16], "kill_bonus_permille": [0, 500, 1000],
+                                               "execute_below_permille": [350, 400, 450], "execute_bonus_permille": [1400, 1700, 2000]}),
+        "b": ("Söldnerhauptmann", "Mercenary captain", {"kill_bonus": [5, 6, 8], "kill_bonus_permille": [200, 300, 500],
+                                                        "air_bonus_permille": [650, 800, 1000], "multi": [0, 0, 1]})},
+    "orcs_axe": {
+        "a": ("Schädelspalter", "Skull splitter", {"armor_pierce_permille": [700, 800, 900], "chain": [2, 3, 3], "chain_permille": [750, 800, 850],
+                                                   "execute_below_permille": [0, 0, 250], "execute_bonus_permille": [0, 0, 2500]}),
+        "b": ("Speerhagel", "Spear hail", {"air_bonus_permille": [750, 900, 1100], "multi": [0, 1, 2], "armor_pierce_permille": [450, 500, 550]})},
+    "orcs_catapult": {
+        "a": ("Bergsturz", "Rockslide", {"slow_permille": [300, 350, 400], "slow_ticks": [45, 50, 55], "armor_pierce_permille": [100, 200, 300],
+                                         "aura_slow_permille": [0, 0, 300]}),
+        "b": ("Feuersturm", "Firestorm", {"poison_dmg": [8, 9, 11], "poison_ticks": [75, 80, 90], "air_bonus_permille": [700, 850, 1000]})},
+    "orcs_drum": {
+        "a": ("Weltendonner", "World thunder", {"slow_permille": [550, 600, 650], "aura_slow_permille": [350, 450, 550],
+                                                "air_bonus_permille": [1250, 1500, 1800]}),
+        "b": ("Schlachtlied", "Battle hymn", {"slow_permille": [750, 800, 850], "slow_ticks": [95, 105, 115], "aura_slow_permille": [0, 350, 450],
+                                              "air_bonus_permille": [650, 700, 800], "multi": [0, 1, 2]})},
+    "orcs_totem": {
+        "a": ("Blutgott", "Blood god", {"execute_below_permille": [600, 650, 700], "execute_bonus_permille": [2200, 2800, 3500],
+                                        "armor_pierce_permille": [500, 600, 700], "kill_bonus_permille": [0, 300, 500]}),
+        "b": ("Himmelsbrecher", "Skybreaker", {"air_bonus_permille": [1700, 2000, 2400], "execute_bonus_permille": [1400, 1500, 1600],
+                                               "armor_pierce_permille": [400, 500, 600], "multi": [0, 1, 2]})},
+    "undead_ghost": {
+        "a": ("Todesschrei", "Death wail", {"chain": [3, 3, 4], "chain_permille": [650, 700, 750], "air_bonus_permille": [850, 900, 1000],
+                                            "multi": [0, 0, 1]}),
+        "b": ("Seelenbrand", "Soul pyre", {"air_bonus_permille": [1400, 1700, 2100], "chain": [1, 2, 3], "chain_permille": [600, 650, 700],
+                                           "kill_bonus_permille": [300, 500, 700]})},
+    "undead_cauldron": {
+        "a": ("Seuchenfürst", "Plague lord", {"poison_dmg": [10, 12, 15], "poison_ticks": [85, 90, 100], "slow_permille": [200, 250, 300],
+                                              "slow_ticks": [40, 45, 50], "aura_slow_permille": [0, 0, 300]}),
+        "b": ("Geisternebel", "Ghost fog", {"poison_dmg": [9, 11, 13], "poison_ticks": [85, 90, 100], "air_bonus_permille": [700, 900, 1100],
+                                            "slow_permille": [250, 300, 350], "aura_slow_permille": [0, 250, 350]})},
+    "undead_frost": {
+        "a": ("Ewiger Winter", "Eternal winter", {"slow_permille": [800, 850, 880], "slow_ticks": [85, 95, 105], "aura_slow_permille": [400, 500, 600]}),
+        "b": ("Frostfeuer", "Frostfire", {"poison_dmg": [9, 10, 12], "poison_ticks": [75, 80, 90], "slow_permille": [500, 550, 600], "multi": [0, 1, 2]})},
+    "undead_reaper": {
+        "a": ("Gevatter Tod", "Lord of death", {"execute_below_permille": [500, 550, 600], "execute_bonus_permille": [3000, 3300, 3700],
+                                                "poison_dmg": [16, 18, 21], "poison_ticks": [85, 90, 100], "kill_bonus_permille": [300, 600, 1000]}),
+        "b": ("Seelensammler", "Soul collector", {"chain": [1, 2, 2], "chain_permille": [650, 700, 750], "air_bonus_permille": [750, 900, 1100],
+                                                  "kill_bonus_permille": [400, 600, 900], "multi": [0, 0, 1]})},
+}
+
 # Optik je Turm (Technical Art, Issue #73): eigene Sprites aus tools/art/gen_towers.py (Region building/<fraktion>_<typ>/<Stufe-1>,
 # head/<...>). `look_sprite`/`look_head` bleiben gueltige Fallbacks (Sim prueft sie gegen die alten Sprites), `look_art`/`look_head_art`
 # nennen die eigenen Sprites. head: "aim" = dreht zum Ziel, "orb" = schwebt/pulsiert, None = kein Kopf. dy = Kopf-Abstand
@@ -263,7 +351,9 @@ def scaled(base: int, pm: int) -> int:
 def tower_defs(fid: str, fdef: dict, ti: int, t: dict):
     """Liefert [(id, dict, de_name, en_name)] in fester Reihenfolge: Stufe 1, 2, dann 3a, 3b, 4a, 4b, 5a, 5b."""
     keys = []
-    for src in [t["x1"], t["x2"]] + [p["x"] for p in t["paths"].values()]:
+    ctype0 = "%s_%s" % (fid, t["key"])
+    master = MASTER[ctype0]
+    for src in [t["x1"], t["x2"]] + [p["x"] for p in t["paths"].values()] + [m[2] for m in master.values()]:
         for k in src:
             if k not in keys:
                 keys.append(k)
@@ -271,11 +361,12 @@ def tower_defs(fid: str, fdef: dict, ti: int, t: dict):
     if "chain" in x1:
         x1.setdefault("chain_range", 2000)
     out = []
-    base_order = fdef["order"] + ti * 10
+    base_order = fdef["order"] + ti * 20
     ctype = "%s_%s" % (fid, t["key"])
 
     prev_ev = {}   # Pfad -> EW der Vorstufe (Pfad "" = Stufe 1/2 gemeinsam; Stufe-2-EW gilt fuer beide Pfade)
     prev_cost = {}  # Pfad -> Upgrade-Preis der Vorstufe
+    prev_dmg = {}  # Pfad -> Schaden der Vorstufe (Meisterstufen)
     ref = [0.0]    # EW je Gold des Neukaufs (Stufe 1)
 
     def make(tier: int, path: str, name: str, en: str, stats: dict, x: dict, targets: str, slot: int) -> None:
@@ -291,6 +382,10 @@ def tower_defs(fid: str, fdef: dict, ti: int, t: dict):
                   "cooldown": stats["cooldown"], "targets": targets, "damage_type": t["damage_type"], "category": t["category"], "faction": fid})
         for k in keys:
             d[k] = x[k]
+        if tier >= 6:
+            uw, uk = UNLOCK[tier - 6]
+            d["unlock_wave"] = uw
+            d["unlock_kills"] = max(1, uk * KILL_SCALE_PM[t["category"]] // 1000)
         d["look_sprite"] = t["sprite"]
         d["look_head"] = t["head"]
         d["look_tint"] = t["tint"]
@@ -338,6 +433,38 @@ def tower_defs(fid: str, fdef: dict, ti: int, t: dict):
                  "range": t["range"] + pd["rng"][i], "radius": t["radius"] + (pd["rad"][i] if t["radius"] > 0 else 0)}
             tg = "both" if (t["targets"] == "both" or (pd["air"] > 0 and tier >= pd["air"])) else "ground"
             make(tier, path, "%s %s" % (pd["de"], ROMAN[tier]), "%s %s" % (pd["en"], ROMAN[tier]), s, dict(x), tg, 2 + i * 2 + pi)
+    for i in range(3):   # Meisterstufen 6-8 (Fortsetzung je Pfad ab Stufe 5)
+        tier = 6 + i
+        for pi, (path, pd) in enumerate(t["paths"].items()):
+            x = cur[path]
+            mde, men, mx = master[path]
+            for k, v in mx.items():
+                x[k] = v[i]
+            if x.get("chain", 0) > 0:
+                x.setdefault("chain_range", 2000)
+            cd5 = max(500, pd["cd"][2] * M_CD[i] // 1000)
+            s = {"damage": 0, "cooldown": max(scaled(t["cooldown"], cd5), (t["cooldown"] + 1) // 2),
+                 "range": t["range"] + pd["rng"][2] + M_RNG[i],
+                 "radius": t["radius"] + (pd["rad"][2] + M_RAD[i] if t["radius"] > 0 else 0)}
+            # Schaden kalibrieren: kleinster ganzzahliger Schaden, dessen EW den Gewinn M_EFF_PM * Neukauf-EW je Gold der Faktor-Kosten erreicht
+            base_cost = max(1, (t["cost"] * COST_FACTORS_PM[tier - 1] * t["paths"][path]["cost"] + 500_000) // 1_000_000)
+            want = prev_ev[path] + M_EFF_PM[i] / 1000.0 * ref[0] * base_cost
+            lo = (scaled(t["damage"], pd["dmg"][2]) if i == 0 else prev_dmg[path]) + 1   # mind. +1: jede Stufe spuerbar
+            probe = {"mode": t["mode"], "damage_type": t["damage_type"], "targets": "both" if (t["targets"] == "both" or pd["air"] > 0) else "ground"}
+            probe.update(x)
+            probe.update({k: s[k] for k in ("cooldown", "range", "radius")})
+            cap = max(lo + 1, lo * M_DMG_CAP_PM // 1000)
+            dmg = lo
+            while dmg < cap:
+                probe["damage"] = dmg
+                if effect_value(probe) >= want:
+                    break
+                dmg += 1
+            s["damage"] = dmg
+            prev_dmg[path] = dmg
+            tg = "both" if (t["targets"] == "both" or pd["air"] > 0) else "ground"
+            nm = ("%s %s" % (pd["de"], ROMAN[tier]), "%s %s" % (pd["en"], ROMAN[tier])) if tier < 8 else (mde, men)
+            make(tier, path, nm[0], nm[1], s, dict(x), tg, 8 + i * 2 + pi)
     return out
 
 

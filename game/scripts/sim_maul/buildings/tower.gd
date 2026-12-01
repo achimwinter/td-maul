@@ -29,6 +29,11 @@ var chain := 0                     ## Kettenschaden: so viele weitere Gegner im 
 var chain_range := 0
 var chain_permille := 0            ## ... bekommen diesen Anteil des Schadens
 var kill_bonus := 0                ## Gold zusaetzlich an den Besitzer bei jedem Kill dieses Turms
+## Meisterstufen (ADR-0024, alle optional, 0 = aus):
+var multi := 0                     ## Mehrfachschuss: so viele weitere Gegner in Reichweite bekommen den vollen Treffer
+var aura_slow := 0                 ## Aura: alle Gegner in Reichweite werden periodisch um diese Promille verlangsamt
+var kill_bonus_permille := 0       ## zusaetzliches Gold bei jedem Kill dieses Turms: Promille des Kill-Golds des Gegners
+var kills := 0                     ## Kills dieses Turms (Freischaltung von Meisterstufen), bleibt beim Upgrade erhalten, im Hash/Snapshot
 var last_target := Vector2i.ZERO   ## nur für die Anzeige (nicht im Hash)
 
 func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
@@ -58,11 +63,21 @@ func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
 	chain_range = def.get("chain_range", 0)
 	chain_permille = def.get("chain_permille", 0)
 	kill_bonus = def.get("kill_bonus", 0)
+	multi = def.get("multi", 0)
+	aura_slow = def.get("aura_slow_permille", 0)
+	kill_bonus_permille = def.get("kill_bonus_permille", 0)
 
 func kind() -> String:
 	return "tower"
 
+## Aura-Takt (Ticks) und Dauer der Verlangsamung (ueberlappt, damit sie lueckenlos wirkt).
+const AURA_PERIOD := 10
+const AURA_SLOW_TICKS := 14
+
 func step(world: SimWorld) -> void:
+	if aura_slow > 0 and (world.tick + id) % AURA_PERIOD == 0 and not world.enemies.is_empty():
+		for e in world.enemies_in_radius(x, y, range_fx, targets == "both"):
+			e.apply_slow(aura_slow, AURA_SLOW_TICKS)
 	if mode == "stone" or not _tick_cooldown():
 		return
 	if world.enemies.is_empty():
@@ -79,6 +94,8 @@ func step(world: SimWorld) -> void:
 		_hit(world, target, true)
 		if chain > 0:
 			_chain(world, target, both)
+		if multi > 0:
+			_multi(world, target, both)
 	_cd_left = cooldown
 	world.fired.append(id)   # nur für die Darstellung (nicht Teil des Hashes)
 
@@ -98,8 +115,11 @@ func _hit(world: SimWorld, e: Enemy, effects: bool, permille := 1000) -> void:
 		dmg = maxi(1, dmg * permille / 1000)
 	e.take_damage(world, dmg, owner_id, damage_type == "magic", armor_pierce)
 	if not e.alive:
+		kills = mini(Fx.SAT, kills + 1)
 		if kill_bonus > 0:
 			world.grant_gold(owner_id, kill_bonus)
+		if kill_bonus_permille > 0:
+			world.grant_gold(owner_id, e.gold * kill_bonus_permille / 1000)
 	elif effects:
 		if mode == "slow" or slow_permille > 0:
 			e.apply_slow(slow_permille, slow_ticks)
@@ -120,9 +140,22 @@ func _chain(world: SimWorld, target: Enemy, air_ok: bool) -> void:
 	for i in mini(chain, cand.size()):
 		_hit(world, cand[i], false, chain_permille)
 
+## Mehrfachschuss: die `multi` naechsten weiteren Gegner in Reichweite (Abstand zum Turm, dann id), voller Treffer samt Effekten.
+func _multi(world: SimWorld, target: Enemy, air_ok: bool) -> void:
+	var cand: Array[Enemy] = []
+	for e in world.enemies_in_radius(x, y, range_fx, air_ok):
+		if e.id != target.id and e.alive:
+			cand.append(e)
+	cand.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		var da := (a.x - x) * (a.x - x) + (a.y - y) * (a.y - y)
+		var db := (b.x - x) * (b.x - x) + (b.y - y) * (b.y - y)
+		return da < db if da != db else a.id < b.id)
+	for i in mini(multi, cand.size()):
+		_hit(world, cand[i], true)
+
 func state_ints() -> Array[int]:
 	var a: Array[int] = super.state_ints()
-	a.append_array([damage, range_fx, radius_fx])
+	a.append_array([damage, range_fx, radius_fx, kills])
 	return a
 
 func identity_strings() -> Array[String]:
@@ -134,7 +167,7 @@ func identity_strings() -> Array[String]:
 
 func to_dict() -> Dictionary:
 	var d := super.to_dict()
-	d.merge({"damage": damage, "range": range_fx, "radius": radius_fx})
+	d.merge({"damage": damage, "range": range_fx, "radius": radius_fx, "kills": kills})
 	return d
 
 func load_dict(d: Dictionary) -> void:
@@ -142,3 +175,4 @@ func load_dict(d: Dictionary) -> void:
 	damage = d["damage"]
 	range_fx = d["range"]
 	radius_fx = d["radius"]
+	kills = d["kills"]

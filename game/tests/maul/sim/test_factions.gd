@@ -48,7 +48,7 @@ func test_faction_towers_have_five_tiers_and_are_unique() -> void:
 				cur = w.next_tier_id(cur) if w.next_tier_id(cur) != "" else w.next_tier_id(cur, "a")
 				tiers += 1
 				assert_eq(_shop[cur]["faction"], f)
-			assert_eq(tiers, 5, id)
+			assert_eq(tiers, 8, id)
 		for d in _shop.values():
 			if d["faction"] == f:
 				assert_true(not names.has(d["name"]), "Name doppelt: " + d["name"])

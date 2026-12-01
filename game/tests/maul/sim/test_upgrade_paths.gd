@@ -33,9 +33,15 @@ func test_path_required_at_tier_two_and_choice_is_permanent() -> void:
 	assert_eq(w.try_upgrade(0, CELL, "a"), "")
 	assert_eq(w.try_upgrade(0, CELL), "")
 	assert_eq(w.building_at(CELL).def_id, "elves_ranger_5a")
+	assert_eq(w.try_upgrade(0, CELL), "locked", "Meisterstufe 6 ist gesperrt (Welle/Kills)")
+	w.director.wave = 40
+	(w.building_at(CELL) as Tower).kills = 500
+	for i in 3:
+		assert_eq(w.try_upgrade(0, CELL), "")
+	assert_eq(w.building_at(CELL).def_id, "elves_ranger_8a")
 	assert_eq(w.try_upgrade(0, CELL), "max")
 	assert_eq(w.try_upgrade(0, CELL, "a"), "max")
-	assert_eq(w.upgrade_paths("elves_ranger_5a").size(), 0)
+	assert_eq(w.upgrade_paths("elves_ranger_8a").size(), 0)
 
 func test_path_given_on_linear_step_is_rejected() -> void:
 	var w := _world()
@@ -183,10 +189,10 @@ func test_data_validation_of_paths() -> void:
 	bad["elves_ranger_4b"]["targets"] = "ground"
 	assert_ne(SimWorld.data_error(r, bad), "", "Upgrade darf Luftziel nicht verlieren")
 	bad = shop.duplicate(true)
-	bad["elves_ranger_6"] = bad["elves_ranger_5a"].duplicate(true)
-	bad["elves_ranger_6"]["id"] = "elves_ranger_6"
-	bad["elves_ranger_6"]["tier"] = 6
-	assert_ne(SimWorld.data_error(r, bad), "", "Stufe 6 gibt es nicht")
+	bad["elves_ranger_9"] = bad["elves_ranger_8a"].duplicate(true)
+	bad["elves_ranger_9"]["id"] = "elves_ranger_9"
+	bad["elves_ranger_9"]["tier"] = 9
+	assert_ne(SimWorld.data_error(r, bad), "", "Stufe 9 gibt es nicht")
 
 func test_every_faction_tower_has_two_paths_and_five_tiers_and_each_faction_keeps_air() -> void:
 	var shop := MazeUtil.shop()
@@ -195,7 +201,7 @@ func test_every_faction_tower_has_two_paths_and_five_tiers_and_each_faction_keep
 		var air_types := {}
 		for id in f["pool"]:
 			var t: String = shop[id]["type"]
-			for tier in range(3, 6):
+			for tier in range(3, 9):
 				for p in ["a", "b"]:
 					assert_true(shop.has("%s_%d%s" % [t, tier, p]), "%s_%d%s fehlt" % [t, tier, p])
 			assert_true(shop.has(t + "_2"))
@@ -212,7 +218,7 @@ func test_upgrade_costs_rise_steeply_per_tier() -> void:
 			for p in ["a", "b"]:
 				var prev := int(shop[t + "_2"]["cost"])
 				assert_true(prev >= int(shop[t]["cost"]) / 2)
-				for tier in range(3, 6):
+				for tier in range(3, 9):
 					var c := int(shop["%s_%d%s" % [t, tier, p]]["cost"])
 					assert_true(c >= prev, "%s %s: Preis Stufe %d sinkt" % [t, p, tier])
 					prev = c
