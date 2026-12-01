@@ -1,13 +1,12 @@
 class_name Tower
 extends Building
-## Turm. Modus "single": trifft den nächsten Gegner. Modus "area": Flächenschaden um den nächsten Gegner.
-## Treffer sofort (Hitscan).
+## Turm (1x1). Modus "single": trifft den nächsten Gegner. Modus "area": Flächenschaden um den nächsten
+## Gegner. Treffer sofort (Hitscan). Ein Kill zahlt Gold an den Besitzer des Turms.
 
 var mode: String
 var damage: int
 var range_fx: int
 var radius_fx: int
-var dmg_rem := 0                   ## Rest-Akkumulator (0..999) des Level-up-Schadensbonus, verlustfreie Rundung
 var last_target := Vector2i.ZERO   ## nur für die Anzeige (nicht im Hash)
 
 func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
@@ -31,41 +30,18 @@ func step(world: SimWorld) -> void:
 	if target == null:
 		return
 	last_target = Vector2i(target.x, target.y)
-	# Schaden * Promille + Rest: Bruchteile gehen nicht verloren, Mittel = damage * permille / 1000.
-	# damage <= 2^40, permille < 2^23 => Produkt < 2^63.
-	var scaled := mini(damage, Fx.SAT) * world.damage_permille(mode) + dmg_rem
-	var dmg := mini(scaled / 1000, Fx.SAT)
-	dmg_rem = scaled % 1000
+	var dmg := mini(damage, Fx.SAT)
 	if mode == "area":
 		for e in world.enemies_in_radius(target.x, target.y, radius_fx):
-			e.take_damage(world, dmg)   # Schaden ist kommutativ => Reihenfolge egal
+			e.take_damage(world, dmg, owner_id)   # Schaden ist kommutativ; Kill-Gold geht pro Kill an owner_id
 	else:
-		target.take_damage(world, dmg)
+		target.take_damage(world, dmg, owner_id)
 	_cd_left = cooldown
 	world.fired.append(id)   # nur für die Darstellung (nicht Teil des Hashes)
 
-func preview_upgrade(stat: String, cfg: Dictionary) -> Dictionary:
-	match stat:
-		"power":
-			return {"ok": true, "from": damage, "to": Building.boost(damage, cfg["power_permille"])}
-		"range":
-			return {"ok": true, "from": range_fx, "to": Building.boost(range_fx, cfg["range_permille"], Building.RANGE_CAP)}
-	return super.preview_upgrade(stat, cfg)
-
-func _set_upgraded(stat: String, value: int, cfg: Dictionary) -> void:
-	match stat:
-		"power":
-			damage = value
-		"range":
-			range_fx = value
-			if mode == "area":
-				radius_fx = Building.boost(radius_fx, cfg["range_permille"], Building.RANGE_CAP)
-		_:
-			super._set_upgraded(stat, value, cfg)
-
 func state_ints() -> Array[int]:
 	var a: Array[int] = super.state_ints()
-	a.append_array([damage, range_fx, radius_fx, dmg_rem])
+	a.append_array([damage, range_fx, radius_fx])
 	return a
 
 func identity_strings() -> Array[String]:
@@ -75,7 +51,7 @@ func identity_strings() -> Array[String]:
 
 func to_dict() -> Dictionary:
 	var d := super.to_dict()
-	d.merge({"damage": damage, "range": range_fx, "radius": radius_fx, "dmg_rem": dmg_rem})
+	d.merge({"damage": damage, "range": range_fx, "radius": radius_fx})
 	return d
 
 func load_dict(d: Dictionary) -> void:
@@ -83,4 +59,3 @@ func load_dict(d: Dictionary) -> void:
 	damage = d["damage"]
 	range_fx = d["range"]
 	radius_fx = d["radius"]
-	dmg_rem = d["dmg_rem"]

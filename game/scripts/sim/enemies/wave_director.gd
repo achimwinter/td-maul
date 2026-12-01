@@ -1,19 +1,31 @@
 class_name WaveDirector
 extends SimEntity
-## Löst Wellen aus: alle `interval_ticks` eine Welle; pro Straße N Gegner im Abstand `spawn_gap_ticks`.
-## Nur die HP steigt exponentiell (CORE_IDEA.md).
+## Wellenablauf (CORE_IDEA.md): Bauphase (Timer in Ticks) -> Wellenphase -> Bauphase ...
+## Je Welle genau ein Gegnertyp (rules.wave.cycle reihum, jede `boss_every`-te Welle der Boss) in
+## konstanter Anzahl (Typ-Daten); nur die HP waechst exponentiell. Die Wellenphase endet, wenn alle
+## Gegner gespawnt und tot/am Ziel sind. Sieg nach `win_wave` Wellen.
 
-const MAX_HP := Fx.SAT   ## Obergrenze gegen int64-Ueberlauf (Issue #50/#38)
+const MAX_HP := Fx.SAT   ## Obergrenze gegen int64-Ueberlauf
+const PHASE_BUILD := 0
+const PHASE_WAVE := 1
 
 var _cfg: Dictionary
-var _queue: Array = []        ## [tick, road_index, hp], aufsteigend nach Einfügung
-var _next := 0                ## Index des nächsten Spawns in _queue (bereits getrimmt)
-var _spawned := 0             ## Anzahl bereits getrimmter (abgearbeiteter) Einträge
+var _types: Array = []
+var _type_index: Dictionary = {}   ## id -> Index in rules.enemy_types
+var _queue: Array = []        ## [tick, type_index, hp], aufsteigend
+var _next := 0                ## Index des nächsten Spawns in _queue
 var wave := 0                 ## Anzahl bereits gestarteter Wellen
+var phase := PHASE_BUILD
+var timer := 0                ## Bauphase: verbleibende Ticks
 var _hp_by_wave: Array[int] = []
 
-func _init(wave_cfg: Dictionary = {}) -> void:
+func _init(wave_cfg: Dictionary = {}, enemy_types: Array = []) -> void:
 	_cfg = wave_cfg
+	_types = enemy_types
+	for i in _types.size():
+		_type_index[_types[i]["id"]] = i
+	if not _cfg.is_empty():
+		timer = _cfg["first_build_ticks"]
 
 func kind() -> String:
 	return "wave_director"
@@ -22,54 +34,79 @@ func hp_for_wave(n: int) -> int:  ## n ab 0
 	if _hp_by_wave.is_empty():
 		_hp_by_wave.append(_cfg["hp0"])
 	while _hp_by_wave.size() <= n:
-		# saturiert bei Fx.SAT (kein int64-Überlauf im Endlos-Modus); ab dort wächst die HP nicht mehr
 		var prev: int = _hp_by_wave[-1]
 		_hp_by_wave.append(mini(Fx.SAT, maxi(prev, Fx.mulpermille(prev, _cfg["hp_growth_permille"]))))
 	return _hp_by_wave[n]
 
-## Starttick der nächsten (noch nicht gestarteten) Welle.
-func next_wave_tick() -> int:
-	return int(_cfg["first_tick"]) + wave * int(_cfg["interval_ticks"])
+## Typ-Index der Welle n (ab 0).
+func type_for_wave(n: int) -> int:
+	var every: int = _cfg["boss_every"]
+	if every > 0 and (n + 1) % every == 0:
+		return _type_index[_cfg["boss_type"]]
+	var cycle: Array = _cfg["cycle"]
+	return _type_index[cycle[n % cycle.size()]]
 
-func enemies_for_wave(n: int) -> int:
-	var every: int = _cfg["extra_every_waves"]
-	return _cfg["enemies_base"] + (n / every if every > 0 else 0)   # 0 = keine Zusatzgegner (statt Division durch 0)
+func is_boss_wave(n: int) -> bool:
+	var every: int = _cfg["boss_every"]
+	return every > 0 and (n + 1) % every == 0
+
+func in_build_phase() -> bool:
+	return phase == PHASE_BUILD
+
+func is_finished() -> bool:   ## alle Wellen gespielt (Sieg)
+	return wave >= int(_cfg["win_wave"]) and phase == PHASE_BUILD
 
 func step(world: SimWorld) -> void:
-	var t := world.tick
-	var first: int = _cfg["first_tick"]
-	var interval: int = maxi(1, _cfg["interval_ticks"])   # Schutz vor Modulo 0 bei fehlerhaften Daten
-	if t >= first and (t - first) % interval == 0:
-		var n := wave
-		var hp := hp_for_wave(n)
-		var cnt := enemies_for_wave(n)
-		for i in cnt:
-			for r in world.map.roads.size():
-				_queue.append([t + i * _cfg["spawn_gap_ticks"], r, hp])
-		wave += 1
-	while _next < _queue.size() and _queue[_next][0] <= t:
+	if phase == PHASE_BUILD:
+		if wave >= int(_cfg["win_wave"]):
+			return
+		timer -= 1
+		if timer <= 0:
+			_start_wave(world)
+		return
+	while _next < _queue.size() and _queue[_next][0] <= world.tick:
 		world.spawn_enemy(_queue[_next][1], _queue[_next][2])
 		_next += 1
-	if _next >= 64:   # abgearbeitete Einträge verwerfen (Queue wächst sonst unbegrenzt)
-		_queue = _queue.slice(_next)
-		_spawned += _next
+	if _next >= _queue.size() and world.enemies.is_empty():
+		phase = PHASE_BUILD
+		timer = _cfg["build_ticks"]
+		_queue.clear()
 		_next = 0
+		world.events.append({"type": "wave_cleared", "wave": wave})
+
+func _start_wave(world: SimWorld) -> void:
+	var n := wave
+	var ti := type_for_wave(n)
+	var def: Dictionary = _types[ti]
+	var hp := maxi(1, Fx.mulpermille(hp_for_wave(n), def["hp_permille"]))
+	var gap: int = def.get("gap_ticks", _cfg["spawn_gap_ticks"])
+	_queue.clear()
+	_next = 0
+	for i in int(def["count"]):
+		_queue.append([world.tick + i * gap, ti, hp])
+	wave += 1
+	phase = PHASE_WAVE
+	world.events.append({"type": "wave_started", "wave": wave, "enemy_type": def["id"]})
+	while _next < _queue.size() and _queue[_next][0] <= world.tick:   # erster Gegner sofort
+		world.spawn_enemy(_queue[_next][1], _queue[_next][2])
+		_next += 1
 
 func state_ints() -> Array[int]:
-	var a: Array[int] = [id, 1 if alive else 0, wave, _spawned + _next, _spawned + _queue.size()]
+	var a: Array[int] = [id, 1 if alive else 0, wave, phase, timer, _queue.size() - _next]
 	for q in _queue.slice(_next):   # Warteschlange nach _next: bestimmt kuenftige Spawns
 		a.append_array([q[0], q[1], q[2]])
 	return a
 
 func to_dict() -> Dictionary:
 	var d := super.to_dict()
-	d.merge({"wave": wave, "next": _spawned + _next, "queue": _queue.slice(_next), "hp": _hp_by_wave.duplicate()})
+	d.merge({"wave": wave, "phase": phase, "timer": timer, "queue": _queue.slice(_next), "hp": _hp_by_wave.duplicate()})
 	return d
 
 func load_dict(d: Dictionary) -> void:
 	super.load_dict(d)
 	wave = d["wave"]
-	_spawned = d["next"]   # Snapshot enthält den ganzen Rest; Zähler = Gesamtzahl bereits abgearbeitet
+	phase = d["phase"]
+	timer = d["timer"]
 	_next = 0
 	_queue = d["queue"].duplicate(true)
 	_hp_by_wave.clear()

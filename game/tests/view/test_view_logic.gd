@@ -1,31 +1,23 @@
 extends "res://tests/test_case.gd"
-## Reine Logik der View: Weg-Autotiling-Maske (muss zu tools/art/gen_terrain.py passen: N=1, O=2, S=4, W=8)
+## Reine Logik der View: Zonen-Autotiling-Maske (muss zu tools/art/gen_terrain.py passen: N=1, O=2, S=4, W=8)
 ## und Upgrade-Stufe -> Optik-Tier.
 
 func _map() -> MapDef:
-	var m := MapDef.new()
-	m.width = 10
-	m.height = 10
-	m.base = Vector2i(5, 8)
-	# Straße: (5,2) -> (5,3) -> (6,3) -> (6,4) ... ; zusätzlich Randkachel (0,5) und Kachel (5,7) vor der Basis
-	for c in [Vector2i(5, 2), Vector2i(5, 3), Vector2i(6, 3), Vector2i(6, 4), Vector2i(0, 5), Vector2i(5, 7)]:
-		m._road_cells[c] = 0
-	return m
+	return MapDef.generate(RngStreams.new(1), MazeUtil.rules()["map"])
 
-func test_road_mask_straight_and_corner() -> void:
+func test_zone_mask_straight_and_corner() -> void:
 	var tv := TerrainView.new()
-	var m := _map()
-	assert_eq(tv.road_mask(m, Vector2i(5, 2)), 4)       # nur S (Nachbar (5,3))
-	assert_eq(tv.road_mask(m, Vector2i(5, 3)), 1 | 2)   # N und O
-	assert_eq(tv.road_mask(m, Vector2i(6, 3)), 8 | 4)   # W und S
-	assert_eq(tv.road_mask(m, Vector2i(6, 4)), 1)       # nur N
+	var m := _map()   # Spawn (2,2), Zone-Radius 2 => Zone x/y 0..4
+	assert_eq(tv.road_mask(m, Vector2i(3, 3)), 15)      # innen: alle Nachbarn Zone
+	assert_eq(tv.road_mask(m, Vector2i(4, 2)), 1 | 4 | 8)   # O ist Wiese
+	assert_eq(tv.road_mask(m, Vector2i(2, 4)), 1 | 2 | 8)   # S ist Wiese
 	tv.free()
 
-func test_road_mask_base_and_map_edge() -> void:
+func test_zone_mask_map_edge() -> void:
 	var tv := TerrainView.new()
 	var m := _map()
-	assert_eq(tv.road_mask(m, Vector2i(5, 7)), 4)       # Basis (5,8) zählt als Weg -> S
-	assert_eq(tv.road_mask(m, Vector2i(0, 5)), 8)       # Kartenrand links zählt als Verbindung -> W
+	assert_eq(tv.road_mask(m, Vector2i(0, 0)), 15)      # Kartenrand zaehlt als Verbindung (N, W), Nachbarn O, S Zone
+	assert_eq(tv.road_mask(m, Vector2i(0, 4)), 1 | 2 | 8)   # W Rand; S (0,5) Wiese
 	tv.free()
 
 func test_art_tier_boundaries() -> void:
@@ -38,7 +30,7 @@ func test_art_tier_boundaries() -> void:
 	assert_eq(Art.tier(40), 3)
 
 func test_atlas_has_all_building_tiers_and_icons() -> void:
-	for id in ["single", "area", "gold_gen", "exp_gen"]:
+	for id in ["single", "area"]:
 		for t in 4:
 			assert_true(Art.has("building/%s/%d" % [id, t]), "%s/%d" % [id, t])
 	for n in ["gold", "exp", "heart", "wave", "pause", "speed1", "speed2", "speed3"]:

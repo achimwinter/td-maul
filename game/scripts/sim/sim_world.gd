@@ -1,48 +1,37 @@
 class_name SimWorld
 extends RefCounted
-## Deterministische Simulation (ADR-0004/0005/0008). Kennt keine Nodes.
+## Deterministische Simulation (ADR-0004/0005/0008/0016). Kennt keine Nodes.
 ## Ablauf pro Tick: Commands dieses Ticks (sortiert) -> Phase 1: alle Nicht-Gebäude (Director, Gegner)
-## in id-Reihenfolge -> Gegner-Raster bauen -> Phase 2: Gebäude in id-Reihenfolge (zielen auf das
+## in id-Reihenfolge -> Gegner-Raster bauen -> Phase 2: Türme in id-Reihenfolge (zielen auf das
 ## Raster, d.h. auf die Positionen NACH der Bewegung) -> Aufräumen (nur wenn etwas gestorben ist) -> tick++.
+## Maze-TD: Türme sind Hindernisse, Gegner folgen dem kürzesten freien Weg (Flowfield).
 
-## Obergrenze fuer Level-up-Schadensbonus (Promille, #144): unter der harten `mulpermille`-Grenze 2^23
-## (1000 + Bonus < 2^23), mit Sicherheitsabstand wie Fx.PERMILLE_MAX.
-const DMG_BONUS_MAX := Fx.PERMILLE_MAX - 1000
 const TICKS_PER_SECOND := 20   ## 1 Kachel/s = exakt 50/1000 Kachel pro Tick
+const MAX_PLAYERS := 16
 
 var tick: int = 0
 var run_seed: int = 0
 var rng: RngStreams
 var entities: Array[SimEntity] = []   ## alle Entities, id aufsteigend (Hash/Snapshot/Darstellung)
 var enemies: Array[Enemy] = []        ## Teilmenge: Gegner, id aufsteigend
-var buildings: Array[Building] = []   ## Teilmenge: Türme/Hilfsgebäude, id aufsteigend
-var gold: int = 0
-var exp: int = 0
+var buildings: Array[Building] = []   ## Teilmenge: Türme, id aufsteigend
+var golds: Array[int] = []            ## Gold je Spieler (Index = player_id)
 var kills: int = 0
-var base_hp: int = 25
+var lives: int = 30                   ## gemeinsame Leben; 0 => Niederlage
 var rules: Dictionary = {}
 var map: MapDef
 var director: WaveDirector
-var shop_defs: Dictionary = {}     ## id -> Definition (data/shop)
-var buy_counts: Dictionary = {}    ## id -> bisherige Käufe (Preis steigt exponentiell)
-var dmg_bonus: Dictionary = {}     ## Turmmodus -> Bonus in Promille (Level-up)
-var level := 1
-var exp_needed := 0
-var exp_per_sec := 0
-var gold_per_sec := 0
-var pending_choices: Array = []    ## Warteschlange offener Level-up-Wahlen; je Eintrag 3 Options-ids
-var _levelup_by_id: Dictionary = {}   ## Option-id -> Definition (rules.levelup.options)
-var _levelup_ids: Array[String] = []  ## Options-ids in Datenreihenfolge
+var shop_defs: Dictionary = {}     ## id -> Turmdefinition (data/shop)
 var fired: Array[int] = []         ## Turm-ids, die diesen Tick gefeuert haben (nur Darstellung)
-## Nur Darstellung (wie `fired`): Ereignisse dieses Ticks als Dictionaries {"type": "enemy_died"|"enemy_reached_base"|
-## "utility_produced", "id", ...}. Wird zu Beginn von step() geleert, nicht im Hash, nicht im Snapshot.
+## Nur Darstellung (wie `fired`): Ereignisse dieses Ticks als Dictionaries {"type": "enemy_died"|"enemy_reached_goal"|
+## "wave_started"|"wave_cleared"|"build_rejected"|"tower_built"|"tower_sold", ...}. Wird zu Beginn von step() geleert,
+## nicht im Hash, nicht im Snapshot.
 var events: Array[Dictionary] = []
 
 var _next_id: int = 1
 var _pending: Dictionary = {}  # tick -> Array[Command]
 var _building_cells: Dictionary = {}  # Vector2i -> id
-var _prices: Dictionary = {}
-var _actors: Array[SimEntity] = []    ## Nicht-Gebäude (Director, Gegner, ...), id aufsteigend
+var _actors: Array[SimEntity] = []    ## Nicht-Gebäude (Director, Gegner), id aufsteigend
 var _by_id: Dictionary = {}           ## id -> Entity
 var _dirty := false                   ## mindestens ein Entity ist gestorben => aufräumen
 const GRID_CELL := 4 * Fx.ONE         ## Kantenlänge einer Rasterzelle (4 Kacheln)
@@ -51,14 +40,13 @@ var _grid_h := 0
 var _grid_start := PackedInt32Array() ## Counting-Sort-Offsets je Zelle (Länge Zellen + 1)
 var _grid_items: Array[Enemy] = []    ## lebende Gegner, nach Zelle sortiert
 var _content_hash := 0
-var _upgrade_prices: Dictionary = {}   ## def_id -> Array: Preis je Upgrade-Stufe (reiner Cache, abgeleitet)
 
 func _init(p_seed: int) -> void:
 	run_seed = p_seed
 	rng = RngStreams.new(p_seed)
 	CommandCatalog.register_all()
 
-## Spiel aus Regeldaten aufbauen (data/rules.json): Karte generieren, Startwerte, Wellen.
+## Spiel aus Regeldaten aufbauen (data/rules.json): Karte (Checkpoints aus dem Seed), Startwerte, Wellen.
 func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 	var data_err := data_error(p_rules, p_shop)
 	if data_err != "":
@@ -66,39 +54,31 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 	rules = p_rules
 	_content_hash = 0
 	shop_defs = p_shop
-	_levelup_ids.clear()
-	_levelup_by_id.clear()
-	for o in rules["levelup"]["options"]:
-		_levelup_ids.append(o["id"])
-		_levelup_by_id[o["id"]] = o
-	var m: Dictionary = rules["map"]
-	map = MapDef.generate(rng, m["width"], m["height"], m["roads"], m["margin"])
-	if map.is_fallback:
-		push_warning("SimWorld: Fallback-Karte (Kreuz) statt Zufallskarte, Seed %d" % run_seed)
-	gold = rules["start_gold"]
-	exp_needed = rules["levels"]["exp_base"]
-	base_hp = rules["base_hp"]
-	director = add_entity(WaveDirector.new(rules["wave"])) as WaveDirector
+	map = MapDef.generate(rng, rules["map"])
+	golds.clear()
+	for p in int(rules["players"]):
+		golds.append(rules["start_gold"])
+	lives = rules["lives"]
+	director = add_entity(WaveDirector.new(rules["wave"], rules["enemy_types"])) as WaveDirector
 
-## Prueft Daten auf Ueberlauf-Obergrenzen (Fixed-Point-Sicherheit, ADR-0008): Promille-Faktoren < Fx.PERMILLE_MAX,
-## Betraege/Werte <= Fx.SAT (2^40), Reichweiten <= Building.RANGE_CAP. Gibt "" zurueck, wenn alles passt,
-## sonst die erste Verletzung. Untergrenzen/Semantik pruefen die Datentests.
+## Prueft Daten auf Ueberlauf-Obergrenzen (Fixed-Point-Sicherheit, ADR-0008) und Struktur. Gibt "" zurueck, wenn
+## alles passt, sonst die erste Verletzung.
 static func data_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 	var shape := _shape_error(p_rules, p_shop)
 	if shape != "":
 		return shape
-	var checks: Array = []   # [Pfad, Wert, ist_promille, Grenze]
-	for sec in ["wave", "upgrades", "levels", "enemy"]:
+	var checks: Array = []   # [Pfad, Wert, ist_promille]
+	for sec in ["wave"]:
 		var d: Dictionary = p_rules.get(sec, {})
 		for k in d:
 			if d[k] is int:
 				checks.append(["%s.%s" % [sec, k], d[k], str(k).ends_with("_permille")])
-	for k in ["start_gold", "base_hp"]:
-		if p_rules.get(k) is int:
-			checks.append([k, p_rules[k], false])
-	for o in p_rules.get("levelup", {}).get("options", []):
-		if o is Dictionary and o.get("amount") is int:
-			checks.append(["levelup.%s.amount" % o.get("id", "?"), o["amount"], o.get("effect") == "damage"])
+	for t in p_rules["enemy_types"]:
+		for k in t:
+			if t[k] is int:
+				checks.append(["enemy_types.%s.%s" % [t["id"], k], t[k], str(k).ends_with("_permille")])
+	for k in ["start_gold", "lives", "sell_permille", "players"]:
+		checks.append([k, p_rules[k], k.ends_with("_permille")])
 	for id in p_shop:
 		var sd: Dictionary = p_shop[id]
 		for k in sd:
@@ -118,17 +98,22 @@ static func data_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 ## Pflichtfelder (Typ int bzw. String) aller Regel-/Shop-Daten, die die Sim liest, plus sinnvolle Obergrenzen
 ## gegen Zeit-/Speicherbomben (Schleifen ueber Gegnerzahl/Kartenmasse). Gibt "" oder die erste Verletzung zurueck.
 const _RULE_INTS := {
-	"map": {"width": [8, 1000], "height": [8, 1000], "roads": [1, 16], "margin": [0, 100]},
-	"wave": {"first_tick": [0, Fx.SAT], "interval_ticks": [0, Fx.SAT], "spawn_gap_ticks": [0, 1 << 20],
-		"enemies_base": [0, 100000], "extra_every_waves": [0, Fx.SAT], "hp0": [0, Fx.SAT], "hp_growth_permille": [0, Fx.SAT]},
-	"enemy": {"gold": [0, Fx.SAT], "exp": [0, Fx.SAT], "damage": [0, Fx.SAT], "speed": [0, 1 << 20]},
-	"upgrades": {"power_permille": [0, Fx.SAT], "cooldown_permille": [0, Fx.SAT], "range_permille": [0, Fx.SAT],
-		"min_cooldown": [0, Fx.SAT]},
-	"levels": {"exp_base": [0, Fx.SAT], "exp_growth_permille": [0, Fx.SAT]},
+	"map": {"width": [8, 200], "height": [8, 200], "zone_radius": [0, 20]},
+	"wave": {"first_build_ticks": [1, Fx.SAT], "build_ticks": [1, Fx.SAT], "spawn_gap_ticks": [0, 1 << 20],
+		"hp0": [1, Fx.SAT], "hp_growth_permille": [0, Fx.SAT], "boss_every": [0, 1 << 20], "win_wave": [1, 1 << 20]},
 }
-const _SHOP_INTS := ["cost", "cost_growth_permille", "cooldown", "upgrade_cost", "upgrade_growth_permille"]
+const _TYPE_INTS := {"hp_permille": [1, Fx.SAT], "speed": [1, 1 << 20], "gold": [0, Fx.SAT], "damage": [0, Fx.SAT],
+	"armor_permille": [0, 999], "count": [1, 100000]}
+const _SHOP_INTS := ["cost", "cooldown"]
+const _TOP_RULE_INTS := {"players": [1, MAX_PLAYERS], "start_gold": [0, Fx.SAT], "lives": [1, Fx.SAT], "sell_permille": [0, 1000]}
 
 static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
+	for k in _TOP_RULE_INTS:
+		var tv = p_rules.get(k)
+		if not tv is int:
+			return "rules.%s fehlt/kein int" % k
+		if tv < _TOP_RULE_INTS[k][0] or tv > _TOP_RULE_INTS[k][1]:
+			return "rules.%s ausserhalb [%d, %d]" % [k, _TOP_RULE_INTS[k][0], _TOP_RULE_INTS[k][1]]
 	for sec in _RULE_INTS:
 		if not p_rules.get(sec) is Dictionary:
 			return "rules.%s fehlt" % sec
@@ -138,99 +123,129 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 				return "rules.%s.%s fehlt/kein int" % [sec, k]
 			if v < _RULE_INTS[sec][k][0] or v > _RULE_INTS[sec][k][1]:
 				return "rules.%s.%s ausserhalb [%d, %d]" % [sec, k, _RULE_INTS[sec][k][0], _RULE_INTS[sec][k][1]]
-	for k in ["start_gold", "base_hp"]:
-		if not p_rules.get(k) is int:
-			return "rules.%s fehlt/kein int" % k
-	var opts = p_rules.get("levelup", {}).get("options") if p_rules.get("levelup") is Dictionary else null
-	if not (opts is Array and opts.size() >= 3):
-		return "rules.levelup.options braucht mindestens 3 Optionen"
-	var seen := {}
-	for o in opts:
-		if not (o is Dictionary and o.get("id") is String and o.get("effect") is String and o.get("amount") is int
-				and (o.get("effect") != "damage" or o.get("mode") is String)):
-			return "rules.levelup.options: ungueltige Option"
-		if seen.has(o["id"]) or not (o["effect"] in ["exp_per_sec", "gold_per_sec", "damage"]):
-			return "rules.levelup.options: doppelte id oder unbekannter Effekt"
-		seen[o["id"]] = true
+	var m: Dictionary = p_rules["map"]
+	for k in ["spawn", "goal"]:
+		if not _is_cell(m.get(k), m["width"], m["height"]):
+			return "rules.map.%s ungueltig" % k
+	var regions = m.get("checkpoint_regions")
+	if not (regions is Array and regions.size() >= 1 and regions.size() <= 8):
+		return "rules.map.checkpoint_regions: 1..8 Regionen"
+	for r in regions:
+		if not (r is Array and r.size() == 4):
+			return "rules.map.checkpoint_regions: Region braucht 4 Werte"
+		for v in r:
+			if not v is int:
+				return "rules.map.checkpoint_regions: kein int"
+		if not (r[0] >= 0 and r[1] >= 0 and r[0] <= r[2] and r[1] <= r[3] and r[2] < m["width"] and r[3] < m["height"]):
+			return "rules.map.checkpoint_regions: Region ausserhalb des Feldes"
+	var types = p_rules.get("enemy_types")
+	if not (types is Array and not types.is_empty() and types.size() <= 64):
+		return "rules.enemy_types fehlt"
+	var ids := {}
+	for t in types:
+		if not (t is Dictionary and t.get("id") is String and not ids.has(t["id"])):
+			return "rules.enemy_types: ungueltige/doppelte id"
+		ids[t["id"]] = true
+		for k in _TYPE_INTS:
+			if not t.get(k) is int:
+				return "rules.enemy_types.%s.%s fehlt/kein int" % [t["id"], k]
+			if t[k] < _TYPE_INTS[k][0] or t[k] > _TYPE_INTS[k][1]:
+				return "rules.enemy_types.%s.%s ausserhalb [%d, %d]" % [t["id"], k, _TYPE_INTS[k][0], _TYPE_INTS[k][1]]
+		if t.has("gap_ticks") and not (t["gap_ticks"] is int and t["gap_ticks"] >= 0 and t["gap_ticks"] <= 1 << 20):
+			return "rules.enemy_types.%s.gap_ticks ungueltig" % t["id"]
+	var w: Dictionary = p_rules["wave"]
+	var cyc = w.get("cycle")
+	if not (cyc is Array and not cyc.is_empty() and cyc.size() <= 64):
+		return "rules.wave.cycle fehlt"
+	for c in cyc:
+		if not (c is String and ids.has(c)):
+			return "rules.wave.cycle: unbekannter Typ"
+	if not (w.get("boss_type") is String and ids.has(w["boss_type"])):
+		return "rules.wave.boss_type unbekannt"
 	for id in p_shop:
 		var sd = p_shop[id]
-		if not (id is String and sd is Dictionary and sd.get("id") == id and sd.get("kind") in ["tower", "utility"]):
+		if not (id is String and sd is Dictionary and sd.get("id") == id and sd.get("kind") == "tower"):
 			return "shop.%s: id/kind ungueltig" % str(id).left(32)
 		for k in _SHOP_INTS:
 			if not sd.get(k) is int:
 				return "shop.%s.%s fehlt/kein int" % [id, k]
-		if sd["kind"] == "tower":
-			if not (sd.get("mode") is String and sd.get("damage") is int and sd.get("range") is int and sd.get("radius") is int):
-				return "shop.%s: Turmfelder fehlen" % id
-		elif not (sd.get("produces") is String and sd.get("amount") is int):
-			return "shop.%s: Utility-Felder fehlen" % id
+		if not (sd.get("mode") in ["single", "area"] and sd.get("damage") is int and sd.get("range") is int and sd.get("radius") is int):
+			return "shop.%s: Turmfelder fehlen" % id
 	return ""
 
-## Aktueller Preis eines Shop-Gegenstands (exponentiell je Kauf, ganzzahlig).
-## Rein lesend (kein Cache-Schreiben).
+static func _is_cell(v: Variant, w: int, h: int) -> bool:
+	return v is Array and v.size() == 2 and v[0] is int and v[1] is int and v[0] >= 0 and v[1] >= 0 and v[0] < w and v[1] < h
+
+## Preis eines Turms (fest, aus den Daten).
 func price_of(item_id: String) -> int:
-	return _prices.get(item_id, shop_defs[item_id]["cost"])
+	return shop_defs[item_id]["cost"]
 
-## Preis-/Schwellenwachstum: mindestens +1, saturiert bei Fx.SAT.
-static func _grow(v: int, permille: int) -> int:
-	return mini(Fx.SAT, maxi(v + 1, Fx.mulpermille(v, permille)))
-
-func record_purchase(item_id: String) -> void:
-	var p := price_of(item_id)
-	_prices[item_id] = _grow(p, int(shop_defs[item_id]["cost_growth_permille"]))
-	buy_counts[item_id] = buy_counts.get(item_id, 0) + 1
+func gold_of(player: int) -> int:
+	return golds[player] if player >= 0 and player < golds.size() else 0
 
 func can_build_at(cell: Vector2i) -> bool:
 	return map.is_buildable(cell) and not _building_cells.has(cell)
 
+## Turm bauen. Gibt "" bei Erfolg zurueck, sonst den Ablehnungsgrund ("invalid", "gold", "occupied", "enemy",
+## "blocked"); bei Ablehnung wird nichts veraendert und das Event "build_rejected" erzeugt.
+## "blocked": nach dem Bau gaebe es keinen Weg Spawn -> Checkpoints -> Ziel mehr (oder ein Gegner waere eingeschlossen).
+func try_build(player: int, item_id: String, cell: Vector2i) -> String:
+	var reason := _build_check(player, item_id, cell)
+	if reason == "":
+		var def: Dictionary = shop_defs[item_id]
+		golds[player] -= def["cost"]
+		place_building(def, cell, player)   # Hindernis + Felder schon in _build_check
+		events.append({"type": "tower_built", "player": player, "cell": cell, "item": item_id})
+		return ""
+	events.append({"type": "build_rejected", "player": player, "cell": cell, "item": item_id, "reason": reason})
+	return reason
+
+func _build_check(player: int, item_id: String, cell: Vector2i) -> String:
+	var def: Dictionary = shop_defs.get(item_id, {})
+	if def.is_empty() or player < 0 or player >= golds.size() or not map.in_bounds(cell) or map.is_zone(cell):
+		return "invalid"
+	if _building_cells.has(cell) or map.is_solid(cell):
+		return "occupied"
+	if golds[player] < def["cost"]:
+		return "gold"
+	for e in enemies:
+		if e.alive and (e.cur == cell or e.nxt == cell):
+			return "enemy"
+	if not map.try_block(cell, _fields_ok):
+		return "blocked"
+	return ""
+
+## Bau-Pruefung (Callback fuer MapDef.try_block): kein lebender Gegner darf von seiner naechsten Kachel
+## aus sein aktuelles Teilziel verlieren.
+func _fields_ok(f: Array[PackedInt32Array]) -> bool:
+	for e in enemies:
+		if e.alive and MapDef.field_in(f, e.leg, e.nxt, map.width) < 0:
+			return false
+	return true
+
+## Platziert das Turm-Entity. Das Hindernis im Raster setzt der Aufrufer (try_build/Restore).
 func place_building(def: Dictionary, cell: Vector2i, owner_id: int) -> Building:
-	var b: Building
-	if def["kind"] == "tower":
-		b = Tower.new(def, cell, owner_id)
-	else:
-		b = Utility.new(def, cell, owner_id)
+	var b := Tower.new(def, cell, owner_id)
 	add_entity(b)
 	_building_cells[cell] = b.id
 	return b
 
-func building_at(cell: Vector2i) -> Building:
-	return get_entity(_building_cells.get(cell, 0)) as Building
-
-func damage_permille(mode: String) -> int:
-	return 1000 + mini(DMG_BONUS_MAX, dmg_bonus.get(mode, 0))
-
-func upgrade_price(b: Building) -> int:
-	var table: Array = _upgrade_prices.get(b.def_id, [])
-	if table.is_empty():
-		table = [int(shop_defs[b.def_id]["upgrade_cost"])]
-		_upgrade_prices[b.def_id] = table
-	var growth := int(shop_defs[b.def_id]["upgrade_growth_permille"])
-	while table.size() <= b.level:   # inkrementell erweitern: O(1) amortisiert statt O(level) pro Aufruf
-		table.append(_grow(table[-1], growth))
-	return table[b.level]
-
-## Level-up-Wahl anwenden (Option aus der ältesten offenen Wahl).
-func choose_levelup(index: int) -> bool:
-	if pending_choices.is_empty() or index < 0 or index >= 3:
+## Eigenen Turm verkaufen. true bei Erfolg. Erstattung: paid * rules.sell_permille / 1000.
+func try_sell(player: int, cell: Vector2i) -> bool:
+	var b := building_at(cell)
+	if b == null or not b.alive or b.owner_id != player or player < 0 or player >= golds.size():
+		events.append({"type": "sell_rejected", "player": player, "cell": cell})
 		return false
-	var opt: String = pending_choices.pop_front()[index]
-	var o: Dictionary = _levelup_by_id[opt]
-	match o["effect"]:
-		"exp_per_sec": exp_per_sec = mini(Fx.SAT, exp_per_sec + o["amount"])
-		"gold_per_sec": gold_per_sec = mini(Fx.SAT, gold_per_sec + o["amount"])
-		# saturiert bei DMG_BONUS_MAX: 1000 + Bonus bleibt unter der mulpermille-Grenze 2^23 (#144)
-		"damage": dmg_bonus[o["mode"]] = mini(DMG_BONUS_MAX, dmg_bonus.get(o["mode"], 0) + o["amount"])
-		_: push_error("Unbekannter Level-up-Effekt: %s" % o["effect"])
+	golds[player] = mini(Fx.SAT, golds[player] + Fx.mulpermille(b.paid, rules["sell_permille"]))
+	b.alive = false
+	note_death()
+	_building_cells.erase(cell)
+	map.clear_solid(cell)
+	events.append({"type": "tower_sold", "player": player, "cell": cell})
 	return true
 
-## Definition einer Level-up-Option (Daten aus rules.json): id, effect, amount, divisor, text, ggf. mode.
-func levelup_option(opt_id: String) -> Dictionary:
-	return _levelup_by_id.get(opt_id, {})
-
-## Anzeigewert einer Option (amount / divisor), z.B. 250 Promille -> 25 (%).
-func levelup_value(opt_id: String) -> int:
-	var o := levelup_option(opt_id)
-	return int(o.get("amount", 0)) / maxi(1, int(o.get("divisor", 1)))
+func building_at(cell: Vector2i) -> Building:
+	return get_entity(_building_cells.get(cell, 0)) as Building
 
 ## Shop-Ids in Anzeigereihenfolge (Feld "order", dann id).
 func shop_order() -> Array[String]:
@@ -246,31 +261,20 @@ func shop_order() -> Array[String]:
 func shop_name(item_id: String) -> String:
 	return shop_defs.get(item_id, {}).get("name", item_id)
 
-## Tick, in dem die nächste Welle startet (0 = Director fehlt).
-func next_wave_tick() -> int:
-	return director.next_wave_tick() if director != null else 0
+## Verbleibende Ticks der Bauphase (0 in der Wellenphase).
+func build_ticks_left() -> int:
+	return maxi(0, director.timer) if director != null and director.in_build_phase() else 0
 
-func _check_level_up() -> void:
-	while exp_needed > 0 and exp >= exp_needed:
-		exp -= exp_needed
-		level += 1
-		exp_needed = _grow(exp_needed, int(rules["levels"]["exp_growth_permille"]))
-		# 3 verschiedene Optionen (Fisher-Yates mit Stream "levelup")
-		var pool := _levelup_ids.duplicate()
-		for i in range(pool.size() - 1, 0, -1):
-			var j := rng.range_int("levelup", i + 1)
-			var t = pool[i]
-			pool[i] = pool[j]
-			pool[j] = t
-		pending_choices.append(pool.slice(0, 3))
+func spawn_enemy(type_index: int, hp: int) -> Enemy:
+	var e := Enemy.new(type_index, rules["enemy_types"][type_index], hp, map.spawn)
+	add_entity(e)
+	e.start(self)
+	return e
 
-func spawn_enemy(road_index: int, hp: int) -> Enemy:
-	var e: Dictionary = rules["enemy"]
-	return add_entity(Enemy.new(map.roads[road_index], hp, e["speed"], e["damage"], road_index)) as Enemy
-
-func on_enemy_killed(_e: Enemy) -> void:
-	gold += rules["enemy"]["gold"]
-	exp += rules["enemy"]["exp"]
+## Gold geht an den Besitzer des toetenden Turms (killer_owner), bei unbekanntem Besitzer an niemanden.
+func on_enemy_killed(e: Enemy, killer_owner: int) -> void:
+	if killer_owner >= 0 and killer_owner < golds.size():
+		golds[killer_owner] = mini(Fx.SAT, golds[killer_owner] + e.gold)
 	kills += 1
 
 func wave_number() -> int:
@@ -281,9 +285,6 @@ func get_entity(entity_id: int) -> SimEntity:
 
 func enemy_count() -> int:
 	return enemies.size()
-
-func is_lost() -> bool:
-	return base_hp <= 0
 
 func add_entity(e: SimEntity) -> SimEntity:
 	e.id = _next_id
@@ -334,6 +335,16 @@ static func _compact_list(a: Array) -> void:
 			w += 1
 	a.resize(w)
 
+func is_lost() -> bool:
+	return lives <= 0
+
+## Sieg: alle Wellen gespielt, nichts mehr auf dem Feld.
+func is_won() -> bool:
+	return director != null and director.is_finished() and enemies.is_empty() and lives > 0
+
+func is_over() -> bool:
+	return is_lost() or is_won()
+
 ## Command für seinen Tick vormerken. Abgelehnt (false) werden: Commands in der Vergangenheit
 ## und Duplikate (gleicher Spieler/seq/Tick). Eine Obergrenze fuer Zukunfts-Ticks erzwingt die
 ## Netzschicht (LockstepSession), nicht die Sim (Tests/Bots planen Commands weit voraus).
@@ -358,20 +369,15 @@ static func _command_order(a: Command, b: Command) -> bool:
 	return JSON.stringify(a.to_dict(), "", true) < JSON.stringify(b.to_dict(), "", true)
 
 func step() -> void:
-	if is_lost():
+	if is_over():
 		return
 	fired.clear()
 	events.clear()
-	if tick == 0 and map != null and map.is_fallback:
-		events.append({"type": "map_fallback"})   # Kreuz-Karte statt Zufallskarte (nicht still, #113)
 	var cmds: Array = _pending.get(tick, [])
 	cmds.sort_custom(SimWorld._command_order)
 	for c in cmds:
 		c.apply(self)
 	_pending.erase(tick)
-	if tick > 0 and tick % TICKS_PER_SECOND == 0:
-		gold += gold_per_sec
-		exp += exp_per_sec
 	var i := 0
 	while i < _actors.size():  # Index statt for-in: Spawns dieses Ticks werden noch im selben Tick bewegt
 		var a := _actors[i]
@@ -385,7 +391,6 @@ func step() -> void:
 	for b in buildings:
 		if b.alive:
 			b.step(self)
-	_check_level_up()
 	if _dirty:
 		_compact()
 	tick += 1
@@ -463,19 +468,8 @@ func run(ticks: int) -> void:
 
 func state_hash() -> int:
 	var h := StateHash.new()
-	h.add_all([tick, gold, exp, kills, base_hp, _next_id, entities.size()])
-	h.add_all([level, exp_needed, exp_per_sec, gold_per_sec, pending_choices.size()])
-	for ch in pending_choices:
-		for o in ch:
-			h.add(_levelup_ids.find(o))
-	var ids: Array = buy_counts.keys()
-	ids.sort()
-	for k in ids:
-		h.add(buy_counts[k])
-	var modes: Array = dmg_bonus.keys()
-	modes.sort()
-	for k in modes:
-		h.add(dmg_bonus[k])
+	h.add_all([tick, kills, lives, _next_id, entities.size(), golds.size()])
+	h.add_all(golds)
 	for e in entities:
 		h.add_all(e.state_ints())
 	h.add(content_hash())
@@ -501,10 +495,7 @@ func state_hash() -> int:
 ## den State-Hash ein: unterschiedliche Builds/JSON werden sofort erkannt.
 func content_hash() -> int:
 	if _content_hash == 0:
-		var h := StateHash.new()
-		h.add_string(JSON.stringify(rules, "", true))
-		h.add_string(JSON.stringify(shop_defs, "", true))
-		_content_hash = h.value()
+		_content_hash = content_hash_of(rules, shop_defs)
 		if _content_hash == 0:
 			_content_hash = 1
 	return _content_hash
@@ -515,7 +506,8 @@ static func content_hash_of(p_rules: Dictionary, p_shop: Dictionary) -> int:
 	h.add_string(JSON.stringify(p_shop, "", true))
 	return h.value()
 
-## Vollstaendiger Zustand (Resync, ADR-0014). Rules/Shop gehoeren nicht dazu (Handshake).
+## Vollstaendiger Zustand (Resync, ADR-0014). Rules/Shop gehoeren nicht dazu (Handshake). Die Karte
+## (Checkpoints) und die Flowfields werden aus Seed + Tuermen neu abgeleitet.
 func to_dict() -> Dictionary:
 	var ents := []
 	for e in entities:
@@ -524,35 +516,29 @@ func to_dict() -> Dictionary:
 	for t in _pending:
 		pend[t] = _pending[t].map(func(c): return c.to_dict())
 	return {
-		"seed": run_seed, "tick": tick, "gold": gold, "exp": exp, "kills": kills, "base_hp": base_hp,
-		"level": level, "exp_needed": exp_needed, "exp_per_sec": exp_per_sec, "gold_per_sec": gold_per_sec,
-		"pending_choices": pending_choices.duplicate(true), "buy_counts": buy_counts.duplicate(),
-		"dmg_bonus": dmg_bonus.duplicate(), "prices": _prices.duplicate(), "next_id": _next_id,
-		"rng": rng.get_state(), "entities": ents, "pending": pend,
+		"seed": run_seed, "tick": tick, "golds": golds.duplicate(), "kills": kills, "lives": lives,
+		"next_id": _next_id, "rng": rng.get_state(), "entities": ents, "pending": pend,
 	}
 
-const _TOP_INTS := ["seed", "tick", "gold", "exp", "kills", "base_hp", "level", "exp_needed", "exp_per_sec",
-	"gold_per_sec", "next_id"]
-const _TOP_ARRAYS := ["pending_choices", "entities"]
-const _TOP_DICTS := ["buy_counts", "dmg_bonus", "prices", "rng", "pending"]
+const _TOP_INTS := ["seed", "tick", "kills", "lives", "next_id"]
+const _TOP_ARRAYS := ["golds", "entities"]
+const _TOP_DICTS := ["rng", "pending"]
 ## Pflicht-Integerfelder je Entity-Art (zusaetzlich "id" int, "alive" bool).
 const _ENTITY_INTS := {
-	"wave_director": ["wave", "next"],
-	"enemy": ["idx", "sub", "hp", "max_hp", "spd", "rem", "dmg", "x", "y", "road"],
-	"tower": ["cx", "cy", "owner", "level", "cooldown", "cd_left", "damage", "range", "radius", "dmg_rem"],
-	"utility": ["cx", "cy", "owner", "level", "cooldown", "cd_left", "amount"],
+	"wave_director": ["wave", "phase", "timer"],
+	"enemy": ["ti", "cx", "cy", "nx", "ny", "leg", "sub", "hp", "max_hp", "rem"],
+	"tower": ["cx", "cy", "owner", "cooldown", "cd_left", "paid", "damage", "range", "radius"],
 }
 
 const _SNAP_MAX_ENTRIES := 1 << 20   ## Obergrenze fuer Listen im Snapshot (Schutz vor Speicher-/Zeitbomben)
-const _SNAP_MAX_LEVEL := 100000      ## Obergrenze Upgrade-Stufe (Preistabelle waechst linear damit)
 
 static func _in(v: Variant, lo: int, hi: int) -> bool:
 	return v is int and v >= lo and v <= hi
 
 ## Prueft einen (nicht vertrauenswuerdigen) Snapshot auf Struktur, Wertebereiche und Verweise (Shop-
-## Definitionen, Level-up-Optionen aus `p_rules`). Einzige Pruefstelle fuer Snapshots (#142).
+## Definitionen aus `p_shop`). Einzige Pruefstelle fuer Snapshots (#142).
 ## Gibt "" zurueck, wenn gueltig, sonst eine Fehlerbeschreibung. Alles, was die Karte braucht
-## (Strassen, Kacheln), prueft `_map_error` in from_dict.
+## (Kachelindizes), prueft `_map_error` in from_dict.
 static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionary = {}) -> String:
 	for key in _TOP_INTS:
 		if not d.get(key) is int:
@@ -563,34 +549,17 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 	for key in _TOP_DICTS:
 		if not d.get(key) is Dictionary:
 			return "Feld %s fehlt/kein Dictionary" % key
-	for key in ["gold", "exp", "kills", "exp_per_sec", "gold_per_sec"]:
-		if not _in(d[key], 0, Fx.SAT):
-			return "Feld %s ausserhalb [0, 2^40]" % key
-	if not (_in(d["tick"], 0, Fx.SAT) and _in(d["level"], 1, Fx.SAT) and _in(d["exp_needed"], 0, Fx.SAT)
-			and _in(d["base_hp"], -Fx.SAT, Fx.SAT) and _in(d["next_id"], 1, Fx.SAT)):
+	if not _in(d["kills"], 0, Fx.SAT):
+		return "Feld kills ausserhalb [0, 2^40]"
+	if not (_in(d["tick"], 0, Fx.SAT) and _in(d["lives"], -Fx.SAT, Fx.SAT) and _in(d["next_id"], 1, Fx.SAT)):
 		return "Kopfwerte ausserhalb des Wertebereichs"
-	if d["pending_choices"].size() > _SNAP_MAX_ENTRIES or d["entities"].size() > _SNAP_MAX_ENTRIES:
-		return "Snapshot zu gross"
-	var known_opts := {}
-	for o in p_rules.get("levelup", {}).get("options", []):
-		known_opts[o.get("id")] = true
-	for ch in d["pending_choices"]:
-		if not (ch is Array and ch.size() == 3):
-			return "pending_choices: ungueltige Wahl"
-		for o in ch:
-			if not o is String:
-				return "pending_choices: Option kein String"
-			if not p_rules.is_empty() and not known_opts.has(o):
-				return "pending_choices: unbekannte Option '%s'" % o.left(32)
-	for k in d["buy_counts"]:
-		if not (k is String and p_shop.has(k) and _in(d["buy_counts"][k], 0, Fx.SAT)):
-			return "buy_counts: ungueltiger Eintrag"
-	for k in d["prices"]:
-		if not (k is String and p_shop.has(k) and _in(d["prices"][k], 0, Fx.SAT)):
-			return "prices: ungueltiger Eintrag"
-	for k in d["dmg_bonus"]:
-		if not (k is String and k.length() <= 64 and _in(d["dmg_bonus"][k], 0, DMG_BONUS_MAX)):
-			return "dmg_bonus: ungueltiger Eintrag"
+	if d["entities"].size() > _SNAP_MAX_ENTRIES or d["golds"].size() < 1 or d["golds"].size() > MAX_PLAYERS:
+		return "Snapshot zu gross/leer"
+	if not p_rules.is_empty() and d["golds"].size() != int(p_rules.get("players", -1)):
+		return "golds: falsche Spielerzahl"
+	for g in d["golds"]:
+		if not _in(g, 0, Fx.SAT):
+			return "golds: ausserhalb [0, 2^40]"
 	var rs: Dictionary = d["rng"]
 	if not (rs.get("seed") is int and rs.get("state") is Dictionary):
 		return "rng: ungueltig"
@@ -605,6 +574,7 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 		for cd in d["pending"][k]:
 			if not cd is Dictionary:
 				return "pending: Command kein Dictionary"
+	var n_types: int = p_rules.get("enemy_types", []).size()
 	var last_id := 0
 	var directors := 0
 	for ed in d["entities"]:
@@ -625,60 +595,61 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 				return "wave_director: queue/hp fehlen"
 			if ed["queue"].size() > _SNAP_MAX_ENTRIES or ed["hp"].size() > _SNAP_MAX_ENTRIES:
 				return "wave_director: Listen zu gross"
-			if not (_in(ed["wave"], 0, Fx.SAT) and _in(ed["next"], 0, Fx.SAT)):
-				return "wave_director: wave/next ausserhalb des Wertebereichs"
+			if not (_in(ed["wave"], 0, Fx.SAT) and _in(ed["phase"], 0, 1) and _in(ed["timer"], -Fx.SAT, Fx.SAT)):
+				return "wave_director: wave/phase/timer ausserhalb des Wertebereichs"
 			for q in ed["queue"]:
-				if not (q is Array and q.size() == 3 and _in(q[0], 0, Fx.SAT) and _in(q[1], 0, _SNAP_MAX_ENTRIES)
+				if not (q is Array and q.size() == 3 and _in(q[0], 0, Fx.SAT) and _in(q[1], 0, maxi(n_types - 1, 0))
 						and _in(q[2], 0, Fx.SAT)):
 					return "wave_director: ungueltiger Queue-Eintrag"
 			for h in ed["hp"]:
 				if not _in(h, 0, Fx.SAT):
 					return "wave_director: ungueltige HP-Tabelle"
 		elif kind == "enemy":
-			for f in ["hp", "max_hp", "spd", "dmg"]:
+			for f in ["hp", "max_hp"]:
 				if not _in(ed[f], 0, Fx.SAT):
 					return "enemy: %s ausserhalb [0, 2^40]" % f
-			if not (_in(ed["road"], 0, _SNAP_MAX_ENTRIES) and _in(ed["idx"], 0, _SNAP_MAX_ENTRIES)
-					and _in(ed["sub"], 0, Fx.ONE - 1) and _in(ed["rem"], 0, TICKS_PER_SECOND - 1)):
-				return "enemy: Fortschritt ausserhalb des Wertebereichs"
+			if not (_in(ed["ti"], 0, maxi(n_types - 1, 0)) and _in(ed["leg"], 0, 64) and _in(ed["sub"], 0, Fx.ONE - 1)
+					and _in(ed["rem"], 0, TICKS_PER_SECOND - 1)):
+				return "enemy: Fortschritt/Typ ausserhalb des Wertebereichs"
+			for f in ["cx", "cy", "nx", "ny"]:
+				if not _in(ed[f], 0, 1 << 16):
+					return "enemy: Kachel ausserhalb des Wertebereichs"
 		else:
 			var def_id = ed.get("def")
 			if not (def_id is String and p_shop.has(def_id) and p_shop[def_id].get("kind") == kind):
 				return "Entity %s: unbekannte Definition" % kind
-			if not (_in(ed["level"], 0, _SNAP_MAX_LEVEL) and _in(ed["cooldown"], 0, Fx.SAT)
-					and _in(ed["cd_left"], 0, Fx.SAT) and _in(ed["owner"], 0, 15)
-					and _in(ed["cx"], 0, 1 << 16) and _in(ed["cy"], 0, 1 << 16)):
+			if not (_in(ed["cooldown"], 0, Fx.SAT) and _in(ed["cd_left"], 0, Fx.SAT) and _in(ed["owner"], 0, MAX_PLAYERS - 1)
+					and _in(ed["paid"], 0, Fx.SAT) and _in(ed["cx"], 0, 1 << 16) and _in(ed["cy"], 0, 1 << 16)):
 				return "Entity %s: Wert ausserhalb des Wertebereichs" % kind
-			if kind == "tower" and not _in(ed["dmg_rem"], 0, 999):
-				return "tower: dmg_rem ausserhalb [0, 999]"
-			for f in ["damage", "amount", "radius"]:
-				if ed.has(f) and not _in(ed[f], 0, Fx.SAT):
+			for f in ["damage", "radius"]:
+				if not _in(ed[f], 0, Fx.SAT):
 					return "Entity %s: %s ausserhalb [0, 2^40]" % [kind, f]
-			if ed.has("range") and not _in(ed["range"], 0, Building.RANGE_CAP):
+			if not _in(ed["range"], 0, Building.RANGE_CAP):
 				return "Entity %s: range ausserhalb [0, RANGE_CAP]" % kind
 	if directors != 1:
 		return "Snapshot braucht genau einen wave_director"
 	return ""
 
-## Karten-abhaengige Pruefung (Strassen-/Kachelindizes), nach `setup` der Karte.
+## Karten-abhaengige Pruefung (Kachelindizes, Nachbarschaft), nach `setup` der Karte.
 static func _map_error(d: Dictionary, m: MapDef) -> String:
-	var roads_n := m.roads.size()
 	var cells := {}
 	for ed in d["entities"]:
 		match ed["kind"]:
 			"enemy":
-				if ed["road"] >= roads_n:
-					return "Gegner mit ungueltiger Strasse"
-				if ed["idx"] > m.roads[ed["road"]].size() - 2:
-					return "Gegner ausserhalb der Strasse (idx)"
+				var cur := Vector2i(ed["cx"], ed["cy"])
+				var nxt := Vector2i(ed["nx"], ed["ny"])
+				if not (m.in_bounds(cur) and m.in_bounds(nxt)) or absi(cur.x - nxt.x) + absi(cur.y - nxt.y) > 1:
+					return "Gegner ausserhalb der Karte/Nachbarschaft"
+				if ed["leg"] >= m.leg_count():
+					return "Gegner mit ungueltiger Teilstrecke"
 			"wave_director":
-				for q in ed["queue"]:
-					if q[1] >= roads_n:
-						return "Director-Queue mit ungueltiger Strasse"
+				pass
 			_:
-				if ed["cx"] >= m.width or ed["cy"] >= m.height:
-					return "Gebaeude ausserhalb der Karte"
 				var c := Vector2i(ed["cx"], ed["cy"])
+				if not m.in_bounds(c):
+					return "Gebaeude ausserhalb der Karte"
+				if m.is_zone(c) and ed["alive"]:
+					return "Gebaeude in einer Sperrzone"
 				if cells.has(c):
 					return "zwei Gebaeude auf einer Kachel"
 				cells[c] = true
@@ -696,7 +667,7 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 		push_warning("Snapshot abgelehnt: " + err)
 		return null
 	var w := SimWorld.new(d["seed"])
-	w.setup(p_rules, p_shop)   # erzeugt Karte (deterministisch aus dem Seed)
+	w.setup(p_rules, p_shop)   # erzeugt Karte (Checkpoints deterministisch aus dem Seed)
 	err = _map_error(d, w.map)
 	if err != "":
 		push_warning("Snapshot abgelehnt: " + err)
@@ -713,37 +684,28 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 	w._clear_entities()
 	w._building_cells.clear()
 	w.tick = d["tick"]
-	w.gold = d["gold"]
-	w.exp = d["exp"]
+	w.golds.clear()
+	for g in d["golds"]:
+		w.golds.append(g)
 	w.kills = d["kills"]
-	w.base_hp = d["base_hp"]
-	w.level = d["level"]
-	w.exp_needed = d["exp_needed"]
-	w.exp_per_sec = d["exp_per_sec"]
-	w.gold_per_sec = d["gold_per_sec"]
-	w.pending_choices = d["pending_choices"].duplicate(true)
-	w.buy_counts = d["buy_counts"].duplicate()
-	w.dmg_bonus = d["dmg_bonus"].duplicate()
-	w._prices = d["prices"].duplicate()
+	w.lives = d["lives"]
 	w._next_id = d["next_id"]
 	w.rng.set_state(d["rng"])
 	for ed in d["entities"]:
 		var e: SimEntity
 		match ed["kind"]:
 			"wave_director":
-				e = WaveDirector.new(p_rules["wave"])
+				e = WaveDirector.new(p_rules["wave"], p_rules["enemy_types"])
 				w.director = e
 			"enemy":
-				e = Enemy.new(w.map.roads[ed["road"]], 0, 1000, 1, ed["road"])
+				e = Enemy.new(ed["ti"], p_rules["enemy_types"][ed["ti"]], 0, w.map.spawn)
 			"tower":
 				e = Tower.new(p_shop[ed["def"]], Vector2i(ed["cx"], ed["cy"]), ed["owner"])
-			"utility":
-				e = Utility.new(p_shop[ed["def"]], Vector2i(ed["cx"], ed["cy"]), ed["owner"])
 		e.load_dict(ed)
-		if e is Enemy:
-			e._update_pos()   # Position aus idx/sub ableiten (x/y des Snapshots sind nicht massgeblich)
 		w._register(e)
-		if e is Building:
+		if e is Building and e.alive:
 			w._building_cells[e.cell] = e.id
+			w.map.set_solid(e.cell, true)
+	w.map.rebuild_fields()
 	w._pending = pending
 	return w

@@ -1,6 +1,6 @@
 # ADR-0015: Tick-Phasen, Gegner-Raster und Saturation
 
-- **Status:** Accepted
+- **Status:** Accepted (Fork TD Maul: Tick-Ablauf ohne EXP/Level-up, siehe ADR-0016)
 - **Datum:** 2026-12-01
 - **Entscheider:** Lead Architect, Gameplay-Engineering
 

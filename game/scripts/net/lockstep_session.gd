@@ -420,7 +420,7 @@ static func _valid_start(info: Dictionary) -> bool:
 		return false
 	if not _valid_roster(info.get("players")) or info["players"].is_empty():
 		return false
-	for key in ["map", "wave", "levels", "levelup", "enemy", "start_gold", "base_hp"]:
+	for key in ["map", "wave", "enemy_types", "start_gold", "lives", "players", "sell_permille"]:
 		if not info["rules"].has(key):
 			return false
 	return true

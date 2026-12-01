@@ -12,13 +12,10 @@ func test_tower_texts_from_data() -> void:
 	assert_true(ItemInfo.stat_line(area).contains("%.1f" % Fx.to_float(int(area["radius"]))))
 	assert_ne(ItemInfo.role_text(single), ItemInfo.role_text(area))
 
-func test_utility_texts_and_tooltip() -> void:
+func test_tooltip_contains_name_hotkey_and_price() -> void:
 	var shop := Registry.load_dir("res://data/shop")
-	var gold: Dictionary = shop["gold_gen"]
-	assert_true(ItemInfo.stat_line(gold).contains("+%d" % int(gold["amount"])))
-	assert_ne(ItemInfo.role_text(gold), ItemInfo.role_text(shop["exp_gen"]))
-	var tip := ItemInfo.shop_tooltip("Goldmine", gold, 33, 3)
-	assert_true(tip.contains("33") and tip.contains("[3]") and tip.contains("Goldmine"), tip)
+	var tip := ItemInfo.shop_tooltip("Einzelturm", shop["single"], 33, 1)
+	assert_true(tip.contains("33") and tip.contains("[1]") and tip.contains("Einzelturm"), tip)
 
 func test_every_shop_item_has_description() -> void:
 	var shop := Registry.load_dir("res://data/shop")

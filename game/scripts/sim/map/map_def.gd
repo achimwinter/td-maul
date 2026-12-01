@@ -1,58 +1,177 @@
 class_name MapDef
 extends RefCounted
-## Spielfeld: Raster, Basis, Straßen (Kachellisten Rand -> Basis). Positionen in Fixed-Point (Kachelmitte).
+## Maze-Feld (CORE_IDEA.md): festes Raster, Spawn, 3 Checkpoints in fester Reihenfolge, Ziel.
+## Turmkacheln sind Hindernisse; Zonen um Spawn/Checkpoints/Ziel sind nicht bebaubar. Die Flowfields
+## (je Teilstrecke eines, ADR-0016) werden nur bei Aenderung der Hindernisse neu berechnet.
 
 var width: int
 var height: int
-var base: Vector2i
-var roads: Array = []        ## Array[Array[Vector2i]]; letzte Kachel jeder Straße = Basis
-var is_fallback := false     ## true: Kreuz-Karte statt Zufallskarte (Suche erfolglos)
-var _fingerprint := 0         ## Cache fuer fingerprint()
-var _road_cells := {}        ## Vector2i -> Straßenindex
+var spawn: Vector2i
+var goal: Vector2i
+var checkpoints: Array[Vector2i] = []
+var zone_radius := 2
+var fields_version := 0          ## zaehlt Neuberechnungen (Tests/Bench, nicht im Hash)
+var _zone := PackedByteArray()   ## 1 = nicht bebaubar
+var _solid := PackedByteArray()  ## 1 = Turm
+var _fields: Array[PackedInt32Array] = []   ## je Teilstrecke: Distanz zum jeweiligen Ziel
+var _targets: Array[Vector2i] = []          ## CP1, CP2, CP3, Ziel
+var _fingerprint := 0
 
-## Schlägt nie fehl: ungültige Maße werden begrenzt, bei erfolgloser Suche greift MapGen.fallback
-## (`is_fallback` = true; push_warning, SimWorld meldet zusätzlich das Event "map_fallback").
-static func generate(rng: RngStreams, w: int, h: int, road_count: int, margin: int) -> MapDef:
-	return from_gen(MapGen.generate(rng, w, h, road_count, margin))
+static func generate(rng: RngStreams, m: Dictionary) -> MapDef:
+	var g := MapGen.generate(rng, m)
+	var d := MapDef.new()
+	d.width = m["width"]
+	d.height = m["height"]
+	d.zone_radius = m["zone_radius"]
+	d.spawn = g["spawn"]
+	d.goal = g["goal"]
+	d.checkpoints = g["checkpoints"]
+	d._init_grid()
+	return d
 
-## Baut die Karte aus einem MapGen-Ergebnis (auch `MapGen.fallback`).
-static func from_gen(g: Dictionary) -> MapDef:
-	var m := MapDef.new()
-	m.width = g["width"]
-	m.height = g["height"]
-	m.is_fallback = g["fallback"]
-	m.base = g["base"]
-	m.roads = g["roads"]
-	for i in m.roads.size():
-		for c in m.roads[i]:
-			if c != m.base:
-				m._road_cells[c] = i
-	return m
+func _init_grid() -> void:
+	_targets = checkpoints.duplicate()
+	_targets.append(goal)
+	_zone.resize(width * height)
+	_zone.fill(0)
+	_solid.resize(width * height)
+	_solid.fill(0)
+	var centers: Array[Vector2i] = [spawn]
+	centers.append_array(_targets)
+	for c in centers:
+		for y in range(maxi(0, c.y - zone_radius), mini(height, c.y + zone_radius + 1)):
+			for x in range(maxi(0, c.x - zone_radius), mini(width, c.x + zone_radius + 1)):
+				_zone[y * width + x] = 1
+	rebuild_fields()
 
-## Pruefsumme ueber Masse, Basis und alle Strassen (Zelle fuer Zelle). Einmal berechnet, danach gecacht
-## (Karte aendert sich nach generate() nicht). Fliesst in den State-Hash ein (#112).
-func fingerprint() -> int:
-	if _fingerprint == 0:
-		var h := StateHash.new()
-		h.add_all([width, height, base.x, base.y, roads.size()])
-		for r in roads:
-			h.add(r.size())
-			for c in r:
-				h.add(c.x)
-				h.add(c.y)
-		_fingerprint = h.value()
-		if _fingerprint == 0:
-			_fingerprint = 1
-	return _fingerprint
+## Ziele der Teilstrecken: Checkpoints in Reihenfolge, zuletzt das Ziel.
+func targets() -> Array[Vector2i]:
+	return _targets
 
-func is_road(cell: Vector2i) -> bool:
-	return _road_cells.has(cell)
+func leg_count() -> int:
+	return _targets.size()
 
 func in_bounds(cell: Vector2i) -> bool:
 	return cell.x >= 0 and cell.y >= 0 and cell.x < width and cell.y < height
 
+func is_zone(cell: Vector2i) -> bool:
+	return in_bounds(cell) and _zone[cell.y * width + cell.x] != 0
+
+func is_solid(cell: Vector2i) -> bool:
+	return in_bounds(cell) and _solid[cell.y * width + cell.x] != 0
+
+## Bebaubar: im Feld, nicht in einer Zone, nicht schon belegt (Wegbedingung prueft `SimWorld.try_build`).
 func is_buildable(cell: Vector2i) -> bool:
-	return in_bounds(cell) and cell != base and not _road_cells.has(cell)
+	return in_bounds(cell) and _zone[cell.y * width + cell.x] == 0 and _solid[cell.y * width + cell.x] == 0
+
+func set_solid(cell: Vector2i, v: bool) -> void:
+	_solid[cell.y * width + cell.x] = 1 if v else 0
+
+func _compute_fields() -> Array[PackedInt32Array]:
+	var out: Array[PackedInt32Array] = []
+	for t in _targets:
+		out.append(Pathing.flowfield(width, height, _solid, t))
+	return out
+
+func rebuild_fields() -> void:
+	_fields = _compute_fields()
+	fields_version += 1
+
+## Probeweise Hindernisse setzen (`cell` blockiert), pruefen, ob `check` mit den neuen Feldern ok ist
+## (Callable(fields) -> bool); bei Erfolg bleiben Hindernis und Felder, sonst Rueckgabe zum alten Stand.
+func try_block(cell: Vector2i, check: Callable) -> bool:
+	set_solid(cell, true)
+	var f := _compute_fields()
+	if not path_exists_in(f) or not check.call(f):
+		set_solid(cell, false)
+		return false
+	_fields = f
+	fields_version += 1
+	return true
+
+## Weglaenge (Schritte Spawn -> Checkpoints -> Ziel), wenn `cell` zusaetzlich blockiert waere; -1 = kein Weg.
+## Rein lesend (fuer Bots/Vorschau); Gegner werden hier nicht beruecksichtigt.
+func path_length_if_blocked(cell: Vector2i) -> int:
+	if not is_buildable(cell):
+		return -1
+	set_solid(cell, true)
+	var f := _compute_fields()
+	set_solid(cell, false)
+	var from := spawn
+	var total := 0
+	for i in f.size():
+		var d: int = f[i][from.y * width + from.x]
+		if d < 0:
+			return -1
+		total += d
+		from = _targets[i]
+	return total
+
+## Hindernis entfernen und Felder neu berechnen.
+func clear_solid(cell: Vector2i) -> void:
+	set_solid(cell, false)
+	rebuild_fields()
+
+## Existiert Spawn -> CP1 -> CP2 -> CP3 -> Ziel?
+func path_exists() -> bool:
+	return path_exists_in(_fields)
+
+func path_exists_in(f: Array[PackedInt32Array]) -> bool:
+	var from := spawn
+	for i in f.size():
+		if f[i][from.y * width + from.x] < 0:
+			return false
+		from = _targets[i]
+	return true
+
+## Weglaenge in Schritten ueber alle Teilstrecken (-1 = kein Weg).
+func path_length() -> int:
+	var from := spawn
+	var total := 0
+	for i in _fields.size():
+		var d := _fields[i][from.y * width + from.x]
+		if d < 0:
+			return -1
+		total += d
+		from = _targets[i]
+	return total
+
+func field_at(leg: int, cell: Vector2i) -> int:
+	return _fields[leg][cell.y * width + cell.x]
+
+static func field_in(f: Array[PackedInt32Array], leg: int, cell: Vector2i, w: int) -> int:
+	return f[leg][cell.y * w + cell.x]
+
+## Naechste Kachel fuer einen Gegner auf Teilstrecke `leg`.
+func next_step(leg: int, cell: Vector2i) -> Vector2i:
+	return Pathing.next_step(_fields[leg], width, height, cell)
+
+## Der kuerzeste Weg (Kachelliste inkl. Start) ueber alle Teilstrecken, nur fuer Anzeige/Tests.
+func path_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = [spawn]
+	var cur := spawn
+	for leg in _fields.size():
+		var guard := width * height
+		while cur != _targets[leg] and guard > 0:
+			var n := next_step(leg, cur)
+			if n == cur:
+				return out
+			cur = n
+			out.append(cur)
+			guard -= 1
+	return out
+
+## Pruefsumme der statischen Karte (Masse, Spawn, Ziel, Checkpoints, Zonenradius).
+func fingerprint() -> int:
+	if _fingerprint == 0:
+		var h := StateHash.new()
+		h.add_all([width, height, zone_radius, spawn.x, spawn.y, goal.x, goal.y, checkpoints.size()])
+		for c in checkpoints:
+			h.add_all([c.x, c.y])
+		_fingerprint = h.value()
+		if _fingerprint == 0:
+			_fingerprint = 1
+	return _fingerprint
 
 ## Mittelpunkt der Kachel in Fixed-Point.
 static func cell_center(cell: Vector2i) -> Vector2i:

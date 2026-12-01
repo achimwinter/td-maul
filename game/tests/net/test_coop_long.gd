@@ -1,16 +1,16 @@
 extends "res://tests/test_case.gd"
-## Langzeit-Koop-Test (#145): Loopback mit Latenz/Jitter, >= 6000 Ticks mit Gegnern, Kills, Level-ups,
-## Buy/Upgrade/ChooseLevelUp-Commands von allen Spielern und einem Resync mitten im Spiel.
+## Langzeit-Koop-Test (#145): Loopback mit Latenz/Jitter, >= 6000 Ticks mit Gegnern, Kills,
+## Build/Sell-Commands von allen Spielern und einem Resync mitten im Spiel.
 ## Laufzeit-Ziel < 10 s (Release-Build der Sim ist nicht noetig, reine Headless-Laufzeit).
 
-## Regeln der Daten, aber mit sehr viel Basis-HP: die Test-Spieler sind schwach, das Spiel soll nicht vor
+## Regeln der Daten, aber mit sehr viele Leben: die Test-Spieler sind schwach, das Spiel soll nicht vor
 ## dem Testziel enden (unabhaengig vom Balancing in data/).
 var _rules: Dictionary = _long_rules()
 var _shop: Dictionary = Registry.load_dir("res://data/shop")
 
 static func _long_rules() -> Dictionary:
 	var r: Dictionary = Registry.load_json("res://data/rules.json")
-	r["base_hp"] = 1000000
+	r["lives"] = 1000000
 	return r
 
 class Rig:
@@ -49,26 +49,21 @@ func _start(r: Rig) -> void:
 		for s in r.sessions:
 			s.poll()
 
-## Spielerverhalten: baut entlang der Strassen, upgradet eigene Gebaeude, waehlt Level-ups.
+## Spielerverhalten: baut neben dem Weg (Maze waechst), verkauft gelegentlich eigene Tuerme.
 func _player(i: int, s: LockstepSession) -> void:
 	var w := s.world
 	var t := w.tick
 	if t == 0 or w.is_lost():
 		return
 	if t % 60 == 5 + 7 * i:
-		var road: Array = w.map.roads[i % w.map.roads.size()]
-		var ri := mini(6 + (t / 60) % 40, road.size() - 3)
-		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			if w.can_build_at(road[ri] + d):
-				s.submit_local(BuyCommand.make(0, 0, 0, ["single", "area", "gold_gen", "exp_gen"][(t / 60 + i) % 4], road[ri] + d))
-				break
-	if t % 90 == 40 + 11 * i:
+		var cell := MazeUtil.cell_near_path(w, t / 60 + i * 5)
+		if cell.x >= 0:
+			s.submit_local(BuildCommand.make(0, 0, 0, ["single", "area"][(t / 60 + i) % 2], cell))
+	if t % 2500 == 1400 + 11 * i:
 		for b in w.buildings:
-			if b.owner_id == s.local_player() and b.level < 4:
-				s.submit_local(UpgradeCommand.make(0, 0, 0, b.id, ["power", "range", "cooldown"][b.level % 3]))
+			if b.owner_id == s.local_player():
+				s.submit_local(SellCommand.make(0, 0, 0, b.cell))
 				break
-	if t % 50 == 20 + i and not w.pending_choices.is_empty():
-		s.submit_local(ChooseLevelUpCommand.make(0, 0, 0, (t / 50 + i) % 3))
 
 func _play(r: Rig, goal: int, hook: Callable = Callable()) -> void:
 	var it := 0
@@ -109,7 +104,7 @@ func test_two_players_long_game_with_resync() -> void:
 		if i == 1 and s.world.tick == 3000 and not tampered[0]:
 			tampered[0] = true
 			enemies_at_tamper[0] = s.world.enemy_count()
-			s.world.gold += 5   # simulierte Abweichung auf dem Client mitten im Spiel (mit Gegnern)
+			s.world.golds[0] += 5   # simulierte Abweichung auf dem Client mitten im Spiel (mit Gegnern)
 	var t0 := Time.get_ticks_msec()
 	_play(r, 6500, hook)
 	var w := r.sessions[0].world
@@ -121,17 +116,12 @@ func test_two_players_long_game_with_resync() -> void:
 	assert_true(resync[2] >= 3000 and resync[2] < 3200, "Resync kurz nach der Manipulation: %s" % str(resync))
 	assert_true(enemies_at_tamper[0] > 0, "Snapshot enthaelt Gegner (%d)" % enemies_at_tamper[0])
 	_same(r, 6500)
-	# Das Spiel war wirklich "voll": Kills, Level-ups, Upgrades, beide Spieler haben gebaut.
+	# Das Spiel war wirklich "voll": Kills, Tuerme, beide Spieler haben gebaut.
 	assert_true(w.kills >= 20, "Kills: %d" % w.kills)
-	assert_true(w.level >= 3, "Level: %d" % w.level)
 	var owners := {}
-	var upgraded := false
 	for b in w.buildings:
 		owners[b.owner_id] = true
-		upgraded = upgraded or b.level > 0
 	assert_true(owners.has(0) and owners.has(1), "beide haben gebaut")
-	assert_true(upgraded, "Upgrades kamen an")
-	assert_true(not w.dmg_bonus.is_empty() or w.gold_per_sec > 0 or w.exp_per_sec > 0, "Level-up-Wahlen kamen an")
 	assert_true(w.enemy_count() > 0 or w.kills > 0)
 	print("    [coop_long] ", Time.get_ticks_msec() - t0, " ms")
 	assert_true(Time.get_ticks_msec() - t0 < 10000, "Laufzeit unter 10 s")

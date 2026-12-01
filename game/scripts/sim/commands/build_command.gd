@@ -1,23 +1,16 @@
-class_name BuyCommand
+class_name BuildCommand
 extends Command
-## Gebäude aus dem Shop kaufen und auf eine freie Kachel setzen.
+## Turm (1x1) auf eine freie Kachel bauen. Abgelehnt (Event "build_rejected"), wenn danach kein Weg
+## Spawn -> Checkpoints -> Ziel bliebe, ein Gegner dort steht/hinlaeuft, Gold fehlt oder die Kachel ungueltig ist.
 
 var item_id: String = ""
 var cell: Vector2i = Vector2i.ZERO
 
 func type_name() -> String:
-	return "buy"
+	return "build"
 
 func apply(world: SimWorld) -> void:
-	var def: Dictionary = world.shop_defs.get(item_id, {})
-	if def.is_empty() or not world.can_build_at(cell):
-		return
-	var price := world.price_of(item_id)
-	if world.gold < price:
-		return
-	world.gold -= price
-	world.record_purchase(item_id)
-	world.place_building(def, cell, player_id)
+	world.try_build(player_id, item_id, cell)
 
 func _to_payload() -> Dictionary:
 	return {"i": item_id, "cx": cell.x, "cy": cell.y}
@@ -29,8 +22,8 @@ func _from_payload(d: Dictionary) -> void:
 	item_id = d["i"]
 	cell = Vector2i(int(d["cx"]), int(d["cy"]))
 
-static func make(p_player: int, p_tick: int, p_seq: int, p_item: String, p_cell: Vector2i) -> BuyCommand:
-	var c := BuyCommand.new()
+static func make(p_player: int, p_tick: int, p_seq: int, p_item: String, p_cell: Vector2i) -> BuildCommand:
+	var c := BuildCommand.new()
 	c.player_id = p_player
 	c.tick = p_tick
 	c.seq = p_seq

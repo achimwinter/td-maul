@@ -1,30 +1,53 @@
 extends "res://tests/test_case.gd"
-## Balancing-Bot (tools/bot.gd): deterministisch und mit sinnvoller Platzierung (Regression Seed 1003).
-## Seed 1003 hat eine kurze Strasse (23 Kacheln); frueher setzte der Bot alle Tuerme an die langen Strassen
-## und verlor vor Welle 10 (towers_first/upgrade_heavy/random).
+## Maze-Bot (tools/bot.gd): deterministisch, spielt nur ueber Commands, verlaengert den Weg.
 
 const BotScript := preload("res://tools/bot.gd")
-const TICKS := 8000   # ~6,7 Minuten, ~13 Wellen
+const TICKS := 5000   # ~4 Minuten, ~4 Wellen
 
-func _play(strategy: String, run_seed: int) -> Dictionary:
-	return BotScript.play(Registry.load_json("res://data/rules.json"), Registry.load_dir("res://data/shop"), run_seed, strategy, TICKS)
+func _play(strategy: String, run_seed: int, ticks := TICKS) -> Dictionary:
+	return BotScript.play(Registry.load_json("res://data/rules.json"), Registry.load_dir("res://data/shop"), run_seed, strategy, ticks)
 
 func test_bot_is_deterministic() -> void:
-	var a := _play("balanced", 1003)
-	var b := _play("balanced", 1003)
+	var a := _play("maze", 1003)
+	var b := _play("maze", 1003)
 	assert_eq(a["hash"], b["hash"], "gleicher Seed + Bot => gleicher Hash")
+	assert_ne(_play("maze", 1004)["hash"], a["hash"])
 
-func test_short_road_seed_survives_early_game() -> void:
-	for s in ["towers_first", "upgrade_heavy"]:
-		var r := _play(s, 1003)
-		assert_true(r["capped"], "%s: verloren in Welle %d" % [s, r["wave"]])
-		assert_eq(r["first_leak"], -1, "%s: Leck in Welle %d" % [s, r["first_leak"]])
+func test_maze_bot_builds_a_longer_path_than_idle() -> void:
+	var rules: Dictionary = Registry.load_json("res://data/rules.json")
+	rules["start_gold"] = 2000
+	var maze := BotScript.play(rules, Registry.load_dir("res://data/shop"), 1003, "maze", 2400)
+	var idle := _play("idle", 1003, 2400)
+	assert_true(maze["towers"] > 50, "Tuerme: %d" % maze["towers"])
+	assert_true(maze["path_len"] > idle["path_len"] + 40, "Weg %d vs %d" % [maze["path_len"], idle["path_len"]])
+	assert_true(maze["kills"] > 0, "Kills %d" % maze["kills"])
+	assert_true(maze["lives"] >= idle["lives"], "Maze-Bot verliert nicht mehr Leben als gar nichts tun")
+
+func test_maze_bot_beats_doing_nothing_over_many_waves() -> void:
+	var rules: Dictionary = Registry.load_json("res://data/rules.json")
+	rules["start_gold"] = 800
+	var idle := BotScript.play(rules.duplicate(true), Registry.load_dir("res://data/shop"), 7, "idle", 20 * 60 * 6)
+	var maze := BotScript.play(rules, Registry.load_dir("res://data/shop"), 7, "maze", 20 * 60 * 6)
+	assert_true(maze["lives"] > idle["lives"], "Leben %d vs %d" % [maze["lives"], idle["lives"]])
+
+func test_random_bot_runs_without_errors() -> void:
+	var r := _play("random", 5, 3000)
+	assert_true(r["path_len"] > 0)
+
+func test_bot_never_breaks_the_path() -> void:
+	var w := SimWorld.new(9)
+	w.setup(Registry.load_json("res://data/rules.json"), Registry.load_dir("res://data/shop"))
+	var bot := BotScript.new(w, "maze", 3)
+	for t in 3000:
+		if t % 10 == 0:
+			bot.decide()
+		w.step()
+		if t % 100 == 0:
+			assert_true(w.map.path_exists(), "Tick %d" % t)
 
 func test_bot_prices_match_sim() -> void:
 	var w := SimWorld.new(1000)
 	w.setup(Registry.load_json("res://data/rules.json"), Registry.load_dir("res://data/shop"))
-	var bot := BotScript.new(w, "balanced", 1)
-	assert_eq(bot._buy_cost("single"), w.price_of("single"))
-	bot._pending_buy("single")
-	var first := w.price_of("single")
-	assert_true(bot._buy_cost("single") > first, "ausstehender Kauf erhoeht den geschaetzten Preis")
+	var bot := BotScript.new(w, "maze", 1)
+	assert_eq(bot._pick_item(0), "single")
+	assert_eq(w.price_of("single"), 20)

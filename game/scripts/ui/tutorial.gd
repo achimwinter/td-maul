@@ -155,28 +155,11 @@ func _tower_item(w: SimWorld) -> String:
 				fallback = id
 	return fallback
 
-func _utility_item(w: SimWorld) -> String:
-	var fallback := ""
-	for id in w.shop_order():
-		var d: Dictionary = w.shop_defs[id]
-		if d.get("kind", "") == "utility":
-			if d.get("produces", "") == "gold":
-				return id
-			if fallback == "":
-				fallback = id
-	return fallback
-
 func _observe(w: SimWorld) -> Dictionary:
 	var towers := 0
-	var utils := 0
-	var max_lvl := 0
 	for e in w.entities:
 		if e is Tower:
 			towers += 1
-		elif e is Utility:
-			utils += 1
-		if e is Building:
-			max_lvl = maxi(max_lvl, (e as Building).level)
 	var sel_tower := false
 	if hud.selected_building != 0:
 		sel_tower = w.get_entity(hud.selected_building) is Tower
@@ -187,10 +170,6 @@ func _observe(w: SimWorld) -> Dictionary:
 		"tower_item": _tower_item(w),
 		"selected_is_tower": sel_tower,
 		"towers": towers,
-		"utilities": utils,
-		"max_upgrade_level": max_lvl,
-		"pending_choices": w.pending_choices.size(),
-		"level": w.level,
 	}
 
 # --- Schritte ---------------------------------------------------------------------
@@ -210,7 +189,7 @@ func _enter_step() -> void:
 	var w := runner.world
 	match step["id"]:
 		"base":
-			var b := Vector2(w.map.base) * WorldView.TILE + Vector2.ONE * WorldView.TILE * 0.5
+			var b := Vector2(w.map.goal) * WorldView.TILE + Vector2.ONE * WorldView.TILE * 0.5
 			cam.focus(b, 0.9)
 		"camera":
 			_cam_ref_pos = cam.position
@@ -229,15 +208,8 @@ func _enter_step() -> void:
 func _update_extra(w: SimWorld) -> void:
 	var missing := 0
 	match String(model.current()["id"]):
-		"upgrade_buy":
-			for e in w.entities:
-				if e is Tower:
-					missing = w.upgrade_price(e as Building) - w.gold
-					break
-		"utility":
-			missing = w.price_of(_utility_item(w)) - w.gold
 		"select_tower", "place_tower":
-			missing = w.price_of(_tower_item(w)) - w.gold
+			missing = w.price_of(_tower_item(w)) - w.gold_of(runner.local_player)
 	var text := ""
 	if String(model.current()["id"]) == "place_tower" and hud.selected_item == "":
 		text = tr("Der Turm ist nicht ausgewählt: wähle ihn zuerst im Shop (Taste 1).")
@@ -246,15 +218,14 @@ func _update_extra(w: SimWorld) -> void:
 	_extra.text = text
 	_extra.visible = text != ""
 
-## Freie Kachel direkt neben der Strasse, ein Stueck vor der Basis (stabil, einmal gewaehlt).
+## Freie Kachel neben dem kuerzesten Weg, ein Stueck hinter dem Spawn (stabil, einmal gewaehlt).
 func _find_build_spot(w: SimWorld) -> Vector2i:
-	var road: Array = w.map.roads[0]
-	for off in [8, 10, 6, 12, 5, 14]:
-		var i: int = road.size() - off
-		if i < 0:
+	var path := w.map.path_cells()
+	for off in [8, 10, 6, 12, 14]:
+		if off >= path.size():
 			continue
-		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var c: Vector2i = Vector2i(road[i]) + d
+		for d in Pathing.DIRS:
+			var c: Vector2i = path[off] + d
 			if w.can_build_at(c):
 				return c
 	return Vector2i(-1, -1)
@@ -265,7 +236,7 @@ func _target_world_pos(target: String) -> Variant:
 	var w := runner.world
 	match target:
 		"world:base":
-			return (Vector2(w.map.base) + Vector2(0.5, 0.5)) * WorldView.TILE
+			return (Vector2(w.map.goal) + Vector2(0.5, 0.5)) * WorldView.TILE
 		"world:build_spot":
 			if _build_spot.x < 0:
 				return null
@@ -279,8 +250,6 @@ func _target_world_pos(target: String) -> Variant:
 func _target_rect(w: SimWorld, target: String) -> Rect2:
 	if target == "shop:tower":
 		return hud.target_rect("shop:" + _tower_item(w))
-	if target == "shop:utility":
-		return hud.target_rect("shop:" + _utility_item(w))
 	if target.begins_with("ui:") or target.begins_with("shop:"):
 		return hud.target_rect(target.substr(3) if target.begins_with("ui:") else target)
 	return Rect2()

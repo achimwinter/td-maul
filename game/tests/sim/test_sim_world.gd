@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 class AddGold extends Command:
 	var amount := 0
 	func type_name() -> String: return "test_add_gold"
-	func apply(w: SimWorld) -> void: w.gold += amount
+	func apply(w: SimWorld) -> void: w.golds[0] += amount
 	func _to_payload() -> Dictionary: return {"a": amount}
 	func _from_payload(d: Dictionary) -> void: amount = d["a"]
 
@@ -21,15 +21,15 @@ func _cmd(player: int, tick: int, seq: int, amount: int) -> AddGold:
 	return c
 
 func test_commands_execute_at_their_tick() -> void:
-	var w := SimWorld.new(1)
+	var w := MazeUtil.world(1, 0)
 	w.submit(_cmd(0, 2, 0, 10))
 	w.run(2)
-	assert_eq(w.gold, 0)
+	assert_eq(w.golds[0], 0)
 	w.step()
-	assert_eq(w.gold, 10)
+	assert_eq(w.golds[0], 10)
 
 func test_past_commands_rejected() -> void:
-	var w := SimWorld.new(1)
+	var w := MazeUtil.world(1)
 	w.run(5)
 	assert_true(not w.submit(_cmd(0, 3, 0, 1)))
 
@@ -41,8 +41,8 @@ func test_command_roundtrip() -> void:
 	assert_eq(c.tick, 7)
 
 func test_submit_order_does_not_matter() -> void:
-	var a := SimWorld.new(1)
-	var b := SimWorld.new(1)
+	var a := MazeUtil.world(1)
+	var b := MazeUtil.world(1)
 	var cmds := [_cmd(1, 0, 0, 5), _cmd(0, 0, 0, 3), _cmd(0, 0, 1, 7)]
 	for c in cmds: a.submit(c)
 	for i in range(cmds.size() - 1, -1, -1): b.submit(cmds[i])
@@ -50,13 +50,13 @@ func test_submit_order_does_not_matter() -> void:
 	assert_eq(a.state_hash(), b.state_hash())
 
 func test_entities_step_and_cleanup() -> void:
-	var w := SimWorld.new(3)
+	var w := MazeUtil.world(3)
 	w.add_entity(Walker.new())
 	w.run(200)
-	assert_eq(w.entities.size(), 0)
+	assert_eq(w.entities.size(), 1, "nur der Director bleibt")
 
 func test_hash_changes_with_state() -> void:
-	var w := SimWorld.new(3)
+	var w := MazeUtil.world(3)
 	var h0 := w.state_hash()
 	w.add_entity(Walker.new())
 	assert_ne(w.state_hash(), h0)

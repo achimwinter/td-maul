@@ -33,10 +33,8 @@ static func for_event(ev: Dictionary) -> String:
 	match ev.get("type", ""):
 		"enemy_died":
 			return "enemy_die"
-		"enemy_reached_base":
+		"enemy_reached_goal":
 			return "base_hit"
-		"utility_produced":
-			return "coin" if ev.get("kind", "") == "gold" else "exp"
 	return ""
 
 static func for_shot(mode: String) -> String:

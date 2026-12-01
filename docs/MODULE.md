@@ -23,10 +23,10 @@
 | Pfad | Verantwortung |
 |---|---|
 | `scripts/core/` | `EventBus`, `RngStreams`, `Registry` (lädt data/), `SaveService` (user://), `Settings`, `Log` |
-| `scripts/sim/` | `SimWorld` (Tick-Loop, zweiphasig: Gegner/Director, dann Gebäude; Snapshot/State-Hash, Raster-Zielsuche), `Command` + `commands/` (Buy, Upgrade, ChooseLevelUp; Katalog `CommandCatalog`), `StateHash`, `SimEntity` |
-| `scripts/sim/map/` | `MapDef` (Raster, Basis, Straßen, Fingerprint), `MapGen` (seedbasiert, gewichtetes A*, Fallback-Kreuzkarte) |
-| `scripts/sim/enemies/` | `Enemy` (Bewegung auf der Straße), `WaveDirector` (Wellen, HP-Wachstum) |
-| `scripts/sim/buildings/` | `Building`, `Tower` (single/area, Hitscan), `Utility` (Gold/EXP-Erzeuger), Upgrades |
+| `scripts/sim/` | `SimWorld` (Tick-Loop, zweiphasig: Gegner/Director, dann Gebäude; Snapshot/State-Hash, Raster-Zielsuche), `Command` + `commands/` (Build, Sell; Katalog `CommandCatalog`; Bau-Prüfung `SimWorld.try_build`), `StateHash`, `SimEntity` |
+| `scripts/sim/map/` | `MapDef` (40x40-Feld, Spawn/Checkpoints/Ziel, Zonen, Hindernisse, Flowfields, Fingerprint), `MapGen` (seedbasierte Checkpoint-Platzierung), `Pathing` (Integer-BFS-Flowfield, fester Tie-Break; ADR-0016) |
+| `scripts/sim/enemies/` | `Enemy` (folgt dem Flowfield, Typ aus `rules.enemy_types`), `WaveDirector` (Bau-/Wellenphase, Typ-Plan, HP-Wachstum) |
+| `scripts/sim/buildings/` | `Building`, `Tower` (1x1, single/area, Hitscan, Besitzer bekommt Kill-Gold) |
 | `scripts/net/` | `Transport` (WebRTC), `Signaling` (Copy/Paste, später Relay), `Lobby`, `LockstepSession`, `ResyncService` |
 | `scripts/view/` | Sim->Node-Brücke: Sprites, Animationen, Partikel, Kamera, Lichter, Treffer-Feedback („Juice“) |
 | `scripts/view/` im Detail | `WorldView` (Sprites, y-Sortierung, Effekte, konsumiert `runner.shots`/`runner.events`), `TerrainView` (TileMapLayer-Boden, Weg-Autotiling, Deko mit Wind-Shader), `ParticleFx` (gepoolte CPUParticles2D), `Art` (Atlas/Manifest-Zugriff `assets/sprites/world.json`), `CameraRig`. Nur lesend auf der Sim; Ereignisse kommen aus `world.events`/`world.fired`, nie aus privaten Sim-Feldern. |
@@ -42,7 +42,7 @@
 - Run-Ablauf: derzeit `level_runner.gd` (startet `SimWorld`, treibt Ticks); ein eigenes `roguelike/`-Modul ist für spätere Meta-Progression geplant.
 
 ## Spieler-Flow
-Hauptmenü -> (Solo | Koop) -> Endlos-Level (100x100, generiert aus Seed) -> Wellen, Kaufen/Upgraden, Level-up-Wahl -> Basis fällt -> Ergebnis (erreichte Welle). Siehe `docs/DESIGN.md`.
+Hauptmenü -> (Solo | Koop) -> Maze-Feld (40x40, Checkpoints aus Seed) -> Bauphase/Welle im Wechsel, Bauen/Verkaufen -> Leben 0 (Niederlage) oder Welle 50 (Sieg). UI/View folgen in Meilenstein B. Siehe `CORE_IDEA.md`, ADR-0016.
 
 ## Wichtige Entscheidungen
 - **Lockstep statt Snapshot-Replikation:** TD hat viele Gegner; Commands sind winzig, Browser-WebRTC-Bandbreite spielt keine Rolle. Preis: strikte Determinismus-Disziplin (Tests von Anfang an).

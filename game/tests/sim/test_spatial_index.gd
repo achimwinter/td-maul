@@ -2,14 +2,7 @@ extends "res://tests/test_case.gd"
 ## Raster/Indizes der SimWorld (#39): gleiche Ergebnisse wie eine Brute-Force-Suche, id-Gleichstand, Aufräumen.
 
 func _world(seed_value := 3) -> SimWorld:
-	var r: Dictionary = Registry.load_json("res://data/rules.json")
-	r["map"]["width"] = 40
-	r["map"]["height"] = 40
-	r["map"]["margin"] = 6
-	r["wave"]["first_tick"] = 100000
-	var w := SimWorld.new(seed_value)
-	w.setup(r, Registry.load_dir("res://data/shop"))
-	return w
+	return MazeUtil.world(seed_value)
 
 func _brute_nearest(w: SimWorld, x: int, y: int, radius: int) -> Enemy:
 	var best: Enemy = null
@@ -25,8 +18,8 @@ func _brute_nearest(w: SimWorld, x: int, y: int, radius: int) -> Enemy:
 func test_grid_matches_bruteforce() -> void:
 	var w := _world()
 	for i in 60:
-		var e := w.spawn_enemy(i % 4, 100)
-		e.set_road_index(1 + (i * 7) % (e.road.size() - 3))
+		w.spawn_enemy(i % 4, 100)
+		w.run(7)
 	w._build_grid()
 	var rng := RngStreams.new(99)
 	for q in 200:
@@ -50,7 +43,6 @@ func test_tie_goes_to_smallest_id() -> void:
 	b.x = 12000; b.y = 10000   # liegt in einer anderen Rasterzelle (Zellkante bei 12000)
 	w._build_grid()
 	assert_eq(w.nearest_enemy(11000, 10000, 3000).id, a.id)
-	# Gleicher Abstand, Gegner mit kleinerer id steht in der später durchlaufenen Zelle
 	var c := w.spawn_enemy(0, 100)
 	c.x = 8000; c.y = 10000
 	w._build_grid()
@@ -62,23 +54,31 @@ func test_dead_entities_are_compacted_and_indexed() -> void:
 	var a := w.spawn_enemy(0, 1)
 	var b := w.spawn_enemy(0, 100)
 	assert_eq(w.get_entity(a.id), a)
-	a.take_damage(w, 5)
+	a.take_damage(w, 5, 0)
 	w.step()
 	assert_eq(w.get_entity(a.id), null)
 	assert_eq(w.get_entity(b.id), b)
 	assert_eq(w.enemy_count(), 1)
 	assert_true(not w.entities.has(a))
 
-func test_wave_queue_is_trimmed() -> void:
-	var r: Dictionary = Registry.load_json("res://data/rules.json")
-	r["map"]["width"] = 40
-	r["map"]["height"] = 40
-	r["map"]["margin"] = 6
-	r["wave"]["first_tick"] = 0
-	r["wave"]["interval_ticks"] = 100
-	r["base_hp"] = 1000000
+func test_sold_tower_is_compacted() -> void:
+	var w := _world()
+	w.try_build(0, "single", Vector2i(20, 20))
+	var b := w.building_at(Vector2i(20, 20))
+	w.try_sell(0, Vector2i(20, 20))
+	w.step()
+	assert_eq(w.get_entity(b.id), null)
+	assert_true(not w.buildings.has(b))
+
+func test_wave_queue_is_cleared_between_waves() -> void:
+	var r := MazeUtil.rules()
+	r["wave"]["first_build_ticks"] = 1
+	r["wave"]["build_ticks"] = 1
+	r["lives"] = 1000000
+	for t in r["enemy_types"]:
+		t["speed"] = 20000
 	var w := SimWorld.new(1)
-	w.setup(r, Registry.load_dir("res://data/shop"))
+	w.setup(r, MazeUtil.shop())
 	w.run(3000)
-	assert_true(w.director._queue.size() < 200, "Queue %d" % w.director._queue.size())
-	assert_true(w.director._spawned > 100)
+	assert_true(w.director._queue.size() <= 40, "Queue %d" % w.director._queue.size())
+	assert_true(w.wave_number() > 5)

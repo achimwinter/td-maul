@@ -56,8 +56,7 @@ func _process(_delta: float) -> void:
 		return
 	if w.tick >= 10 and not _bought:
 		_bought = true
-		var road: Array = w.map.roads[session.local_player() % w.map.roads.size()]
-		session.submit_local(BuyCommand.make(0, 0, 0, "single", road[12] + Vector2i(1, 0)))
+		session.submit_local(BuildCommand.make(0, 0, 0, "single", Vector2i(10 + session.local_player(), 10)))
 	if w.tick < GOAL:
 		session.try_step()
 	elif _started or role == "join":

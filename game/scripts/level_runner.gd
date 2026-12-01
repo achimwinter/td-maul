@@ -86,11 +86,8 @@ func _process(delta: float) -> void:
 func send(c: Command) -> void:
 	tick_source.submit_local(c)
 
-func buy(item_id: String, cell: Vector2i) -> void:
-	send(BuyCommand.make(local_player, 0, 0, item_id, cell))
+func build(item_id: String, cell: Vector2i) -> void:
+	send(BuildCommand.make(local_player, 0, 0, item_id, cell))
 
-func upgrade(building_id: int, stat: String) -> void:
-	send(UpgradeCommand.make(local_player, 0, 0, building_id, stat))
-
-func choose(index: int) -> void:
-	send(ChooseLevelUpCommand.make(local_player, 0, 0, index))
+func sell(cell: Vector2i) -> void:
+	send(SellCommand.make(local_player, 0, 0, cell))

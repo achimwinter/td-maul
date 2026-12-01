@@ -1,6 +1,6 @@
 extends SceneTree
 ## Bot-Balancing-Harness (headless). Bots spielen NUR ueber Commands (tools/bot.gd).
-## Aufruf: godot --headless --path game -s tools/bot_runner.gd -- --seeds=20 --strategy=balanced
+## Aufruf: godot --headless --path game -s tools/bot_runner.gd -- --seeds=20 --strategy=maze
 ## Optionen:
 ##   --seeds=N            Anzahl Seeds je Strategie (Standard 10)
 ##   --seed-base=N        erster Seed (Standard 1000)
@@ -8,15 +8,15 @@ extends SceneTree
 ##   --max-minutes=N      Sim-Zeit-Limit je Spiel (Standard 40)
 ##   --csv=PFAD           Einzelspiele als CSV schreiben
 ##   --md=PFAD            Markdown-Auswertung zusaetzlich in Datei schreiben
-##   --levelup=a,b,c,d    Level-up-Prioritaet ueberschreiben (Ablation), Strategie-Name bekommt Suffix
-##   --bot=k=v,...        Bot-Parameter ueberschreiben (Ablation): upgrade_share, switch_wave, w_single/w_area/w_gold_gen/w_exp_gen
-##   --set=a.b=v,c.d=v    rules.json-Werte fuer Szenarien ueberschreiben (nur Laufzeit, Daten bleiben unveraendert); Level-up: levelup.<option_id>.amount=N; unbekannte Schluessel => Fehler (Exit 2)
+##   --bot=k=v,...        Bot-Parameter ueberschreiben (candidates, area_every)
+##   --set=a.b=v,c.d=v    rules.json-Werte fuer Szenarien ueberschreiben (nur Laufzeit, Daten bleiben unveraendert);
+##                        Turmwerte: <turm>.<feld>=N; unbekannte Schluessel => Fehler (Exit 2)
 ##   --verbose            jedes Spiel einzeln ausgeben
 
 const BotScript := preload("res://tools/bot.gd")
 
 func _init() -> void:
-	var opts := {"seeds": "10", "seed-base": "1000", "strategy": "all", "max-minutes": "40", "csv": "", "md": "", "levelup": "", "set": "", "bot": ""}
+	var opts := {"seeds": "10", "seed-base": "1000", "strategy": "all", "max-minutes": "40", "csv": "", "md": "", "set": "", "bot": ""}
 	var verbose := false
 	for a in OS.get_cmdline_user_args():
 		if a == "--verbose":
@@ -38,8 +38,6 @@ func _init() -> void:
 	var max_ticks := int(opts["max-minutes"]) * 60 * SimWorld.TICKS_PER_SECOND
 	var rows: Array = []
 	var overrides := {}
-	if opts["levelup"] != "":
-		overrides["levelup"] = Array(String(opts["levelup"]).split(","))
 	for kv in String(opts["bot"]).split(",", false):
 		var parts := kv.split("=")
 		overrides[parts[0]] = int(parts[1])
@@ -52,7 +50,7 @@ func _init() -> void:
 			var r: Dictionary = BotScript.play(rules.duplicate(true), shop, base + i, s, max_ticks, overrides)
 			rows.append(r)
 			if verbose:
-				print("%s seed=%d welle=%d level=%d kills=%d t=%ds %s" % [s, r["seed"], r["wave"], r["level"], r["kills"], r["ticks"] / 20, "(Limit)" if r["capped"] else ""])
+				print("%s seed=%d welle=%d kills=%d leben=%d t=%ds weg=%d %s" % [s, r["seed"], r["wave"], r["kills"], r["lives"], r["ticks"] / 20, r["path_len"], "(Limit)" if r["capped"] else ("SIEG" if r["won"] else "")])
 	var md := _markdown(rows, names, max_ticks)
 	print(md)
 	if opts["md"] != "":
@@ -69,9 +67,9 @@ func _write(path: String, text: String) -> void:
 	f.store_string(text)
 
 func _csv(rows: Array) -> String:
-	var out := "strategy,seed,wave,level,kills,seconds,capped,buildings,gold_end,spent_total,first_leak_wave\n"
+	var out := "strategy,seed,wave,kills,seconds,capped,won,lives,towers,path_len,first_leak_wave\n"
 	for r in rows:
-		out += "%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n" % [r["strategy"], r["seed"], r["wave"], r["level"], r["kills"], r["ticks"] / 20, 1 if r["capped"] else 0, r["buildings"], r["gold"], r["spent"], r["first_leak"]]
+		out += "%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n" % [r["strategy"], r["seed"], r["wave"], r["kills"], r["ticks"] / 20, 1 if r["capped"] else 0, 1 if r["won"] else 0, r["lives"], r["towers"], r["path_len"], r["first_leak"]]
 	return out
 
 static func _median(a: Array) -> int:
@@ -83,45 +81,33 @@ static func _median(a: Array) -> int:
 
 func _markdown(rows: Array, names: Array, max_ticks: int) -> String:
 	var out := "### Bot-Lauf (Limit %d Min Sim-Zeit)\n\n" % (max_ticks / 1200)
-	out += "| Strategie | Seeds | Welle med | min | max | Level med | Kills med | Dauer med (s) | Limit erreicht | Gebaeude med | 1. Leck (Welle med) |\n"
+	out += "| Strategie | Seeds | Welle med | min | max | Kills med | Leben med | Tuerme med | Weglaenge med | Siege | Limit erreicht |\n"
 	out += "|---|---|---|---|---|---|---|---|---|---|---|\n"
 	for s in names:
 		var rs := rows.filter(func(r): return r["strategy"] == s)
 		var w := rs.map(func(r): return r["wave"])
-		var capped := rs.filter(func(r): return r["capped"]).size()
 		out += "| %s | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d |\n" % [s, rs.size(), _median(w), w.min(), w.max(),
-			_median(rs.map(func(r): return r["level"])), _median(rs.map(func(r): return r["kills"])),
-			_median(rs.map(func(r): return r["ticks"] / 20)), capped, _median(rs.map(func(r): return r["buildings"])), _median(rs.map(func(r): return r["first_leak"]))]
-	out += "\n#### Gold auf der Hand zu Wellenbeginn (Median ueber Seeds, nur Spiele die die Welle erreichten)\n\n"
-	var marks := [2, 5, 10, 15, 20, 30, 40, 60]
-	out += "| Strategie |" + "".join(marks.map(func(m): return " W%d |" % m)) + "\n|---|" + "---|".repeat(marks.size()) + "\n"
-	for s in names:
-		var rs := rows.filter(func(r): return r["strategy"] == s)
-		out += "| %s |" % s
-		for m in marks:
-			var v := []
-			for r in rs:
-				if r["gold_curve"].has(m):
-					v.append(r["gold_curve"][m])
-			out += " %s |" % (str(_median(v)) if not v.is_empty() else "-")
-		out += "\n"
+			_median(rs.map(func(r): return r["kills"])), _median(rs.map(func(r): return r["lives"])),
+			_median(rs.map(func(r): return r["towers"])), _median(rs.map(func(r): return r["path_len"])),
+			rs.filter(func(r): return r["won"]).size(), rs.filter(func(r): return r["capped"]).size()]
 	return out
 
 ## Wendet `pfad=wert` auf rules/shop an. Alle Schluessel inkl. des letzten muessen existieren (Tippfehler
 ## duerfen keinen stillen neuen Key anlegen). Gibt "" oder eine Fehlermeldung zurueck.
+## Gegnertypen: enemy_types.<id>.<feld>=N.
 static func _apply_set(rules: Dictionary, shop: Dictionary, kv: String) -> String:
 	var parts := kv.split("=")
 	if parts.size() != 2 or not parts[1].is_valid_int():
 		return "erwartet pfad=ganzzahl"
 	var path := parts[0].split(".")
-	if path[0] == "levelup" and path.size() == 3:   # levelup.<option_id>.amount=N
-		for opt in rules["levelup"]["options"]:
-			if opt["id"] == path[1]:
-				if not opt.has(path[2]):
-					return "unbekannter Schluessel '%s' in levelup.%s" % [path[2], path[1]]
-				opt[path[2]] = int(parts[1])
+	if path[0] == "enemy_types" and path.size() == 3:
+		for t in rules["enemy_types"]:
+			if t["id"] == path[1]:
+				if not t.has(path[2]):
+					return "unbekannter Schluessel '%s' in enemy_types.%s" % [path[2], path[1]]
+				t[path[2]] = int(parts[1])
 				return ""
-		return "unbekannte Level-up-Option '%s'" % path[1]
+		return "unbekannter Gegnertyp '%s'" % path[1]
 	var node: Dictionary = shop[path[0]] if shop.has(path[0]) else rules
 	for i in range(0 if node == rules else 1, path.size() - 1):
 		if not (node.get(path[i]) is Dictionary):

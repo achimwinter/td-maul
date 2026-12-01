@@ -78,8 +78,8 @@ func test_host_messages_only_from_host_direction() -> void:
 func test_duplicate_seq_in_frame_is_dropped_not_fatal() -> void:
 	var r := _rig()
 	_started(r)
-	var cell: Vector2i = r.client.world.map.roads[0][12] + Vector2i(1, 0)
-	var c := BuyCommand.make(1, 0, 7, "single", cell).to_dict()
+	var cell: Vector2i = MazeUtil.cell_near_path(r.client.world, 3)
+	var c := BuildCommand.make(1, 0, 7, "single", cell).to_dict()
 	var t: int = r.host.world.tick + 6
 	_raw(r.tc, {"k": "in", "p": 1, "t": t, "c": [c, c.duplicate()]})
 	_play(r, 80)
@@ -88,15 +88,15 @@ func test_duplicate_seq_in_frame_is_dropped_not_fatal() -> void:
 	assert_eq(r.host.world.state_hash(), r.client.world.state_hash())
 
 func test_decode_commands_dedup_and_schema() -> void:
-	var good := BuyCommand.make(0, 0, 1, "single", Vector2i(3, 4)).to_dict()
+	var good := BuildCommand.make(0, 0, 1, "single", Vector2i(3, 4)).to_dict()
 	assert_eq(Wire.decode_commands([good, good.duplicate()], 1, 5).size(), 1)
 	var bad := [
-		{"t": "buy", "s": 1, "cx": 1, "cy": 1},                       # i fehlt
-		{"t": "buy", "s": 2, "i": "single", "cx": "a", "cy": 1},      # falscher Typ
-		{"t": "upgrade", "s": 3, "b": "x", "st": "power"},
-		{"t": "choose_levelup", "s": 4, "ix": "z"},
-		{"t": "buy", "s": 5, "i": "x".repeat(500), "cx": 1, "cy": 1}, # zu lang
-		{"t": "buy", "s": "6", "i": "single", "cx": 1, "cy": 1},
+		{"t": "build", "s": 1, "cx": 1, "cy": 1},                       # i fehlt
+		{"t": "build", "s": 2, "i": "single", "cx": "a", "cy": 1},      # falscher Typ
+		{"t": "sell", "s": 3, "cx": "x", "cy": 1},
+		{"t": "sell", "s": 4},
+		{"t": "build", "s": 5, "i": "x".repeat(500), "cx": 1, "cy": 1}, # zu lang
+		{"t": "build", "s": "6", "i": "single", "cx": 1, "cy": 1},
 		{"t": "unbekannt", "s": 7},
 		[1, 2], 5, null,
 	]
@@ -107,9 +107,8 @@ func test_every_registered_command_type_passes_the_wire() -> void:
 	## unveraendert durch Wire (Encode -> Decode) laufen. Neuer Command => Beispiel hier ergaenzen.
 	CommandCatalog.register_all()
 	var samples := [
-		BuyCommand.make(0, 0, 0, "single", Vector2i(3, 4)),
-		UpgradeCommand.make(0, 0, 1, 7, "power"),
-		ChooseLevelUpCommand.make(0, 0, 2, 1),
+		BuildCommand.make(0, 0, 0, "single", Vector2i(3, 4)),
+		SellCommand.make(0, 0, 1, Vector2i(5, 5)),
 	]
 	var types := {}
 	for c in samples:
@@ -123,25 +122,25 @@ func test_every_registered_command_type_passes_the_wire() -> void:
 	assert_eq(types.size(), Command._registry.size())
 
 func test_negative_seq_rejected_on_wire() -> void:
-	var d := BuyCommand.make(0, 0, -1, "single", Vector2i(3, 4)).to_dict()
+	var d := BuildCommand.make(0, 0, -1, "single", Vector2i(3, 4)).to_dict()
 	assert_eq(Wire.decode_commands([d], 1, 5).size(), 0)
 
 func test_invalid_local_command_not_executed_locally_either() -> void:
 	var r := _rig()
 	_started(r)
-	r.host.submit_local(BuyCommand.make(0, 0, 0, "single", Vector2i(999999, 1)))   # Nutzdaten ausser Bereich
-	r.host.submit_local(BuyCommand.make(0, 0, 0, "single", Vector2i(5, 5)))
+	r.host.submit_local(BuildCommand.make(0, 0, 0, "single", Vector2i(999999, 1)))   # Nutzdaten ausser Bereich
+	r.host.submit_local(BuildCommand.make(0, 0, 0, "single", Vector2i(5, 5)))
 	_play(r, 30)
 	assert_true(r.fails.is_empty(), str(r.fails))
 	assert_eq(r.host.world.state_hash(), r.client.world.state_hash())
-	assert_eq(r.host.world.buy_counts.get("single", 0), r.client.world.buy_counts.get("single", 0))
+	assert_eq(r.host.world.buildings.size(), r.client.world.buildings.size())
 
 func test_too_many_commands_per_frame_dropped() -> void:
 	var r := _rig()
 	_started(r)
 	var cmds := []
 	for i in 40:
-		cmds.append(ChooseLevelUpCommand.make(1, 0, i, 0).to_dict())
+		cmds.append(SellCommand.make(1, 0, i, Vector2i(5, 5)).to_dict())
 	_raw(r.tc, {"k": "in", "p": 1, "t": r.host.world.tick + 6, "c": cmds})
 	_pump(r, 3)
 	assert_true(r.host.dropped_messages >= 1)
@@ -214,7 +213,7 @@ func test_game_over_reaches_ended_via_poll() -> void:
 	_started(r)
 	var got := [0]
 	r.host.ended.connect(func(): got[0] += 1)
-	r.host.world.base_hp = 0   # Runner ruft try_step bei Game Over nicht mehr auf
+	r.host.world.lives = 0   # Runner ruft try_step bei Game Over nicht mehr auf
 	r.host.poll()
 	assert_eq(r.host.phase, LockstepSession.Phase.ENDED)
 	assert_eq(got[0], 1)
@@ -249,9 +248,9 @@ func test_more_than_frame_cap_commands_do_not_stall() -> void:
 	_started(r)
 	_play(r, 10)
 	for i in 40:
-		r.client.submit_local(ChooseLevelUpCommand.make(0, 0, 0, 0))
+		r.client.submit_local(SellCommand.make(0, 0, 0, Vector2i(5, 5)))
 	for i in 3:
-		r.host.submit_local(ChooseLevelUpCommand.make(0, 0, 0, 1))
+		r.host.submit_local(SellCommand.make(0, 0, 0, Vector2i(5, 5)))
 	_play(r, 60)
 	assert_eq(r.host.world.tick, 60, "Host darf nicht haengen")
 	assert_eq(r.client.world.tick, 60)
@@ -264,7 +263,7 @@ func test_local_queue_is_bounded() -> void:
 	var r := _rig()
 	_started(r)
 	for i in LockstepSession.MAX_QUEUE + 50:
-		r.client.submit_local(ChooseLevelUpCommand.make(0, 0, 0, 0))
+		r.client.submit_local(SellCommand.make(0, 0, 0, Vector2i(5, 5)))
 	assert_eq(r.client.rejected_local, 50)
 	_play(r, 80)   # 512 Commands brauchen 16 Ticks Abfluss
 	assert_eq(r.host.world.tick, 80)
@@ -293,10 +292,10 @@ func test_client_rejects_incomplete_or_absurd_rules() -> void:
 	a["wave"].erase("hp0")
 	broken.append(a)
 	var b := _rules.duplicate(true)
-	b["wave"]["enemies_base"] = 1 << 40   # waere laut Wertebereich "gueltig", haengt aber die Schleife
+	b["enemy_types"][0]["count"] = 1 << 40   # haengt die Spawn-Schleife
 	broken.append(b)
 	var c := _rules.duplicate(true)
-	c["levelup"]["options"] = []
+	c["enemy_types"] = []
 	broken.append(c)
 	for rules in broken:
 		var r := _rig()
@@ -324,5 +323,5 @@ func test_data_error_shape_checks() -> void:
 	s["single"].erase("damage")
 	assert_ne(SimWorld.data_error(_rules, s), "")
 	s = _shop.duplicate(true)
-	s["gold_gen"].erase("produces")
+	s["area"]["mode"] = "bogus"
 	assert_ne(SimWorld.data_error(_rules, s), "")

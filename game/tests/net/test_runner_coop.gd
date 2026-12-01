@@ -7,12 +7,6 @@ func _pump(hub: LoopbackHub, a: LockstepSession, b: LockstepSession, n: int) -> 
 		a.poll()
 		b.poll()
 
-func _cell_beside(w: SimWorld, road: int, idx: int) -> Vector2i:
-	var c: Vector2i = w.map.roads[road][idx] + Vector2i(1, 0)
-	if not w.can_build_at(c):
-		c = w.map.roads[road][idx] + Vector2i(-1, 0)
-	return c
-
 func test_two_runners_in_lockstep_and_speed_locked() -> void:
 	var rules: Dictionary = Registry.load_json("res://data/rules.json")
 	var shop: Dictionary = Registry.load_dir("res://data/shop")
@@ -34,15 +28,15 @@ func test_two_runners_in_lockstep_and_speed_locked() -> void:
 	assert_eq(rc.local_player, 1)
 	rh.speed = 3
 	assert_eq(rh.speed, 1, "Koop: Geschwindigkeit fix")
-	var cell := _cell_beside(rh.world, 0, 10)
-	var cell2 := _cell_beside(rc.world, 1, 10)
+	var cell := MazeUtil.cell_near_path(rh.world, 2)
+	var cell2 := MazeUtil.cell_near_path(rc.world, 5)
 	var n := 0
 	while rh.world.tick < 300 and n < 5000:
 		n += 1
 		_pump(hub, sh, sc, 1)
 		if n == 40:
-			rh.buy("single", cell)
-			rc.buy("area", cell2)
+			rh.build("single", cell)
+			rc.build("area", cell2)
 		rh._process(LevelRunner.TICK_DT)
 		rc._process(LevelRunner.TICK_DT)
 	assert_true(rh.world.tick >= 300)

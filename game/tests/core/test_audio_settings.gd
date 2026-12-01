@@ -72,9 +72,7 @@ func test_settings_ignores_corrupt_values() -> void:
 
 func test_event_to_sound_mapping() -> void:
 	assert_eq(SoundMap.for_event({"type": "enemy_died"}), "enemy_die")
-	assert_eq(SoundMap.for_event({"type": "enemy_reached_base"}), "base_hit")
-	assert_eq(SoundMap.for_event({"type": "utility_produced", "kind": "gold"}), "coin")
-	assert_eq(SoundMap.for_event({"type": "utility_produced", "kind": "exp"}), "exp")
+	assert_eq(SoundMap.for_event({"type": "enemy_reached_goal"}), "base_hit")
 	assert_eq(SoundMap.for_event({"type": "unbekannt"}), "")
 	assert_eq(SoundMap.for_shot("area"), "shot_area")
 	assert_eq(SoundMap.for_shot("single"), "shot_single")

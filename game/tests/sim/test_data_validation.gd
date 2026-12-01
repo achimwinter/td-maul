@@ -1,14 +1,6 @@
 extends "res://tests/test_case.gd"
 ## Daten-Validierung: alle game/data/*.json laden, Pflichtfelder, Typen, Wertebereiche.
 
-const RULES_INT_FIELDS := {
-	"map": ["width", "height", "roads", "margin"],
-	"wave": ["first_tick", "interval_ticks", "spawn_gap_ticks", "enemies_base", "extra_every_waves", "hp0", "hp_growth_permille"],
-	"enemy": ["gold", "exp", "damage", "speed"],
-	"upgrades": ["power_permille", "cooldown_permille", "range_permille", "min_cooldown"],
-	"levels": ["exp_base", "exp_growth_permille"],
-}
-
 func _all_json(dir_path: String, out: Array) -> void:
 	var dir := DirAccess.open(dir_path)
 	if dir == null:
@@ -22,7 +14,7 @@ func _all_json(dir_path: String, out: Array) -> void:
 func test_all_json_files_parse() -> void:
 	var files := []
 	_all_json("res://data", files)
-	assert_true(files.size() >= 5, "mind. rules + 4 Shop-Dateien")
+	assert_true(files.size() >= 3, "mind. rules + 2 Turm-Dateien")
 	for p in files:
 		var d = Registry.load_json(p)
 		assert_true(d is Dictionary, "%s nicht ladbar" % p)
@@ -51,54 +43,49 @@ func _float_free(v) -> bool:
 
 func test_rules_fields_and_ranges() -> void:
 	var r: Dictionary = Registry.load_json("res://data/rules.json")
-	for sec in RULES_INT_FIELDS:
-		assert_true(r.has(sec) and r[sec] is Dictionary, "Abschnitt %s fehlt" % sec)
-		if not r.has(sec):
-			continue
-		for f in RULES_INT_FIELDS[sec]:
-			assert_true(r[sec].has(f) and typeof(r[sec][f]) == TYPE_INT, "%s.%s fehlt/kein int" % [sec, f])
-			if r[sec].has(f):
-				assert_true(r[sec][f] >= 0, "%s.%s negativ" % [sec, f])
-	assert_true(typeof(r["start_gold"]) == TYPE_INT and r["start_gold"] >= 0)
-	assert_true(typeof(r["base_hp"]) == TYPE_INT and r["base_hp"] > 0)
-	assert_eq(r["map"]["width"], 100)
-	assert_eq(r["map"]["height"], 100)
-	assert_true(r["map"]["roads"] >= 1 and r["map"]["roads"] <= 4, "Strassen 1..4")
-	assert_true(r["map"]["margin"] * 2 < r["map"]["width"])
-	assert_true(r["wave"]["interval_ticks"] > 0 and r["wave"]["extra_every_waves"] >= 0, "Division durch 0 (extra_every_waves 0 = konstante Gegnerzahl, Kernidee)")
-	assert_true(r["wave"]["spawn_gap_ticks"] > 0)
-	assert_true(r["wave"]["hp0"] > 0)
-	assert_true(r["wave"]["hp_growth_permille"] >= 1000, "HP darf nicht schrumpfen")
-	assert_true(r["enemy"]["speed"] > 0 and r["enemy"]["speed"] % SimWorld.TICKS_PER_SECOND == 0, "Speed muss durch Tickrate teilbar sein")
-	assert_true(r["upgrades"]["power_permille"] >= 1000 and r["upgrades"]["range_permille"] >= 1000)
-	assert_true(r["upgrades"]["cooldown_permille"] > 0 and r["upgrades"]["cooldown_permille"] <= 1000)
-	assert_true(r["upgrades"]["min_cooldown"] >= 1, "Cooldown 0 waere unendlich schnell")
-	assert_true(r["levels"]["exp_base"] > 0 and r["levels"]["exp_growth_permille"] >= 1000, "exp_needed muss > 0 bleiben (Endlosschleife)")
+	for f in ["players", "start_gold", "lives", "sell_permille"]:
+		assert_true(typeof(r.get(f)) == TYPE_INT and r[f] >= 0, "%s fehlt/kein int" % f)
+	assert_true(r["players"] >= 1 and r["players"] <= 16)
+	assert_true(r["lives"] > 0)
+	assert_eq(r["lives"], 30)
+	assert_true(r["sell_permille"] >= 0 and r["sell_permille"] <= 1000)
+	assert_eq(r["map"]["width"], 40)
+	assert_eq(r["map"]["height"], 40)
+	assert_eq(r["map"]["checkpoint_regions"].size(), 3, "3 Checkpoints")
+	assert_true(r["map"]["spawn"][0] < 10 and r["map"]["spawn"][1] < 10, "Spawn links oben")
+	assert_true(r["map"]["goal"][0] > 30 and r["map"]["goal"][1] > 30, "Ziel rechts unten")
+	var w: Dictionary = r["wave"]
+	assert_true(w["first_build_ticks"] > 0 and w["build_ticks"] > 0 and w["spawn_gap_ticks"] > 0 and w["hp0"] > 0)
+	assert_true(w["hp_growth_permille"] > 1000, "HP waechst exponentiell")
+	assert_eq(w["boss_every"], 10)
+	assert_true(w["win_wave"] >= 1)
+
+func test_enemy_types() -> void:
+	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	var ids := {}
+	for t in r["enemy_types"]:
+		ids[t["id"]] = true
+		assert_true(t["speed"] > 0 and t["count"] > 0 and t["hp_permille"] > 0 and t["gold"] >= 0, t["id"])
+		assert_true(t["armor_permille"] >= 0 and t["armor_permille"] < 1000, t["id"])
+		assert_true(t["damage"] >= 1, t["id"])
+	for need in ["normal", "fast", "armored", "swarm", "boss"]:
+		assert_true(ids.has(need), "Typ %s fehlt" % need)
+	for c in r["wave"]["cycle"]:
+		assert_true(ids.has(c), "cycle: %s" % c)
+	assert_true(ids.has(r["wave"]["boss_type"]))
 
 func test_shop_definitions() -> void:
 	var shop: Dictionary = Registry.load_dir("res://data/shop")
-	var rules: Dictionary = Registry.load_json("res://data/rules.json")
-	assert_true(shop.size() >= 4)
+	assert_true(shop.size() >= 2)
 	for id in shop:
 		var d: Dictionary = shop[id]
-		for f in ["cost", "cost_growth_permille", "cooldown", "upgrade_cost", "upgrade_growth_permille"]:
-			assert_true(typeof(d.get(f)) == TYPE_INT, "%s.%s fehlt/kein int" % [id, f])
-		assert_true(d["cost"] > 0, "%s: cost > 0" % id)
-		assert_true(d["upgrade_cost"] > 0, "%s: upgrade_cost > 0" % id)
-		assert_true(d["cost_growth_permille"] >= 1000 and d["upgrade_growth_permille"] >= 1000, "%s: Preise duerfen nicht fallen" % id)
-		assert_true(d["cooldown"] >= rules["upgrades"]["min_cooldown"], "%s: cooldown < min_cooldown" % id)
-		assert_true(d["kind"] in ["tower", "utility"], "%s: kind" % id)
-		if d["kind"] == "tower":
-			assert_true(d["mode"] in ["single", "area"], "%s: mode" % id)
-			for f in ["damage", "range", "radius"]:
-				assert_true(typeof(d.get(f)) == TYPE_INT and d[f] >= 0, "%s.%s" % [id, f])
-			assert_true(d["damage"] > 0 and d["range"] > 0)
-			if d["mode"] == "area":
-				assert_true(d["radius"] > 0, "%s: area ohne radius" % id)
-			assert_true(rules != null)
-		else:
-			assert_true(d["produces"] in ["gold", "exp"], "%s: produces" % id)
-			assert_true(typeof(d.get("amount")) == TYPE_INT and d["amount"] > 0, "%s: amount" % id)
+		for f in ["cost", "cooldown", "damage", "range", "radius"]:
+			assert_true(typeof(d.get(f)) == TYPE_INT and d[f] >= 0, "%s.%s fehlt/kein int" % [id, f])
+		assert_true(d["cost"] > 0 and d["cooldown"] >= 1 and d["damage"] > 0 and d["range"] > 0, id)
+		assert_eq(d["kind"], "tower")
+		assert_true(d["mode"] in ["single", "area"], "%s: mode" % id)
+		if d["mode"] == "area":
+			assert_true(d["radius"] > 0, "%s: area ohne radius" % id)
 
 func test_shop_id_matches_filename() -> void:
 	var dir := DirAccess.open("res://data/shop")
@@ -107,36 +94,12 @@ func test_shop_id_matches_filename() -> void:
 			var d: Dictionary = Registry.load_json("res://data/shop/" + f)
 			assert_eq(d["id"], f.get_basename(), f)
 
-func test_levelup_options_have_config() -> void:
-	var r: Dictionary = Registry.load_json("res://data/rules.json")
-	var opts: Array = r["levelup"]["options"]
-	assert_true(opts.size() >= 3, "mind. 3 Optionen fuer eine 3er-Wahl")
-	var ids := {}
-	for o in opts:
-		assert_true(not ids.has(o["id"]), "doppelte Option %s" % o["id"])
-		ids[o["id"]] = true
-		assert_true(o["effect"] in ["exp_per_sec", "gold_per_sec", "damage"], "Effekt %s" % o["id"])
-		assert_true(typeof(o["amount"]) == TYPE_INT and o["amount"] > 0 and o["divisor"] >= 1, o["id"])
-		assert_true(o["text"] is String and "{v}" in o["text"], "Text %s" % o["id"])
-		if o["effect"] == "damage":
-			assert_true(o.has("mode"), "damage ohne mode: %s" % o["id"])
-
-func test_tower_modes_have_shop_entry() -> void:
-	## Jeder Level-up-Schadensmodus braucht einen passenden Turm im Shop.
-	var shop: Dictionary = Registry.load_dir("res://data/shop")
-	var modes := {}
-	for id in shop:
-		if shop[id]["kind"] == "tower":
-			modes[shop[id]["mode"]] = true
-	assert_true(modes.has("single") and modes.has("area"))
-
 func test_data_has_overflow_safe_upper_bounds() -> void:
-	## Promille < 2^22, Betraege <= 2^40 (Fx.mulpermille-Vorbedingung, #109)
 	var r: Dictionary = Registry.load_json("res://data/rules.json")
 	var shop: Dictionary = Registry.load_dir("res://data/shop")
 	assert_eq(SimWorld.data_error(r, shop), "")
 
-func test_data_error_rejects_overflowing_values() -> void:
+func test_data_error_rejects_bad_values() -> void:
 	var r: Dictionary = Registry.load_json("res://data/rules.json")
 	var shop: Dictionary = Registry.load_dir("res://data/shop")
 	var bad := r.duplicate(true)
@@ -146,11 +109,29 @@ func test_data_error_rejects_overflowing_values() -> void:
 	bad["wave"]["hp0"] = Fx.SAT + 1
 	assert_true(SimWorld.data_error(bad, shop) != "")
 	bad = r.duplicate(true)
-	bad["levelup"]["options"][2]["amount"] = Fx.PERMILLE_MAX
+	bad["enemy_types"][0]["hp_permille"] = Fx.PERMILLE_MAX
+	assert_true(SimWorld.data_error(bad, shop) != "")
+	bad = r.duplicate(true)
+	bad["enemy_types"][0]["armor_permille"] = 1000
+	assert_true(SimWorld.data_error(bad, shop) != "")
+	bad = r.duplicate(true)
+	bad["wave"]["cycle"] = ["gibts_nicht"]
+	assert_true(SimWorld.data_error(bad, shop) != "")
+	bad = r.duplicate(true)
+	bad["map"]["checkpoint_regions"][0] = [0, 0, 99, 99]
+	assert_true(SimWorld.data_error(bad, shop) != "")
+	bad = r.duplicate(true)
+	bad["map"]["spawn"] = [40, 3]
+	assert_true(SimWorld.data_error(bad, shop) != "")
+	bad = r.duplicate(true)
+	bad["players"] = 0
+	assert_true(SimWorld.data_error(bad, shop) != "")
+	bad = r.duplicate(true)
+	bad.erase("lives")
 	assert_true(SimWorld.data_error(bad, shop) != "")
 	var bad_shop := shop.duplicate(true)
-	bad_shop["single"]["cost_growth_permille"] = 1 << 30
+	bad_shop["single"]["range"] = Building.RANGE_CAP + 1
 	assert_true(SimWorld.data_error(r, bad_shop) != "")
 	bad_shop = shop.duplicate(true)
-	bad_shop["single"]["range"] = Building.RANGE_CAP + 1
+	bad_shop["single"]["kind"] = "utility"
 	assert_true(SimWorld.data_error(r, bad_shop) != "")

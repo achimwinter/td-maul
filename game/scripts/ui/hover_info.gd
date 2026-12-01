@@ -32,7 +32,7 @@ func update_for(w: SimWorld, tile_pos: Vector2, cell: Vector2i, mouse: Vector2, 
 	if b == null:
 		e = _enemy_near(w, tile_pos)
 	if b != null:
-		_title.text = tr("%s  (Stufe %d)") % [tr(w.shop_name(b.def_id)), b.level]
+		_title.text = tr(w.shop_name(b.def_id))
 		_body.text = ItemInfo.building_stats(b)
 	elif e != null:
 		_title.text = tr("Gegner")

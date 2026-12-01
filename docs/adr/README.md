@@ -18,3 +18,4 @@ Format: Status (Proposed/Accepted/Deprecated/Superseded by ADR-xxxx), Kontext, E
 | 0013 | CORE_IDEA.md als verbindliche Spielgrundlage |
 | 0014 | Netzwerk-Protokoll und Lockstep-Details |
 | 0015 | Tick-Phasen, Gegner-Raster und Saturation |
+| 0016 | Maze-Feld, Turmgröße 1x1 und deterministische Wegsuche |
