@@ -430,7 +430,8 @@ func _resolve_draw(player: int, keep_id: int) -> void:
 
 ## Ersetzt einen Turm durch einen Stein derselben Kachel (Hindernis bleibt, Felder aendern sich nicht).
 func _to_stone(b: Building) -> void:
-	var stone := Tower.new(shop_defs[rules["draw"]["stone"]], b.cell, b.owner_id)   # paid = Steinpreis
+	var stone := Tower.new(shop_defs[rules["draw"]["stone"]], b.cell, b.owner_id)
+	stone.paid = 0   # Hand-Steine sind geschenkt (sonst Gold-Farm): nur gekaufte Steine erstatten
 	b.alive = false
 	note_death()
 	add_entity(stone)
