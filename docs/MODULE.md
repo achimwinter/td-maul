@@ -23,20 +23,20 @@
 | Pfad | Verantwortung |
 |---|---|
 | `scripts/core/` | `EventBus`, `RngStreams`, `Registry` (lädt data/), `SaveService` (user://), `Settings`, `Log` |
-| `scripts/sim/` | `SimWorld` (Tick-Loop, zweiphasig: Gegner/Director, dann Gebäude; Snapshot/State-Hash, Raster-Zielsuche), `Command` + `commands/` (Build, Sell, Ready, Keep, Combine; Katalog `CommandCatalog`; Bau-Prüfung `SimWorld.try_build`, rein lesend `preview_build`; Bereit-Abstimmung `roster`/`ready_flags`, ADR-0017; Zug-Mechanik `hands`/`drawn`, ADR-0018), `StateHash`, `SimEntity` |
-| `scripts/sim/map/` | `MapDef` (40x40-Feld, Spawn/Checkpoints/Ziel, Zonen, Hindernisse, Flowfields, Fingerprint), `MapGen` (seedbasierte Checkpoint-Platzierung), `Pathing` (Integer-BFS-Flowfield, fester Tie-Break; ADR-0016) |
-| `scripts/sim/enemies/` | `Enemy` (folgt dem Flowfield, Typ aus `rules.enemy_types`), `WaveDirector` (Bau-/Wellenphase, Typ-Plan, HP-Wachstum) |
-| `scripts/sim/buildings/` | `Building`, `Tower` (1x1, single/area/slow/poison/stone, Hitscan, Besitzer bekommt Kill-Gold) |
+| `scripts/sim/` (gemeinsam: `Command`, `StateHash`, `SimEntity`) und `scripts/sim_maul/` | `SimWorld` (Tick-Loop, zweiphasig: Gegner/Director, dann Gebäude; Snapshot/State-Hash, Raster-Zielsuche), `Command` + `commands/` (Build, Sell, Ready, Keep, Combine; Katalog `CommandCatalog`; Bau-Prüfung `SimWorld.try_build`, rein lesend `preview_build`; Bereit-Abstimmung `roster`/`ready_flags`, ADR-0017; Zug-Mechanik `hands`/`drawn`, ADR-0018), `StateHash`, `SimEntity` |
+| `scripts/sim_maul/map/` | `MapDef` (40x40-Feld, Spawn/Checkpoints/Ziel, Zonen, Hindernisse, Flowfields, Fingerprint), `MapGen` (seedbasierte Checkpoint-Platzierung), `Pathing` (Integer-BFS-Flowfield, fester Tie-Break; ADR-0016) |
+| `scripts/sim_maul/enemies/` | `Enemy` (folgt dem Flowfield, Typ aus `rules.enemy_types`), `WaveDirector` (Bau-/Wellenphase, Typ-Plan, HP-Wachstum) |
+| `scripts/sim_maul/buildings/` | `Building`, `Tower` (1x1, single/area/slow/poison/stone, Hitscan, Besitzer bekommt Kill-Gold) |
 | `scripts/net/` | `Transport` (WebRTC), `Signaling` (Copy/Paste, später Relay), `Lobby`, `LockstepSession`, `ResyncService` |
 | `scripts/view/` | Sim->Node-Brücke: Sprites, Animationen, Partikel, Kamera, Lichter, Treffer-Feedback („Juice“) |
-| `scripts/view/` im Detail | `WorldView` (Sprites, y-Sortierung, Effekte, konsumiert `runner.shots`/`runner.events`), `TerrainView` (TileMapLayer-Boden, Weg-Autotiling, Deko mit Wind-Shader), `ParticleFx` (gepoolte CPUParticles2D), `Art` (Atlas/Manifest-Zugriff `assets/sprites/world.json`), `CameraRig`. Nur lesend auf der Sim; Ereignisse kommen aus `world.events`/`world.fired`, nie aus privaten Sim-Feldern. |
+| `scripts/view/` + `scripts/view_maul/` im Detail | `WorldView` (Sprites, y-Sortierung, Effekte, konsumiert `runner.shots`/`runner.events`), `TerrainView` (TileMapLayer-Boden, Weg-Autotiling, Deko mit Wind-Shader), `ParticleFx` (gepoolte CPUParticles2D), `Art` (Atlas/Manifest-Zugriff `assets/sprites/world.json`), `CameraRig`. Nur lesend auf der Sim; Ereignisse kommen aus `world.events`/`world.fired`, nie aus privaten Sim-Feldern. |
 | `scripts/ui/` + `ui/` | Hauptmenü, Lobby, HUD (Kopfzeile mit Gold je Spieler/Phase/Leben/Welle/Weglänge/Bereit/Weg-Overlay, Turmwahl, Auswahl + Verkaufen), Tutorial, Optionen; reine Modelle `HudModel` (Texte/Zustände) und `BuildPreview` (Geisterbild: Grund, neuer Weg), beide headless getestet; `UiTheme` (zentrales Theme mit Typ-Varianten, Icons aus dem Atlas) |
 | `assets/` | `sprites/` (Atlas), `tiles/` (Terrain-/Deko-Tileset), `particles/`, `shaders/`, `audio/`, `fonts/` + Import-Konventionen; erzeugt mit `tools/art/` (siehe `docs/ART.md`) |
-| `data/` | `towers/`, `enemies/`, `waves/`, `relics/`, `events/`, `maps/` |
+| `data/maul/` | `rules.json`, `shop/`; früher `towers/`, `enemies/`, `waves/`, `relics/`, `events/`, `maps/` |
 | `tests/` | GUT/gdUnit4: Sim-Tests headless, Determinismus-Test (gleicher Seed+Commands = gleicher Hash) |
 
 ## Zwei Spielmodi (ADR-0019, im Umbau)
-Zielbild: gemeinsam `core/`, `net/`, `audio/`, `sim/{command,state_hash,fx,sim_base}`, `view/` (CameraRig, ParticleFx, Art), `ui/` (UiTheme, Menü); je Modus `sim_<modus>/`, `view_<modus>/`, `ui_<modus>/`, `data/<modus>/`; `modes/` (`GameMode`, `ModeRegistry`) verbindet sie. Bis PR 2 liegt alles noch in den alten Pfaden (nur Maul aktiv). Details/Layout: `docs/MIGRATION_ZWEI_MODI.md`.
+Zielbild: gemeinsam `core/`, `net/`, `audio/`, `sim/{command,state_hash,fx,sim_base}`, `view/` (CameraRig, ParticleFx, Art), `ui/` (UiTheme, Menü); je Modus `sim_<modus>/`, `view_<modus>/`, `ui_<modus>/`, `data/<modus>/`; `modes/` (`GameMode`, `ModeRegistry`) verbindet sie. Seit PR 2 liegen Maul-Sim/View/UI/Daten unter `sim_maul/`, `view_maul/`, `ui_maul/`, `data/maul/` und die Maul-Tests unter `tests/maul/` (Klassennamen unverändert); Rogue folgt in PR 5. Details/Layout: `docs/MIGRATION_ZWEI_MODI.md`.
 
 ## Abhängigkeitsregeln
 - Zielregeln mit Modi: `modes/` darf `sim_*`, `view_*`, `ui_*` kennen; `sim_*` kennen weder `modes/` noch einander; `net/` kennt nur `SimBase`/`Command`.

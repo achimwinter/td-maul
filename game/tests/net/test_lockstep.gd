@@ -1,8 +1,8 @@
 extends "res://tests/test_case.gd"
 ## Lockstep ueber LoopbackTransport: mehrere Sessions im selben Prozess (ohne zwei Godot-Prozesse).
 
-var _rules: Dictionary = Registry.load_json("res://data/rules.json")
-var _shop: Dictionary = Registry.load_dir("res://data/shop")
+var _rules: Dictionary = Registry.load_json("res://data/maul/rules.json")
+var _shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 
 class Rig:
 	extends RefCounted

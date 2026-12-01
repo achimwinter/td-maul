@@ -6,10 +6,10 @@ extends "res://tests/test_case.gd"
 ## Regeln der Daten, aber mit sehr viele Leben: die Test-Spieler sind schwach, das Spiel soll nicht vor
 ## dem Testziel enden (unabhaengig vom Balancing in data/).
 var _rules: Dictionary = _long_rules()
-var _shop: Dictionary = Registry.load_dir("res://data/shop")
+var _shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 
 static func _long_rules() -> Dictionary:
-	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
 	r["lives"] = 1000000
 	return r
 

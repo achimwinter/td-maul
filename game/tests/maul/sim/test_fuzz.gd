@@ -6,12 +6,12 @@ const TICKS := 2500
 const SEEDS := [1, 2, 3, 4]
 
 func _world(seed_value: int) -> SimWorld:
-	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
 	r["wave"]["first_build_ticks"] = 1200   # lange Bauphase: Bauen/Verkaufen nur dort (#6)
 	r["wave"]["build_ticks"] = 300
 	r["lives"] = 1000000
 	var w := SimWorld.new(seed_value)
-	w.setup(r, Registry.load_dir("res://data/shop"))
+	w.setup(r, Registry.load_dir("res://data/maul/shop"))
 	for p in w.golds.size():
 		w.golds[p] = 3000
 	return w

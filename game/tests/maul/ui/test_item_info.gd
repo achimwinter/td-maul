@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 ## Anzeige-Texte aus den Daten (ItemInfo): Werte muessen aus den Shop-Definitionen kommen.
 
 func test_tower_texts_from_data() -> void:
-	var shop := Registry.load_dir("res://data/shop")
+	var shop := Registry.load_dir("res://data/maul/shop")
 	var single: Dictionary = shop["single"]
 	var line := ItemInfo.stat_line(single)
 	assert_true(line.contains("%d" % int(single["damage"])), line)
@@ -13,12 +13,12 @@ func test_tower_texts_from_data() -> void:
 	assert_ne(ItemInfo.role_text(single), ItemInfo.role_text(area))
 
 func test_tooltip_contains_name_hotkey_and_price() -> void:
-	var shop := Registry.load_dir("res://data/shop")
+	var shop := Registry.load_dir("res://data/maul/shop")
 	var tip := ItemInfo.shop_tooltip("Einzelturm", shop["single"], 33, 1)
 	assert_true(tip.contains("33") and tip.contains("[1]") and tip.contains("Einzelturm"), tip)
 
 func test_every_shop_item_has_description() -> void:
-	var shop := Registry.load_dir("res://data/shop")
+	var shop := Registry.load_dir("res://data/maul/shop")
 	for id in shop:
 		assert_true(ItemInfo.role_text(shop[id]) != "", id)
 		assert_true(ItemInfo.stat_line(shop[id]) != "" or shop[id]["mode"] == "stone", id)

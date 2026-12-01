@@ -8,8 +8,8 @@ func _pump(hub: LoopbackHub, a: LockstepSession, b: LockstepSession, n: int) -> 
 		b.poll()
 
 func test_two_runners_in_lockstep_and_speed_locked() -> void:
-	var rules: Dictionary = Registry.load_json("res://data/rules.json")
-	var shop: Dictionary = Registry.load_dir("res://data/shop")
+	var rules: Dictionary = Registry.load_json("res://data/maul/rules.json")
+	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 	rules["start_gold"] = 500
 	var hub := LoopbackHub.new(3)
 	var content := SimWorld.content_hash_of(rules, shop)
