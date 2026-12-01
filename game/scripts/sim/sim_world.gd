@@ -70,6 +70,8 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 		_levelup_by_id[o["id"]] = o
 	var m: Dictionary = rules["map"]
 	map = MapDef.generate(rng, m["width"], m["height"], m["roads"], m["margin"])
+	if map.is_fallback:
+		push_warning("SimWorld: Fallback-Karte (Kreuz) statt Zufallskarte, Seed %d" % run_seed)
 	gold = rules["start_gold"]
 	exp_needed = rules["levels"]["exp_base"]
 	base_hp = rules["base_hp"]
@@ -302,6 +304,8 @@ func step() -> void:
 		return
 	fired.clear()
 	events.clear()
+	if tick == 0 and map != null and map.is_fallback:
+		events.append({"type": "map_fallback"})   # Kreuz-Karte statt Zufallskarte (nicht still, #113)
 	var cmds: Array = _pending.get(tick, [])
 	cmds.sort_custom(SimWorld._command_order)
 	for c in cmds:

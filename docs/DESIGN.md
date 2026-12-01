@@ -7,7 +7,7 @@
 |---|---|
 | Gebiet 100x100 Kacheln | `MapGen` erzeugt seedbasiert ein 100x100-Raster |
 | Basis zufällig platziert | Zufallsposition mit Randabstand (>= 12 Kacheln zum Rand) |
-| Straßen von Rand zur Basis, zufällig, nie seitlich benachbart | Mehrere Straßen (Standard 4), jede endet an einer anderen der 4 Seiten-Nachbarkacheln der Basis; zufällige Wege (Dijkstra mit Zufallskosten); Zellen anderer Straßen und deren Seitennachbarn sind gesperrt |
+| Straßen von Rand zur Basis, zufällig, nie seitlich benachbart | Mehrere Straßen (Standard 4), jede endet an einer anderen der 4 Seiten-Nachbarkacheln der Basis; zufällige Wege (gewichtetes A* mit Zufallskosten, ADR-0015); Zellen anderer Straßen und deren Seitennachbarn sind gesperrt |
 | Gegner: 1 Straßenkachel/s | exakt 1 Kachel pro Sekunde (Sim läuft mit 20 Ticks/s, 50/1000 Kachel pro Tick) |
 | Jede Welle spawnt vom Rand | Spawn am Straßenanfang am Spielfeldrand |
 | Konstante EXP/Gold beim Tod | Werte in `data/rules.json` |

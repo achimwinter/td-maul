@@ -22,8 +22,9 @@ static var last_attempts := 0
 
 ## Ergebnis: {"base", "roads": Array[Array[Vector2i]] (Rand -> ... -> Basis, Basis als letzte Kachel),
 ## "width", "height" (ggf. auf Mindestgröße angehoben), "fallback": bool}.
-## `progress`: optionaler Callable(attempt:int, roads_done:int, road_count:int), z.B. für Ladebalken.
-static func generate(rng: RngStreams, width: int, height: int, road_count: int, margin: int, progress := Callable()) -> Dictionary:
+## Die Generierung läuft synchron auf dem Hauptthread; ein Fortschritts-Callback könnte dort nichts zeichnen
+## (kein Frame dazwischen) und wurde daher entfernt (#113).
+static func generate(rng: RngStreams, width: int, height: int, road_count: int, margin: int) -> Dictionary:
 	width = maxi(width, MIN_SIZE)
 	height = maxi(height, MIN_SIZE)
 	road_count = clampi(road_count, 1, 4)
@@ -32,7 +33,7 @@ static func generate(rng: RngStreams, width: int, height: int, road_count: int, 
 		push_warning("MapGen: margin %d ausserhalb 1..%d, wird begrenzt" % [margin, max_margin])
 		margin = clampi(margin, 1, max_margin)
 	for attempt in MAX_ATTEMPTS:
-		var res := _attempt(rng, width, height, road_count, margin, attempt, progress)
+		var res := _attempt(rng, width, height, road_count, margin)
 		if not res.is_empty():
 			last_attempts = attempt + 1
 			res["width"] = width
@@ -59,7 +60,7 @@ static func fallback(width: int, height: int, road_count: int) -> Dictionary:
 		roads.append(path)
 	return {"base": base, "roads": roads, "width": width, "height": height, "fallback": true}
 
-static func _attempt(rng: RngStreams, w: int, h: int, road_count: int, margin: int, attempt: int, progress: Callable) -> Dictionary:
+static func _attempt(rng: RngStreams, w: int, h: int, road_count: int, margin: int) -> Dictionary:
 	var base := Vector2i(rng.between("mapgen", margin, w - 1 - margin), rng.between("mapgen", margin, h - 1 - margin))
 	# Zielkacheln = Seitennachbarn der Basis, zufällig gemischt
 	var targets: Array[Vector2i] = []
@@ -95,8 +96,6 @@ static func _attempt(rng: RngStreams, w: int, h: int, road_count: int, margin: i
 			_mark(forbidden, w, h, c, true)
 		path.append(base)
 		roads.append(path)
-		if progress.is_valid():
-			progress.call(attempt, r + 1, road_count)
 	return {"base": base, "roads": roads}
 
 ## Setzt die Kachel (und optional ihre 4 Seitennachbarn) in der Bitmap.

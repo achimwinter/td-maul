@@ -73,13 +73,29 @@ func test_invalid_parameters_do_not_crash() -> void:
 	var m2 := MapDef.generate(RngStreams.new(1), 40, 40, 4, 99)  # Rand groesser als die Karte
 	assert_eq(m2.roads.size(), 4)
 
-func test_progress_callback_and_determinism() -> void:
-	var calls := []
-	var a := MapDef.generate(RngStreams.new(8), 40, 40, 4, 6, func(att, done, total): calls.append([att, done, total]))
+func test_generation_is_deterministic() -> void:
+	var a := MapDef.generate(RngStreams.new(8), 40, 40, 4, 6)
 	var b := _gen(8)
 	assert_eq(a.roads, b.roads)
-	assert_true(calls.size() >= 4)
-	assert_eq(calls[-1][1], 4)
+	assert_eq(a.fingerprint(), b.fingerprint())
+
+func test_fallback_is_not_silent_in_simworld() -> void:
+	## #113: Fallback-Karte setzt is_fallback und loest im ersten Tick das Event "map_fallback" aus.
+	var rules: Dictionary = Registry.load_json("res://data/rules.json")
+	var shop: Dictionary = Registry.load_dir("res://data/shop")
+	var w := SimWorld.new(1)
+	w.setup(rules, shop)
+	w.step()
+	assert_true(not w.map.is_fallback)
+	assert_true(not w.events.any(func(e): return e["type"] == "map_fallback"))
+	var f := SimWorld.new(1)
+	f.setup(rules.duplicate(true), shop)
+	f.map = MapDef.from_gen(MapGen.fallback(100, 100, 4))
+	assert_true(f.map.is_fallback)
+	f.step()
+	assert_true(f.events.any(func(e): return e["type"] == "map_fallback"))
+	f.step()
+	assert_true(not f.events.any(func(e): return e["type"] == "map_fallback"), "nur im ersten Tick")
 
 func test_default_size_100() -> void:
 	var m := _gen(1, 100, 100, 4, 12)

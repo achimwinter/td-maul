@@ -17,3 +17,4 @@ Format: Status (Proposed/Accepted/Deprecated/Superseded by ADR-xxxx), Kontext, E
 | 0012 | Eigener minimaler Test-Runner |
 | 0013 | CORE_IDEA.md als verbindliche Spielgrundlage |
 | 0014 | Netzwerk-Protokoll und Lockstep-Details |
+| 0015 | Tick-Phasen, Gegner-Raster und Saturation |

@@ -10,9 +10,13 @@ var is_fallback := false     ## true: Kreuz-Karte statt Zufallskarte (Suche erfo
 var _fingerprint := 0         ## Cache fuer fingerprint()
 var _road_cells := {}        ## Vector2i -> Straßenindex
 
-## Schlägt nie fehl: ungültige Maße werden begrenzt, bei erfolgloser Suche greift MapGen.fallback.
-static func generate(rng: RngStreams, w: int, h: int, road_count: int, margin: int, progress := Callable()) -> MapDef:
-	var g := MapGen.generate(rng, w, h, road_count, margin, progress)
+## Schlägt nie fehl: ungültige Maße werden begrenzt, bei erfolgloser Suche greift MapGen.fallback
+## (`is_fallback` = true; push_warning, SimWorld meldet zusätzlich das Event "map_fallback").
+static func generate(rng: RngStreams, w: int, h: int, road_count: int, margin: int) -> MapDef:
+	return from_gen(MapGen.generate(rng, w, h, road_count, margin))
+
+## Baut die Karte aus einem MapGen-Ergebnis (auch `MapGen.fallback`).
+static func from_gen(g: Dictionary) -> MapDef:
 	var m := MapDef.new()
 	m.width = g["width"]
 	m.height = g["height"]
