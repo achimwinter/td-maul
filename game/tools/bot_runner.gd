@@ -10,7 +10,7 @@ extends SceneTree
 ##   --md=PFAD            Markdown-Auswertung zusaetzlich in Datei schreiben
 ##   --levelup=a,b,c,d    Level-up-Prioritaet ueberschreiben (Ablation), Strategie-Name bekommt Suffix
 ##   --bot=k=v,...        Bot-Parameter ueberschreiben (Ablation): upgrade_share, switch_wave, w_single/w_area/w_gold_gen/w_exp_gen
-##   --set=a.b=v,c.d=v    rules.json-Werte fuer Szenarien ueberschreiben (nur Laufzeit, Daten bleiben unveraendert)
+##   --set=a.b=v,c.d=v    rules.json-Werte fuer Szenarien ueberschreiben (nur Laufzeit, Daten bleiben unveraendert); Level-up: levelup.<option_id>.amount=N
 ##   --verbose            jedes Spiel einzeln ausgeben
 
 const BotScript := preload("res://tools/bot.gd")
@@ -29,6 +29,11 @@ func _init() -> void:
 	for kv in String(opts["set"]).split(",", false):
 		var parts := kv.split("=")
 		var path := parts[0].split(".")
+		if path[0] == "levelup" and path.size() == 3:   # levelup.<option_id>.amount=N
+			for opt in rules["levelup"]["options"]:
+				if opt["id"] == path[1]:
+					opt[path[2]] = int(parts[1])
+			continue
 		var node: Dictionary = shop[path[0]] if shop.has(path[0]) else rules
 		for i in range(0 if node == rules else 1, path.size() - 1):
 			node = node[path[i]]
