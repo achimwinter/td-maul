@@ -28,14 +28,8 @@ jobs:
           mkdir -p "$HOME/.local/share/godot" "$HOME/.config/godot"
           cp -r /root/.local/share/godot/export_templates "$HOME/.local/share/godot/"
           ls "$HOME/.local/share/godot/export_templates"/*
-      - name: Build-ID schreiben
-        run: echo -n "$GITHUB_SHA" | cut -c1-8 > game/build_id.txt
       - name: Web-Export
-        run: |
-          mkdir -p build
-          cd game
-          godot --headless --import || true
-          godot --headless --export-release "Web" ../build/index.html
+        run: ./tools/web/build.sh release
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

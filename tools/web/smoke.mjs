@@ -12,7 +12,7 @@ const PORT = 9351;
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'td-smoke-'));
 const p = spawn(CHROME, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
-  '--remote-debugging-port=' + PORT, '--user-data-dir=' + dir, '--window-size=1280,720', 'about:blank'], { stdio: 'ignore' });
+  '--remote-debugging-port=' + PORT, '--user-data-dir=' + dir, '--window-size=1280,720', ...(process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ') : []), 'about:blank'], { stdio: 'ignore' });
 let targets;
 for (let i = 0; i < 50; i++) {
   try { targets = await (await fetch(`http://localhost:${PORT}/json`)).json(); if (targets.find(t => t.type === 'page')) break; } catch {}
@@ -31,6 +31,8 @@ ws.addEventListener('message', (e) => {
 });
 const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
+const W = Number(process.env.WIDTH || 1280), H = Number(process.env.HEIGHT || 720);   // Viewport (z.B. 1200x630 fuer das OG-Bild)
+await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
 await send('Page.navigate', { url: URL });
 const ev = async (x) => (await send('Runtime.evaluate', { expression: x, returnByValue: true })).result?.result?.value;
 let ok = false; const t0 = Date.now();
@@ -41,9 +43,9 @@ while (Date.now() - t0 < 90000) {
 }
 await sleep(4000);
 console.log(`Canvas bereit: ${ok} nach ${Date.now() - t0} ms; Titel: ${await ev('document.title')}`);
-if (process.env.SOLO) {   // Solo-Start anklicken (Menue-Button bei 1280x720-Viewport), Kartengenerierung abwarten
+if (process.env.SOLO) {   // Solo-Start anklicken (Menue-Button, mittig bei ca. 47 % Hoehe), Kartengenerierung abwarten
   for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
-    await send('Input.dispatchMouseEvent', { type, x: 640, y: 244, button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type, x: W / 2, y: Math.round(H * 0.4714), button: 'left', clickCount: 1 });
   await sleep(Number(process.env.SOLO) * 1000);
 }
 if (process.env.SHOT) {

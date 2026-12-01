@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<meta name="description" content="Roguelike-Tower-Defense im Browser: Solo oder Koop zu zweit, ohne Installation.">
+		<meta name="theme-color" content="#0f141c">
+		<meta property="og:type" content="website">
+		<meta property="og:title" content="TD Rogue">
+		<meta property="og:description" content="Roguelike-Tower-Defense im Browser: Solo oder Koop zu zweit, ohne Installation.">
+		<meta property="og:url" content="https://achimwinter.github.io/td-rogue/">
+		<meta property="og:image" content="https://achimwinter.github.io/td-rogue/og.png">
+		<meta name="twitter:card" content="summary_large_image">
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: #e0e6f0;
+	background-color: #0f141c;
+	overflow: hidden;
+	touch-action: none;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status {
+	position: absolute;
+	inset: 0;
+	background-color: #0f141c;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	gap: 0.8rem;
+}
+
+#status h1 {
+	margin: 0;
+	font-size: 2.2rem;
+	letter-spacing: 0.05em;
+}
+
+#status-progress {
+	width: min(24rem, 70%);
+	height: 0.9rem;
+}
+
+#status-text {
+	font-size: 0.95rem;
+	color: #9aa6ba;
+	min-height: 1.3em;
+	text-align: center;
+	padding: 0 1rem;
+}
+
+#status-notice {
+	display: none;
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	line-height: 1.4;
+	margin: 0 2rem;
+	padding: 1rem;
+	max-width: 32rem;
+	text-align: center;
+}
+
+#status-notice button {
+	margin-top: 0.8rem;
+	padding: 0.4rem 1.2rem;
+	font: inherit;
+	cursor: pointer;
+}
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Dein Browser unterstuetzt das Canvas-Element nicht.
+		</canvas>
+
+		<div id="status">
+			<h1>TD Rogue</h1>
+			<progress id="status-progress" max="100"></progress>
+			<div id="status-text">Lade Spiel &hellip;</div>
+			<div id="status-notice"></div>
+			<noscript>TD Rogue braucht JavaScript.</noscript>
+		</div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const overlay = document.getElementById('status');
+	const progress = document.getElementById('status-progress');
+	const text = document.getElementById('status-text');
+	const notice = document.getElementById('status-notice');
+
+	function fail(lines) {
+		progress.style.display = 'none';
+		text.style.display = 'none';
+		notice.replaceChildren();
+		lines.forEach((l) => {
+			notice.appendChild(document.createTextNode(l));
+			notice.appendChild(document.createElement('br'));
+		});
+		const b = document.createElement('button');
+		b.textContent = 'Neu laden';
+		b.onclick = () => location.reload();
+		notice.appendChild(b);
+		notice.style.display = 'block';
+	}
+
+	// Eigene, verstaendliche Pruefung vor dem Engine-Start (Engine.getMissingFeatures kennt nur Englisch).
+	const problems = [];
+	if (typeof WebAssembly !== 'object') {
+		problems.push('WebAssembly fehlt. Bitte einen aktuellen Browser (Chrome, Firefox, Edge, Safari) verwenden.');
+	}
+	try {
+		const probe = document.createElement('canvas');
+		if (!probe.getContext('webgl2')) {
+			problems.push('WebGL 2 ist nicht verfuegbar. Bitte Hardwarebeschleunigung aktivieren oder einen anderen Browser verwenden.');
+		}
+	} catch (e) {
+		problems.push('WebGL 2 konnte nicht initialisiert werden.');
+	}
+	const missing = problems.length ? [] : Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (problems.length || missing.length) {
+		fail(['Das Spiel kann in diesem Browser nicht starten.'].concat(problems, missing.length ? ['Fehlende Funktionen: ' + missing.join(', ')] : []));
+		return;
+	}
+
+	const mb = (n) => (n / 1048576).toFixed(1);
+	engine.startGame({
+		onProgress: function (current, total) {
+			if (current > 0 && total > 0) {
+				progress.max = total;
+				progress.value = current;
+				text.textContent = current < total
+					? 'Lade Spiel … ' + mb(current) + ' von ' + mb(total) + ' MB (nur beim ersten Mal, danach aus dem Cache)'
+					: 'Engine startet …';
+			} else {
+				progress.removeAttribute('value');
+			}
+		},
+	}).then(() => {
+		overlay.remove();
+	}, (err) => {
+		console.error(err);
+		fail(['Fehler beim Laden des Spiels.', (err && err.message) ? err.message : String(err)]);
+	});
+}());
+		</script>
+	</body>
+</html>

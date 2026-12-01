@@ -4,6 +4,7 @@ game/.import/
 *.translation
 # Export-Output
 build/*
+build-debug/
 !build/.gitkeep
 # OS / Editor
 .DS_Store
