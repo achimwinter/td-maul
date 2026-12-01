@@ -10,7 +10,7 @@ extends SceneTree
 ##   --md=PFAD            Markdown-Auswertung zusaetzlich in Datei schreiben
 ##   --levelup=a,b,c,d    Level-up-Prioritaet ueberschreiben (Ablation), Strategie-Name bekommt Suffix
 ##   --bot=k=v,...        Bot-Parameter ueberschreiben (Ablation): upgrade_share, switch_wave, w_single/w_area/w_gold_gen/w_exp_gen
-##   --set=a.b=v,c.d=v    rules.json-Werte fuer Szenarien ueberschreiben (nur Laufzeit, Daten bleiben unveraendert); Level-up: levelup.<option_id>.amount=N
+##   --set=a.b=v,c.d=v    rules.json-Werte fuer Szenarien ueberschreiben (nur Laufzeit, Daten bleiben unveraendert); Level-up: levelup.<option_id>.amount=N; unbekannte Schluessel => Fehler (Exit 2)
 ##   --verbose            jedes Spiel einzeln ausgeben
 
 const BotScript := preload("res://tools/bot.gd")
@@ -27,17 +27,11 @@ func _init() -> void:
 	var rules: Dictionary = Registry.load_json("res://data/rules.json")
 	var shop: Dictionary = Registry.load_dir("res://data/shop")
 	for kv in String(opts["set"]).split(",", false):
-		var parts := kv.split("=")
-		var path := parts[0].split(".")
-		if path[0] == "levelup" and path.size() == 3:   # levelup.<option_id>.amount=N
-			for opt in rules["levelup"]["options"]:
-				if opt["id"] == path[1]:
-					opt[path[2]] = int(parts[1])
-			continue
-		var node: Dictionary = shop[path[0]] if shop.has(path[0]) else rules
-		for i in range(0 if node == rules else 1, path.size() - 1):
-			node = node[path[i]]
-		node[path[-1]] = int(parts[1])
+		var err := _apply_set(rules, shop, kv)
+		if err != "":
+			printerr("--set %s: %s" % [kv, err])
+			quit(2)
+			return
 	var names: Array = Array(BotScript.STRATEGIES.keys()) if opts["strategy"] == "all" else Array(String(opts["strategy"]).split(","))
 	var n_seeds := int(opts["seeds"])
 	var base := int(opts["seed-base"])
@@ -112,3 +106,28 @@ func _markdown(rows: Array, names: Array, max_ticks: int) -> String:
 			out += " %s |" % (str(_median(v)) if not v.is_empty() else "-")
 		out += "\n"
 	return out
+
+## Wendet `pfad=wert` auf rules/shop an. Alle Schluessel inkl. des letzten muessen existieren (Tippfehler
+## duerfen keinen stillen neuen Key anlegen). Gibt "" oder eine Fehlermeldung zurueck.
+static func _apply_set(rules: Dictionary, shop: Dictionary, kv: String) -> String:
+	var parts := kv.split("=")
+	if parts.size() != 2 or not parts[1].is_valid_int():
+		return "erwartet pfad=ganzzahl"
+	var path := parts[0].split(".")
+	if path[0] == "levelup" and path.size() == 3:   # levelup.<option_id>.amount=N
+		for opt in rules["levelup"]["options"]:
+			if opt["id"] == path[1]:
+				if not opt.has(path[2]):
+					return "unbekannter Schluessel '%s' in levelup.%s" % [path[2], path[1]]
+				opt[path[2]] = int(parts[1])
+				return ""
+		return "unbekannte Level-up-Option '%s'" % path[1]
+	var node: Dictionary = shop[path[0]] if shop.has(path[0]) else rules
+	for i in range(0 if node == rules else 1, path.size() - 1):
+		if not (node.get(path[i]) is Dictionary):
+			return "unbekannter Zwischenschluessel '%s'" % path[i]
+		node = node[path[i]]
+	if not node.has(path[-1]):
+		return "unbekannter Schluessel '%s'" % path[-1]
+	node[path[-1]] = int(parts[1])
+	return ""

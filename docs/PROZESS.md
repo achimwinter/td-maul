@@ -57,7 +57,7 @@ Scrum-light für ein kleines Team (Mensch + KI-Rollen aus `.claude/agents/`). Zi
 | Export-Smoke | Web-Export läuft durch | jeder PR |
 | Bot-Balancing | automatische Runs, Siegrate/Kurven | nightly/pro Sprint |
 | Manuell | Spielgefühl, Koop zu zweit, Browser (Chrome, Firefox) | pro Sprint-Review |
-- CI-Workflows: `.github/workflows/ci.yml` (PR) und `deploy.yml` (main).
+- CI-Workflows: `.github/workflows/ci.yml` (PR), `deploy.yml` (main), `balance.yml` (nightly + manuell: Bot-Läufe, Tabelle in der Job-Summary, kein PR-Gate) und `release.yml` (Tag `v*`: Tests, Web-Export, GitHub Release; Ablauf `docs/RELEASE.md`).
 - Jeder `SCRIPT ERROR` im Testlauf lässt die CI fehlschlagen (auch wenn alle Tests grün sind).
 - Flaky Tests werden sofort isoliert und als Bug mit Priorität behandelt, nicht ignoriert.
 

@@ -18,7 +18,7 @@
 
 ## Ordner
 - `game/` Godot-Projekt (`project.godot`)
-  - `scenes/`, `scripts/{autoload,towers,enemies,roguelike,net}`, `assets/`, `data/` (Türme/Gegner/Relikte als `.tres`/JSON), `ui/`
+  - `scenes/`, `scripts/{audio,autoload,core,net,sim,ui,view}` (Details: `docs/MODULE.md`; `roguelike/` ist für die Meta-Progression geplant, existiert noch nicht), `assets/`, `data/` (Regeln und Shop als JSON), `locale/`, `tests/`, `tools/`
 - `build/` Export-Output (ignoriert)
 - `.github/workflows/deploy.yml` baut bei Push auf `main` und deployt auf Pages
 
