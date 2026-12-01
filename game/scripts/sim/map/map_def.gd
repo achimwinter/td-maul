@@ -65,6 +65,7 @@ func is_buildable(cell: Vector2i) -> bool:
 	return in_bounds(cell) and _zone[cell.y * width + cell.x] == 0 and _solid[cell.y * width + cell.x] == 0
 
 func set_solid(cell: Vector2i, v: bool) -> void:
+	_probe_cell = Vector2i(-1, -1)
 	_solid[cell.y * width + cell.x] = 1 if v else 0
 
 func _compute_fields() -> Array[PackedInt32Array]:
@@ -76,48 +77,98 @@ func _compute_fields() -> Array[PackedInt32Array]:
 func rebuild_fields() -> void:
 	_fields = _compute_fields()
 	fields_version += 1
+	_probe_cell = Vector2i(-1, -1)
 
-## Probeweise Hindernisse setzen (`cell` blockiert), pruefen, ob `check` mit den neuen Feldern ok ist
-## (Callable(fields) -> bool); bei Erfolg bleiben Hindernis und Felder, sonst Rueckgabe zum alten Stand.
-func try_block(cell: Vector2i, check: Callable) -> bool:
-	set_solid(cell, true)
-	var f := _compute_fields()
-	if not path_exists_in(f) or not check.call(f):
-		set_solid(cell, false)
-		return false
-	_fields = f
-	fields_version += 1
+var fast_path_enabled := true    ## nur Tests (Gegenprobe Schnellpfad = volle BFS)
+var fast_hits := 0               ## Statistik fuer Tests/Bench, nicht im Hash
+var slow_runs := 0
+var _probe_cell := Vector2i(-1, -1)
+var _probe_fields: Array[PackedInt32Array] = []
+
+## Felder, wenn `cell` zusaetzlich blockiert waere (#4). Rein lesend (arbeitet auf einer Kopie der Hindernisse) und
+## mit Ergebnis-Teilung: Vorschau, Pruefung und der echte Bau derselben Kachel rechnen nur einmal
+## (Cache: letzte Kachel, verworfen bei jeder Aenderung der Hindernisse). Je Teilstrecke gilt ein exakter Schnellpfad
+## (`_leg_unaffected`): aendert die Kachel kein Feld ausser sich selbst, wird nur kopiert statt neu gerechnet;
+## sonst BFS nur fuer diese Teilstrecke. Leeres Array: Kachel nicht bebaubar.
+func fields_if_blocked(cell: Vector2i) -> Array[PackedInt32Array]:
+	if not is_buildable(cell):
+		return []
+	if cell == _probe_cell:
+		return _probe_fields
+	var idx := cell.y * width + cell.x
+	var solid2 := _solid.duplicate()
+	solid2[idx] = 1
+	var out: Array[PackedInt32Array] = []
+	for leg in _targets.size():
+		var f: PackedInt32Array = _fields[leg]
+		if fast_path_enabled and _leg_unaffected(f, cell):
+			var g := f.duplicate()
+			g[idx] = Pathing.UNREACHABLE
+			out.append(g)
+			fast_hits += 1
+		else:
+			out.append(Pathing.flowfield(width, height, solid2, _targets[leg]))
+			slow_runs += 1
+	_probe_cell = cell
+	_probe_fields = out
+	return out
+
+## Probe-Cache leeren (Tests/Bench).
+func invalidate_probe() -> void:
+	_probe_cell = Vector2i(-1, -1)
+
+## Exakter Schnellpfad: Aendert das Blockieren von `cell` das Feld `f` fuer keine andere Kachel? Das gilt, wenn `cell`
+## unerreichbar ist oder jeder Nachbar mit Distanz(cell)+1 noch einen weiteren Nachbarn mit Distanz(cell) hat
+## (dann behaelt jede Kachel einen kuerzesten Weg an `cell` vorbei, per Induktion ueber die Distanz).
+func _leg_unaffected(f: PackedInt32Array, cell: Vector2i) -> bool:
+	var d := f[cell.y * width + cell.x]
+	if d < 0:
+		return true
+	for dir in Pathing.DIRS:
+		var n := cell + dir
+		if not in_bounds(n) or f[n.y * width + n.x] != d + 1:
+			continue
+		var has_other := false
+		for dir2 in Pathing.DIRS:
+			var m := n + dir2
+			if m != cell and in_bounds(m) and f[m.y * width + m.x] == d:
+				has_other = true
+				break
+		if not has_other:
+			return false
 	return true
 
-## Wie try_block, aber ohne Aenderung: true, wenn `cell` blockiert werden duerfte (Weg bleibt, `check` ok).
-func can_block(cell: Vector2i, check: Callable) -> bool:
-	if not is_buildable(cell):
+## Hindernis setzen, wenn der Weg bleibt und `check` (Callable(fields) -> bool) ok ist; bei Erfolg bleiben Hindernis
+## und Felder (aus dem geteilten Probe-Ergebnis), sonst aendert sich nichts. Rein lesende Variante: `can_block`.
+func try_block(cell: Vector2i, check: Callable) -> bool:
+	var f := fields_if_blocked(cell)
+	if f.is_empty() or not path_exists_in(f) or not check.call(f):
 		return false
 	set_solid(cell, true)
-	var f := _compute_fields()
-	set_solid(cell, false)
-	return path_exists_in(f) and check.call(f)
+	_fields = f
+	fields_version += 1
+	_probe_cell = Vector2i(-1, -1)
+	return true
+
+## true, wenn `cell` blockiert werden duerfte (Weg bleibt, `check` ok). Rein lesend, teilt das Ergebnis mit try_block.
+func can_block(cell: Vector2i, check: Callable) -> bool:
+	var f := fields_if_blocked(cell)
+	return not f.is_empty() and path_exists_in(f) and check.call(f)
 
 ## Kuerzester Weg (wie path_cells), wenn `cell` zusaetzlich blockiert waere; leer, wenn kein Weg bliebe. Rein lesend.
 func path_cells_if_blocked(cell: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	if not is_buildable(cell):
-		return out
-	set_solid(cell, true)
-	var f := _compute_fields()
-	set_solid(cell, false)
-	if path_exists_in(f):
+	var f := fields_if_blocked(cell)
+	if not f.is_empty() and path_exists_in(f):
 		out = _trace(f)
 	return out
 
 ## Weglaenge (Schritte Spawn -> Checkpoints -> Ziel), wenn `cell` zusaetzlich blockiert waere; -1 = kein Weg.
 ## Rein lesend (fuer Bots/Vorschau); Gegner werden hier nicht beruecksichtigt.
 func path_length_if_blocked(cell: Vector2i) -> int:
-	if not is_buildable(cell):
+	var f := fields_if_blocked(cell)
+	if f.is_empty():
 		return -1
-	set_solid(cell, true)
-	var f := _compute_fields()
-	set_solid(cell, false)
 	var from := spawn
 	var total := 0
 	for i in f.size():

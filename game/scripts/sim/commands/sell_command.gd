@@ -8,7 +8,7 @@ func type_name() -> String:
 	return "sell"
 
 func apply(world: SimWorld) -> void:
-	world.try_sell(player_id, cell)
+	world.try_sell(player_id, cell, true)
 
 func _to_payload() -> Dictionary:
 	return {"cx": cell.x, "cy": cell.y}

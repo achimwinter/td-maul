@@ -128,7 +128,10 @@ func _new_game(with_tutorial := false) -> void:
 	net_overlay.unbind()
 	await get_tree().process_frame
 	await get_tree().process_frame   # erst Hinweis zeichnen, dann die (kurze) Generierung
-	runner.start(randi(), _dev_rules())
+	if not runner.start(randi(), _dev_rules()):
+		_loading.visible = false
+		_back_to_menu()   # Spieldaten ungueltig (Fehler steht im Log): kein Spiel starten
+		return
 	_enter_game()
 	if with_tutorial and _shot_path() == "":
 		tutorial.start(runner, hud, cam)
@@ -142,6 +145,11 @@ func _new_coop(info: Dictionary) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var w := LockstepSession.build_world(info)   # Seed + Regeln vom Host
+	if w == null:
+		_loading.visible = false
+		Net.shutdown()
+		_back_to_menu()
+		return
 	runner.start_coop(Net.session, w)
 	net_overlay.bind(Net.session)
 	_enter_game()

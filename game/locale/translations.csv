@@ -122,6 +122,8 @@ Die Kachel ist schon belegt.,Die Kachel ist schon belegt.,This tile is already o
 Zu teuer: es fehlen %d Gold.,Zu teuer: es fehlen %d Gold.,Too expensive: %d gold missing.
 Ein Gegner steht im Weg.,Ein Gegner steht im Weg.,An enemy is in the way.
 Der Weg darf nicht komplett versperrt werden.,Der Weg darf nicht komplett versperrt werden.,The path must not be blocked completely.
+Nur in der Bauphase,Nur in der Bauphase,Only during the build phase
+"Zu viele Aktionen auf einmal, bitte kurz warten.","Zu viele Aktionen auf einmal, bitte kurz warten.","Too many actions at once, please wait a moment."
 Weg bleibt gleich lang (%d Felder).,Weg bleibt gleich lang (%d Felder).,Path length unchanged (%d tiles).
 Weg: %d Felder (%+d).,Weg: %d Felder (%+d).,Path: %d tiles (%+d).
 Welle läuft: %d Gegner,Welle läuft: %d Gegner,Wave in progress: %d enemies

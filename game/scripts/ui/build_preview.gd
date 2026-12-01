@@ -4,7 +4,7 @@ extends RefCounted
 ## kein Zustand ausser dem Ergebnis). Die Sim entscheidet beim Ausfuehren des Commands erneut (Lockstep).
 
 var ok := false
-var reason := ""          ## "" = ok, sonst "zone", "invalid", "occupied", "gold", "enemy", "blocked"
+var reason := ""          ## "" = ok, sonst "zone", "invalid", "occupied", "gold", "enemy", "blocked", "phase", "budget"
 var missing_gold := 0
 var path: Array[Vector2i] = []   ## neuer kuerzester Weg inkl. Start (nur bei ok)
 var old_len := -1         ## Weglaenge (Schritte) vorher
@@ -41,6 +41,8 @@ static func reason_text(reason: String, missing := 0) -> String:
 		"gold": return tr_("Zu teuer: es fehlen %d Gold.") % missing
 		"enemy": return tr_("Ein Gegner steht im Weg.")
 		"blocked": return tr_("Der Weg darf nicht komplett versperrt werden.")
+		"phase": return tr_("Nur in der Bauphase")
+		"budget": return tr_("Zu viele Aktionen auf einmal, bitte kurz warten.")
 	return ""
 
 ## Eine Zeile fuer HUD/Geisterbild: Grund bzw. neue Weglaenge.

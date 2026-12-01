@@ -3,6 +3,8 @@
 Alle spielerrelevanten Änderungen. Format: Keep a Changelog.
 
 ## [Unreleased]
+- TD Maul (Review-Fixes #4-#7): Bauen und Verkaufen nur noch in der Bauphase (sonst "Nur in der Bauphase"), schnellere Wegsuche (Vorschau und Bau teilen ein Ergebnis, Schnellpfad), Budget gegen Bau-Flut im Koop, strengere Snapshot-Prüfung, ungültige Spieldaten brechen den Start ab.
+- TD Maul (Meilenstein A): Maze-Simulation. 40x40-Feld ohne feste Straße, Gegner laufen den kürzesten freien Weg von Spawn über drei Checkpoints zum Ziel; Türme (1x1) sind zugleich Wegblocker, ein Bau, der keinen Weg übrig lässt, wird abgelehnt. Gold je Spieler, gemeinsame Leben, Verkauf mit 50 % Erstattung, Wellen mit fünf Gegnertypen (normal, schnell, gepanzert, Schwarm, Boss alle 10 Wellen), HP exponentiell, Sieg bei Welle 50. Rogue-Mechaniken (Shop-Preissteigerung, Level-up, Upgrades, Hilfsgebäude) entfernt.
 - TD Maul (Meilenstein B): Maze-UI im Browser spielbar. 40x40-Feld mit Start, nummerierten Checkpoints, Ziel und Sperrzonen; Bauen mit Geisterbild (rot mit Grund, grün mit Vorschau des neuen Wegs), Verkaufen per Auswahl, Pfad-Overlay (P), Weglänge im HUD, Bereit-Knopf (B, Bauphase endet, wenn alle bereit sind), Gold je Spieler, Sieg-Anzeige, Tutorial/Hilfe auf Mazing umgeschrieben. Rogue-Reste (Upgrade-/Level-up-/EXP-Texte und -Sounds) entfernt.
 
 ## [0.4.0] - 2026-12-01

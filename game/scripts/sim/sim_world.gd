@@ -8,6 +8,9 @@ extends RefCounted
 
 const TICKS_PER_SECOND := 20   ## 1 Kachel/s = exakt 50/1000 Kachel pro Tick
 const MAX_PLAYERS := 16
+## Budget je Spieler und Tick fuer Aktionen, die Wegfelder neu rechnen (Bau-Versuche inkl. abgelehnter, Verkauf), nur fuer
+## Commands (#4). Schuetzt alle Peers im Lockstep vor Ablehnungs-Fluten; deterministisch (gleiche Commands -> gleiche Wirkung).
+const MAX_FIELD_OPS_PER_TICK := 2
 
 var tick: int = 0
 var run_seed: int = 0
@@ -30,6 +33,8 @@ var fired: Array[int] = []         ## Turm-ids, die diesen Tick gefeuert haben (
 ## nicht im Hash, nicht im Snapshot.
 var events: Array[Dictionary] = []
 
+var data_err := ""                    ## Grund, falls setup() die Daten abgelehnt hat (dann ist die Welt unbrauchbar)
+var _field_ops: Dictionary = {}       ## Spieler -> Anzahl wegrechnender Aktionen in diesem Tick (nicht im Hash/Snapshot)
 var _next_id: int = 1
 var _pending: Dictionary = {}  # tick -> Array[Command]
 var _building_cells: Dictionary = {}  # Vector2i -> id
@@ -49,10 +54,12 @@ func _init(p_seed: int) -> void:
 	CommandCatalog.register_all()
 
 ## Spiel aus Regeldaten aufbauen (data/rules.json): Karte (Checkpoints aus dem Seed), Startwerte, Wellen.
-func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
-	var data_err := data_error(p_rules, p_shop)
+## Gibt false zurueck (Welt bleibt leer/unbrauchbar, `data_err` gesetzt), wenn die Daten ungueltig sind (#6).
+func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> bool:
+	data_err = data_error(p_rules, p_shop)
 	if data_err != "":
-		push_error("Ungueltige Spieldaten: " + data_err)   # nicht abbrechen (Tests nutzen Grenzwerte), aber laut
+		push_error("Ungueltige Spieldaten: " + data_err)
+		return false
 	rules = p_rules
 	_content_hash = 0
 	shop_defs = p_shop
@@ -66,6 +73,7 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 		ready_flags.append(0)
 	lives = rules["lives"]
 	director = add_entity(WaveDirector.new(rules["wave"], rules["enemy_types"])) as WaveDirector
+	return true
 
 ## Prueft Daten auf Ueberlauf-Obergrenzen (Fixed-Point-Sicherheit, ADR-0008) und Struktur. Gibt "" zurueck, wenn
 ## alles passt, sonst die erste Verletzung.
@@ -193,10 +201,10 @@ func can_build_at(cell: Vector2i) -> bool:
 	return map.is_buildable(cell) and not _building_cells.has(cell)
 
 ## Turm bauen. Gibt "" bei Erfolg zurueck, sonst den Ablehnungsgrund ("invalid", "gold", "occupied", "enemy",
-## "blocked"); bei Ablehnung wird nichts veraendert und das Event "build_rejected" erzeugt.
+## "blocked", "phase" = nur in der Bauphase, "budget" = zu viele Wegberechnungen in diesem Tick); bei Ablehnung wird nichts veraendert und das Event "build_rejected" erzeugt.
 ## "blocked": nach dem Bau gaebe es keinen Weg Spawn -> Checkpoints -> Ziel mehr (oder ein Gegner waere eingeschlossen).
-func try_build(player: int, item_id: String, cell: Vector2i) -> String:
-	var reason := _build_check(player, item_id, cell)
+func try_build(player: int, item_id: String, cell: Vector2i, budgeted := false) -> String:
+	var reason := _build_check(player, item_id, cell, false, budgeted)
 	if reason == "":
 		var def: Dictionary = shop_defs[item_id]
 		golds[player] -= def["cost"]
@@ -211,10 +219,12 @@ func try_build(player: int, item_id: String, cell: Vector2i) -> String:
 func preview_build(player: int, item_id: String, cell: Vector2i) -> String:
 	return _build_check(player, item_id, cell, true)
 
-func _build_check(player: int, item_id: String, cell: Vector2i, dry := false) -> String:
+func _build_check(player: int, item_id: String, cell: Vector2i, dry := false, budgeted := false) -> String:
 	var def: Dictionary = shop_defs.get(item_id, {})
 	if def.is_empty() or player < 0 or player >= golds.size() or not map.in_bounds(cell) or map.is_zone(cell):
 		return "invalid"
+	if not in_build_phase():
+		return "phase"
 	if _building_cells.has(cell) or map.is_solid(cell):
 		return "occupied"
 	if golds[player] < def["cost"]:
@@ -224,9 +234,23 @@ func _build_check(player: int, item_id: String, cell: Vector2i, dry := false) ->
 			return "enemy"
 	if dry:
 		return "" if map.can_block(cell, _fields_ok) else "blocked"
+	if budgeted and not _spend_field_op(player):
+		return "budget"
 	if not map.try_block(cell, _fields_ok):
 		return "blocked"
 	return ""
+
+## Wegberechnungs-Budget (#4): true, wenn der Spieler in diesem Tick noch eine Aktion frei hat (und verbraucht sie).
+func _spend_field_op(player: int) -> bool:
+	var n: int = _field_ops.get(player, 0)
+	if n >= MAX_FIELD_OPS_PER_TICK:
+		return false
+	_field_ops[player] = n + 1
+	return true
+
+## Bauphase (nur dann darf gebaut/verkauft werden, ADR-0016 Nachtrag, #6).
+func in_build_phase() -> bool:
+	return director != null and director.in_build_phase()
 
 ## Bau-Pruefung (Callback fuer MapDef.try_block): kein lebender Gegner darf von seiner naechsten Kachel
 ## aus sein aktuelles Teilziel verlieren.
@@ -244,10 +268,17 @@ func place_building(def: Dictionary, cell: Vector2i, owner_id: int) -> Building:
 	return b
 
 ## Eigenen Turm verkaufen. true bei Erfolg. Erstattung: paid * rules.sell_permille / 1000.
-func try_sell(player: int, cell: Vector2i) -> bool:
+func try_sell(player: int, cell: Vector2i, budgeted := false) -> bool:
 	var b := building_at(cell)
+	var reason := ""
 	if b == null or not b.alive or b.owner_id != player or player < 0 or player >= golds.size():
-		events.append({"type": "sell_rejected", "player": player, "cell": cell})
+		reason = "invalid"
+	elif not in_build_phase():
+		reason = "phase"
+	elif budgeted and not _spend_field_op(player):
+		reason = "budget"
+	if reason != "":
+		events.append({"type": "sell_rejected", "player": player, "cell": cell, "reason": reason})
 		return false
 	golds[player] = mini(Fx.SAT, golds[player] + Fx.mulpermille(b.paid, rules["sell_permille"]))
 	b.alive = false
@@ -424,6 +455,7 @@ func step() -> void:
 		return
 	fired.clear()
 	events.clear()
+	_field_ops.clear()
 	var cmds: Array = _pending.get(tick, [])
 	cmds.sort_custom(SimWorld._command_order)
 	for c in cmds:
@@ -693,6 +725,10 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 					return "Entity %s: %s ausserhalb [0, 2^40]" % [kind, f]
 			if not _in(ed["range"], 0, Building.RANGE_CAP):
 				return "Entity %s: range ausserhalb [0, RANGE_CAP]" % kind
+			var sdef: Dictionary = p_shop[def_id]   # Werte muessen der Shop-Definition entsprechen (#5)
+			if ed["damage"] != sdef["damage"] or ed["range"] != sdef["range"] or ed["radius"] != sdef["radius"] \
+					or ed["cooldown"] != sdef["cooldown"] or ed["paid"] != sdef["cost"]:
+				return "Entity %s: Werte weichen von der Shop-Definition ab" % kind
 	if directors != 1:
 		return "Snapshot braucht genau einen wave_director"
 	return ""
@@ -734,7 +770,9 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 		push_warning("Snapshot abgelehnt: " + err)
 		return null
 	var w := SimWorld.new(d["seed"])
-	w.setup(p_rules, p_shop)   # erzeugt Karte (Checkpoints deterministisch aus dem Seed)
+	if not w.setup(p_rules, p_shop):   # erzeugt Karte (Checkpoints deterministisch aus dem Seed)
+		push_warning("Snapshot abgelehnt: ungueltige Daten")
+		return null
 	err = _map_error(d, w.map)
 	if err != "":
 		push_warning("Snapshot abgelehnt: " + err)
@@ -780,5 +818,23 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 			w._building_cells[e.cell] = e.id
 			w.map.set_solid(e.cell, true)
 	w.map.rebuild_fields()
+	err = _path_error(w)
+	if err != "":
+		push_warning("Snapshot abgelehnt: " + err)
+		return null
 	w._pending = pending
 	return w
+
+## Nach dem Aufbau: Wegsperre-Invariante und Gegnerpositionen (#5). Ohne Weg bzw. mit einem Gegner auf einer Turmkachel
+## oder in einem unerreichbaren Feld wuerde die Welle nie enden (Softlock).
+static func _path_error(w: SimWorld) -> String:
+	if not w.map.path_exists():
+		return "Weg Spawn -> Checkpoints -> Ziel versperrt"
+	for e in w.enemies:
+		if not e.alive:
+			continue
+		if w.map.is_solid(e.cur) or w.map.is_solid(e.nxt):
+			return "Gegner auf einer Turmkachel"
+		if w.map.field_at(e.leg, e.nxt) < 0:
+			return "Gegner in einem unerreichbaren Feld"
+	return ""

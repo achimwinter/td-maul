@@ -25,14 +25,18 @@ var _shop: Dictionary
 ## Solo-Spiel. `seed_value` nur lokal gewuerfelt (im Koop kommt der Seed vom Host).
 ## `rules_override`: oberste Regel-Schluessel, die ueberschrieben werden (z.B. {"start_gold": 600} fuer Dev/Screenshots).
 ## So laeuft auch der Dev-Pfad ueber Regeldaten statt ueber Schreibzugriffe auf die Welt (ADR-0005).
-func start(seed_value: int, rules_override: Dictionary = {}) -> void:
+## Gibt false zurueck (keine Welt), wenn die Spieldaten ungueltig sind (#6).
+func start(seed_value: int, rules_override: Dictionary = {}) -> bool:
 	if _rules.is_empty():
 		_rules = Registry.load_json("res://data/rules.json")
 		_shop = Registry.load_dir("res://data/shop")
 	world = SimWorld.new(seed_value)
 	var r := _rules.duplicate(true)
 	r.merge(rules_override, true)
-	world.setup(r, _shop)
+	if not world.setup(r, _shop):
+		world = null
+		tick_source = null
+		return false
 	world.set_roster([0])   # Solo: nur ein Spieler muss "Bereit" druecken
 	_detach_session()
 	tick_source = SoloTickSource.new()
@@ -40,6 +44,7 @@ func start(seed_value: int, rules_override: Dictionary = {}) -> void:
 	local_player = 0
 	_after_start()
 	speed = 1
+	return true
 
 ## Koop-Spiel: Welt wurde aus dem Start-Handshake gebaut (LockstepSession.build_world).
 func start_coop(session: LockstepSession, w: SimWorld) -> void:
@@ -81,6 +86,8 @@ func _process(delta: float) -> void:
 		events.append_array(world.events)
 		for ev in world.events:
 			if ev["type"] == "build_rejected" and ev["player"] == local_player:
+				build_rejected.emit(ev["reason"], ev["cell"])
+			elif ev["type"] == "sell_rejected" and ev["player"] == local_player and ev["reason"] in ["phase", "budget"]:
 				build_rejected.emit(ev["reason"], ev["cell"])
 		steps += 1
 	if tick_source.is_networked():

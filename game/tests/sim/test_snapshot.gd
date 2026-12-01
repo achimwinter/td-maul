@@ -216,6 +216,56 @@ func test_from_dict_rejects_bad_towers() -> void:
 	zone["cy"] = 2
 	assert_eq(_restore(d), null)
 
+func _tower_dict(d: Dictionary, cell: Vector2i) -> Dictionary:
+	var t := _first_of(d, "tower").duplicate(true)
+	t["id"] = d["next_id"]
+	d["next_id"] += 1
+	t["cx"] = cell.x
+	t["cy"] = cell.y
+	return t
+
+func test_from_dict_rejects_blocked_path() -> void:
+	# Ring aus Tuermen um den Spawn (alle 11 Kacheln): kein Weg mehr (#5)
+	var d := _snap()
+	var w := _world(11)
+	var s := w.map.spawn
+	var r: int = w.map.zone_radius + 1
+	for y in range(0, s.y + r + 1):
+		for x in range(0, s.x + r + 1):
+			if maxi(absi(x - s.x), absi(y - s.y)) == r:
+				var c := Vector2i(x, y)
+				var taken := false
+				for e in d["entities"]:
+					if e["kind"] == "tower" and e["cx"] == x and e["cy"] == y:
+						taken = true
+				if not taken:
+					d["entities"].append(_tower_dict(d, c))
+	assert_eq(_restore(d), null, "Snapshot ohne Weg wird abgelehnt")
+
+func test_from_dict_rejects_enemy_on_tower_or_blocked_field() -> void:
+	var d := _snap()
+	var en := _first_of(d, "enemy")
+	var tw := _first_of(d, "tower")
+	en["cx"] = tw["cx"]
+	en["cy"] = tw["cy"]
+	en["nx"] = tw["cx"]
+	en["ny"] = tw["cy"]
+	assert_eq(_restore(d), null, "Gegner auf Turmkachel")
+	d = _snap()
+	en = _first_of(d, "enemy")
+	tw = _first_of(d, "tower")
+	en["nx"] = tw["cx"]   # nxt auf Turm (Nachbarschaft: nur wenn benachbart; sonst schon durch Nachbarschaftspruefung)
+	en["ny"] = tw["cy"]
+	en["cx"] = tw["cx"] + 1
+	en["cy"] = tw["cy"]
+	assert_eq(_restore(d), null, "naechste Kachel ist ein Turm")
+
+func test_from_dict_rejects_tower_values_not_matching_shop() -> void:
+	for f in ["damage", "range", "radius", "cooldown", "paid"]:
+		var d := _snap()
+		_first_of(d, "tower")[f] += 1
+		assert_eq(_restore(d), null, "Turmwert %s weicht vom Shop ab" % f)
+
 func test_snapshot_survives_play_after_validation() -> void:
 	var w := _world(11)
 	_scripted(w, 0, 1500)
