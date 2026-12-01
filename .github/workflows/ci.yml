@@ -12,9 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
-      image: barichello/godot-ci:4.4
+      image: barichello/godot-ci:4.4@sha256:595e61738f9119c7c0c30facb9fbc07920681c8eab7df5d5ccf3e08d04788510  # 4.4, Multi-Arch-Index
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - uses: ./.github/actions/run-tests
       - name: Web-Export Smoke (Build-ID, Shell, OG-Bild)
         run: ./tools/web/build.sh release

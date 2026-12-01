@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     container:
-      image: barichello/godot-ci:4.4
+      image: barichello/godot-ci:4.4@sha256:595e61738f9119c7c0c30facb9fbc07920681c8eab7df5d5ccf3e08d04788510  # 4.4, Multi-Arch-Index
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Projekt importieren
         run: cd game && godot --headless --import || true
       - name: Bot-Laeufe
@@ -39,7 +39,7 @@ jobs:
             --csv=../balance-out/runs.csv --md=../balance-out/summary.md 2>&1 | tee ../balance-out/log.txt
           if grep -q 'SCRIPT ERROR' ../balance-out/log.txt; then echo 'Skriptfehler'; exit 1; fi
           cat ../balance-out/summary.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: balance
           path: balance-out/

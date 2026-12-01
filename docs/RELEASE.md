@@ -10,9 +10,15 @@ Zustaendig: devops-release. Hosting-Entscheidung: ADR-0002 (GitHub Pages, Single
 | `workflows/release.yml` | Tag `v*` | Tests, Export, GitHub Release mit `td-rogue-web-vX.Y.Z.zip` und Changelog-Abschnitt |
 | `workflows/balance.yml` | nightly/manuell | Bot-Laeufe, kein Gate |
 
-- Container `barichello/godot-ci:4.4` (Godot 4.4.x, Templates im Image; der Test-Schritt kopiert sie nach `$HOME`). Daher kein Template-Cache; der Import dauert Sekunden.
+- Container `barichello/godot-ci:4.4` (per Digest gepinnt, siehe Abschnitt Supply-Chain; Godot 4.4.x, Templates im Image; der Test-Schritt kopiert sie nach `$HOME`). Daher kein Template-Cache; der Import dauert Sekunden.
 - Deploy-Concurrency: Gruppe `pages` ohne `cancel-in-progress`. Ein laufender Deploy wird nie abgebrochen, bei mehreren schnellen Merges bleibt nur der neueste wartende Lauf, es deployt nie ein aelterer Stand nach.
 - Der Deploy-Lauf nach einem Merge zeigt, ob neue Action-Versionen funktionieren (PRs deployen nicht).
+
+## CI-Haertung und Supply-Chain
+- **Rechte**: Default `contents: read`. `release.yml` vergibt `contents: write` nur im Job `release` (der Build-Job fuehrt Tag-Code aus und hat nur read).
+- **Eingaben**: `workflow_dispatch`-Inputs (`balance.yml`) laufen nur ueber `env:`, werden gequotet und per Regex validiert, nie direkt in `run:` interpoliert.
+- **Pinning**: Alle Actions stehen als volle Commit-SHA mit Versionskommentar (`# v7`). Der Container ist per Index-Digest gepinnt (`barichello/godot-ci:4.4@sha256:595e6173...`, Stand 2026-12-01, ermittelt per Registry-API `docker-content-digest` fuer Tag 4.4).
+- **Aktualisieren**: `.github/dependabot.yml` (github-actions, woechentlich, gruppiert) schlaegt neue Action-SHAs vor. Dependabot liest `container:` in Workflows nicht: den Container-Digest bei Godot-Updates von Hand erneuern (`curl -sI` mit Bearer-Token gegen `registry-1.docker.io/v2/barichello/godot-ci/manifests/4.4`, Header `docker-content-digest`) und in ci/deploy/release/balance.yml gleichlautend ersetzen. Das Tag 4.4 kann upstream auf neue Patch-Versionen zeigen; der Digest friert den getesteten Stand ein.
 
 ## Export lokal
 ```bash
@@ -53,7 +59,7 @@ Node >= 22, Chrome aus dem Playwright-Cache (oder `CHROME_BIN`). Nicht Teil der 
 ## Release
 1. `config/version` in `game/project.godot` anheben, `CHANGELOG.md`: Abschnitt `## [X.Y.Z] - Datum` aus `[Unreleased]` bilden (die Release-Notes werden daraus gelesen), PR, Merge.
 2. Auf dem gemergten `main`-Commit taggen und pushen: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. `release.yml` prueft Tag == `config/version`, testet, exportiert und legt das Release mit Zip an. Das Zip ist statisch hostbar (jeder Webserver, keine Spezial-Header).
+3. `release.yml` prueft, dass der getaggte Commit auf `main` liegt (`git merge-base --is-ancestor`) und Tag == `config/version`, testet, exportiert und legt das Release mit Zip an. Das Zip ist statisch hostbar (jeder Webserver, keine Spezial-Header).
 4. Pages zeigt immer den neuesten `main`-Stand, nicht den Tag.
 
 ## Smoke-Test-Checkliste (manuell, Chrome und Firefox, vor Release)

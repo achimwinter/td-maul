@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # Haelt die per SHA gepinnten Actions aktuell (Versionskommentar wird mitgepflegt).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
