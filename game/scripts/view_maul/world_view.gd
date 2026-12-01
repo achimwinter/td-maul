@@ -342,6 +342,7 @@ func _draw() -> void:
 	_glow_col.resize(0)
 	_glow_scale.resize(0)
 	_draw_grid_hint(vis)
+	_draw_areas(w)
 	_draw_rocks(w, vis)
 	_draw_zones(w)
 	_draw_path(w)
@@ -559,6 +560,37 @@ func _text_at(pos: Vector2, text: String, color: Color, base_size := 16) -> void
 	var at := pos - Vector2(w * 0.5, 0.0)
 	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0.08, 0.06, 0.1, 0.9))
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+const AREA_COLORS := [Color(0.35, 0.65, 1.0), Color(1.0, 0.6, 0.25), Color(0.45, 0.9, 0.45), Color(0.9, 0.45, 0.9),
+	Color(1.0, 0.9, 0.35), Color(0.4, 0.9, 0.9), Color(1.0, 0.45, 0.45), Color(0.7, 0.7, 0.75)]
+var _area_key := ""
+var _area_rects: Dictionary = {}   ## Spieler -> Rect2 (Kachelraster, Bauzonen sind Rechtecke)
+
+## Koop-Bauzonen: je Spieler ein farbig getoentes Rechteck, der eigene Bereich staerker und beschriftet.
+func _draw_areas(w: SimWorld) -> void:
+	var m := w.map
+	if not m.areas_active:
+		return
+	var key := "%s|%d|%d" % [str(w.roster), m.width, m.height]
+	if key != _area_key:
+		_area_key = key
+		_area_rects.clear()
+		for y in m.height:
+			for x in m.width:
+				var o := m.area_owner(Vector2i(x, y))
+				if o < 0:
+					continue
+				var r := Rect2(Vector2(x, y), Vector2.ONE)
+				_area_rects[o] = r if not _area_rects.has(o) else (_area_rects[o] as Rect2).merge(r)
+	for o in _area_rects:
+		var col: Color = AREA_COLORS[o % AREA_COLORS.size()]
+		var tr_rect: Rect2 = _area_rects[o]
+		var px := Rect2(tr_rect.position * TILE, tr_rect.size * TILE)
+		var mine: bool = o == runner.local_player
+		draw_rect(px, Color(col.r, col.g, col.b, 0.2 if mine else 0.09))
+		draw_rect(px.grow(-1.0), Color(col.r, col.g, col.b, 0.9 if mine else 0.45), false, (3.0 if mine else 1.5) * _ui_scale())
+		if mine:
+			_text_at(px.position + Vector2(px.size.x * 0.5, 14.0 * _ui_scale()), tr("Dein Bereich"), Color(col.r, col.g, col.b), 14)
 
 ## Natuerliche Felsen (unbebaubar, fuer Gegner undurchlaufbar): unregelmaessige graue Brocken mit Licht/Schatten.
 func _draw_rocks(w: SimWorld, vis: Rect2) -> void:

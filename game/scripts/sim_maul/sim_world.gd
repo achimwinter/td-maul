@@ -171,6 +171,11 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 				return "rules.map.rocks.%s fehlt/ausserhalb" % k
 		if rk["wall_min"] > rk["wall_max"] or rk["gap"] + 2 > rk["wall_min"]:
 			return "rules.map.rocks: wall_min/wall_max/gap unstimmig"
+	var ar = m.get("areas")   # Koop-Bauzonen (optional)
+	if ar != null:
+		if not (ar is Dictionary and ar.get("layout") in ["stripes", "quadrants"] and ar.get("min_cells") is int
+				and ar["min_cells"] >= 0 and ar["min_cells"] <= 1 << 20):
+			return "rules.map.areas ungueltig (layout stripes|quadrants, min_cells)"
 	var regions = m.get("checkpoint_regions")
 	if not (regions is Array and regions.size() >= 1 and regions.size() <= 8):
 		return "rules.map.checkpoint_regions: 1..8 Regionen"
@@ -270,7 +275,7 @@ func can_build_at(cell: Vector2i) -> bool:
 	return map.is_buildable(cell) and not _building_cells.has(cell)
 
 ## Turm bauen. Gibt "" bei Erfolg zurueck, sonst den Ablehnungsgrund ("invalid", "gold", "occupied", "enemy",
-## "blocked", "rock" = natuerlicher Fels, "phase" = nur in der Bauphase, "budget" = zu viele Wegberechnungen in diesem Tick, "nohand" = nur mit
+## "blocked", "rock" = natuerlicher Fels, "area" = fremder Bereich (Koop-Bauzonen), "phase" = nur in der Bauphase, "budget" = zu viele Wegberechnungen in diesem Tick, "nohand" = nur mit
 ## `from_command`: Turm liegt nicht in der Hand und ist nicht kaufbar); bei Ablehnung wird nichts veraendert und das Event "build_rejected" erzeugt.
 ## "blocked": nach dem Bau gaebe es keinen Weg Spawn -> Checkpoints -> Ziel mehr (oder ein Gegner waere eingeschlossen).
 func try_build(player: int, item_id: String, cell: Vector2i, from_command := false) -> String:
@@ -310,6 +315,8 @@ func _build_check(player: int, item_id: String, cell: Vector2i, dry := false, fr
 		return "nohand"
 	if map.is_rock(cell):
 		return "rock"
+	if not map.area_allows(player, cell):
+		return "area"
 	if _building_cells.has(cell) or map.is_solid(cell):
 		return "occupied"
 	if not from_hand and golds[player] < def["cost"]:
@@ -358,6 +365,8 @@ func try_sell(player: int, cell: Vector2i, from_command := false) -> bool:
 	var reason := ""
 	if b == null or not b.alive or b.owner_id != player or player < 0 or player >= golds.size():
 		reason = "invalid"
+	elif not map.area_allows(player, cell):
+		reason = "area"
 	elif not in_build_phase():
 		reason = "phase"
 	elif from_command and not _spend_field_op(player):
@@ -465,6 +474,8 @@ func try_combine(player: int, a: Vector2i, b: Vector2i, from_command := false) -
 func _combine_check(player: int, a: Vector2i, b: Vector2i) -> String:
 	if not in_build_phase():
 		return "phase"
+	if not map.area_allows(player, a) or not map.area_allows(player, b):
+		return "area"
 	var ba := building_at(a)
 	var bb := building_at(b)
 	if player < 0 or player >= golds.size() or a == b or ba == null or bb == null or not ba.alive or not bb.alive \
@@ -494,6 +505,39 @@ func set_roster(ids: Array) -> void:
 	out.sort()
 	roster = out
 	ready_flags.fill(0)
+	assign_areas()
+
+## Koop-Bauzonen (PO-Wunsch): jeder Spieler des Rosters bekommt einen eigenen Bereich (`rules.map.areas.layout`). Die Zuordnung
+## Bereich -> Spieler wird seed-deterministisch gemischt (eigener RNG-Strom, nicht Teil des Weltzustands: reine Funktion von
+## Seed + Roster). Solo (ein Spieler): keine Zonen. Nur wenn rules.map.areas existiert.
+func assign_areas() -> void:
+	if map == null:
+		return
+	var cfg: Dictionary = rules.get("map", {}).get("areas", {})
+	var owners: Array[int] = []
+	if not cfg.is_empty() and roster.size() >= 2:
+		owners.append_array(roster)
+		var r := RngStreams.new(run_seed)
+		for i in range(owners.size() - 1, 0, -1):
+			var j := r.range_int("areas", i + 1)
+			var t := owners[i]
+			owners[i] = owners[j]
+			owners[j] = t
+	var layout := String(cfg.get("layout", "stripes"))
+	map.assign_areas(layout, owners)
+	if map.areas_active:   # jeder Spieler braucht genug bebaubare Kacheln, sonst anderes Layout, sonst keine Zonen
+		for lay in [layout, "quadrants" if layout == "stripes" else "stripes"]:
+			map.assign_areas(lay, owners)
+			var ok := true
+			for p in owners:
+				ok = ok and map.area_cells(p) >= int(cfg["min_cells"])
+			if ok:
+				return
+		map.assign_areas(layout, [])
+
+## true, wenn der Spieler auf der Kachel bauen/verkaufen darf (Koop: nur im eigenen Bereich).
+func area_ok(player: int, cell: Vector2i) -> bool:
+	return map.area_allows(player, cell)
 
 ## "Bereit" setzen/zuruecknehmen (nur Bauphase, nur Spieler der Liste). Sind alle bereit, startet der
 ## WaveDirector die Welle noch in diesem Tick.

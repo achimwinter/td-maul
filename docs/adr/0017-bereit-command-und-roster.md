@@ -17,3 +17,6 @@
 - UI zeigt Bereit-Zaehler (`Bereit (1/3)`) aus der Sim, keine eigene Abstimmung. Ein Mitspieler, der ausfaellt, stallt wie bisher den Lockstep.
 - Die Vorschau berechnet je Hover-Wechsel zwei Flowfield-Saetze (~3 ms); die View cached nach Kachel/Hindernisversion/Gold und frischt alle 0,5 s auf.
 - `tower_sold` traegt `refund` (nur Darstellung).
+
+## Nachtrag (PO-Wunsch, D4): Bauzonen je Spieler
+`SimWorld.set_roster` (Solo `[0]`, Koop Teilnehmer) berechnet mit `assign_areas` Bauzonen: ab 2 Spielern je Teilnehmer ein Rechteck (`rules.map.areas.layout` stripes|quadrants), die Zuordnung wird mit einem eigenen RNG-Strom (`areas`, reine Funktion von Seed + Roster, nicht im Weltzustand) gemischt. `try_build`/`preview_build`/`try_sell`/`try_combine` lehnen mit `area` ab; ohne `set_roster` (Tests, Setup-Standard) und Solo gibt es keine Zonen. Snapshots leiten die Zonen aus Seed + Roster neu ab. Unterschreitet ein Bereich `min_cells` bebaubare Kacheln, wechselt das Layout, sonst entfallen die Zonen. UI: farbige Bereichsrechtecke (eigener hervorgehoben, "Dein Bereich"), Ablehnungstext i18n.

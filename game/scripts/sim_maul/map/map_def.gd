@@ -13,6 +13,9 @@ var zone_radius := 2
 var fields_version := 0          ## zaehlt Neuberechnungen (Tests/Bench, nicht im Hash)
 var _zone := PackedByteArray()   ## 1 = nicht bebaubar
 var _solid := PackedByteArray()  ## 1 = Turm oder Fels (beides blockiert Gegner und Bau)
+var _area := PackedByteArray()   ## Koop-Bauzonen: je Kachel Spieler-id, NO_AREA = niemand (nur nach assign_areas)
+var areas_active := false
+const NO_AREA := 255
 var _rock := PackedByteArray()   ## 1 = natuerlicher Fels (unbebaubar, unueberquerbar, bleibt immer)
 var _fields: Array[PackedInt32Array] = []   ## je Teilstrecke: Distanz zum jeweiligen Ziel
 var _targets: Array[Vector2i] = []          ## CP1, CP2, CP3, Ziel
@@ -68,6 +71,48 @@ func in_bounds(cell: Vector2i) -> bool:
 
 func is_zone(cell: Vector2i) -> bool:
 	return in_bounds(cell) and _zone[cell.y * width + cell.x] != 0
+
+## Bauzonen je Spieler (Koop). `owners` = Spieler-ids in Zonenreihenfolge (Reihenfolge = Position: Streifen von links nach
+## rechts bzw. Raster zeilenweise). layout: "stripes" (senkrechte Streifen) oder "quadrants" (Raster, Spalten = ceil(sqrt(n))).
+## Weniger als 2 Besitzer => keine Zonen (Solo: ueberall bauen). Reine Integer-Mathe, nur Funktion der Argumente.
+func assign_areas(layout: String, owners: Array[int]) -> void:
+	_area.resize(width * height)
+	_area.fill(NO_AREA)
+	areas_active = owners.size() >= 2
+	if not areas_active:
+		return
+	var n := owners.size()
+	var cols := 1
+	while cols * cols < n:
+		cols += 1
+	var rows := (n + cols - 1) / cols
+	for y in height:
+		for x in width:
+			var slot := x * n / width
+			if layout == "quadrants":
+				slot = mini(n - 1, (y * rows / height) * cols + x * cols / width)
+			_area[y * width + x] = owners[slot]
+
+## Besitzer der Bauzone der Kachel (-1 = niemand/keine Zonen aktiv).
+func area_owner(cell: Vector2i) -> int:
+	if not areas_active or not in_bounds(cell):
+		return -1
+	var v := _area[cell.y * width + cell.x]
+	return -1 if v == NO_AREA else v
+
+## Darf `player` auf `cell` bauen/verkaufen? Ohne aktive Zonen ueberall.
+func area_allows(player: int, cell: Vector2i) -> bool:
+	return not areas_active or area_owner(cell) == player
+
+## Bebaubare Kacheln (weder Zone noch Fels) der Bauzone von `player`.
+func area_cells(player: int) -> int:
+	var n := 0
+	for y in height:
+		for x in width:
+			var c := Vector2i(x, y)
+			if area_owner(c) == player and not is_zone(c) and not is_rock(c):
+				n += 1
+	return n
 
 func is_rock(cell: Vector2i) -> bool:
 	return in_bounds(cell) and _rock[cell.y * width + cell.x] != 0

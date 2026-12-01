@@ -13,7 +13,7 @@ Offene Bauflaeche, Gegner laufen von einem Spawn ueber feste Checkpoints zum Zie
 - (A) Tuerme belegen 2x2 Felder (wie Maul TD) oder 1x1 — Entscheidung per ADR im ersten Meilenstein.
 
 ## Koop
-- 1-4 Spieler (Lockstep-WebRTC wie bisher) auf **einem gemeinsamen Labyrinth**, gemeinsame Leben, **eigenes Gold** je Spieler, (A) jeder baut nur in seinem Baubereich (Streifen), Kooperation = die Streifen zu einem durchgehenden Maze verbinden.
+- 1-4 Spieler (Lockstep-WebRTC wie bisher) auf **einem gemeinsamen Labyrinth**, gemeinsame Leben, **eigenes Gold** je Spieler, jeder baut (und verkauft/kombiniert) nur in seinem Baubereich (PO-Wunsch; `rules.map.areas.layout` = `stripes` oder `quadrants`, Zuordnung Bereich -> Spieler seed-/rosterbasiert gemischt, Ablehnungsgrund `area` = "Fremder Bereich"); Solo baut ueberall. Kooperation = die Bereiche zu einem durchgehenden Maze verbinden. Reicht der Platz nicht (`min_cells` je Spieler), wechselt das Layout, sonst gibt es keine Zonen.
 
 ## Wellen
 - Bauphase (Timer, ueberspringbar wenn alle bereit) -> Wellenphase. Gegner kommen in einer Reihe aus dem Spawn.
