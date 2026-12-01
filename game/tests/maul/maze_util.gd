@@ -3,10 +3,10 @@ extends RefCounted
 ## Testhilfen fuer Maze-Tests (kein Test selbst: Dateiname ohne test_-Praefix).
 
 static func rules() -> Dictionary:
-	return Registry.load_json("res://data/rules.json")
+	return Registry.load_json("res://data/maul/rules.json")
 
 static func shop() -> Dictionary:
-	return Registry.load_dir("res://data/shop")
+	return Registry.load_dir("res://data/maul/shop")
 
 ## Welt ohne automatisch startende Welle (Bauphase praktisch endlos), viel Gold.
 static func world(seed_value := 1, gold := 100000) -> SimWorld:

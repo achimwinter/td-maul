@@ -7,10 +7,10 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--builds="):
 			builds = int(a.substr(9))
-	var rules: Dictionary = Registry.load_json("res://data/rules.json")
+	var rules: Dictionary = Registry.load_json("res://data/maul/rules.json")
 	rules["start_gold"] = 1000000000
 	var w := SimWorld.new(1)
-	w.setup(rules, Registry.load_dir("res://data/shop"))
+	w.setup(rules, Registry.load_dir("res://data/maul/shop"))
 	var times: Array[int] = []
 	var rng := RngStreams.new(5)
 	var ok := 0

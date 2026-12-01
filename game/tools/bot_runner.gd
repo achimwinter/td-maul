@@ -24,8 +24,8 @@ func _init() -> void:
 		elif a.begins_with("--") and a.contains("="):
 			var kv := a.substr(2).split("=", true, 1)
 			opts[kv[0]] = kv[1]
-	var rules: Dictionary = Registry.load_json("res://data/rules.json")
-	var shop: Dictionary = Registry.load_dir("res://data/shop")
+	var rules: Dictionary = Registry.load_json("res://data/maul/rules.json")
+	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 	for kv in String(opts["set"]).split(",", false):
 		var err := _apply_set(rules, shop, kv)
 		if err != "":

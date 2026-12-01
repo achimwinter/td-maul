@@ -28,8 +28,8 @@ var _shop: Dictionary
 ## Gibt false zurueck (keine Welt), wenn die Spieldaten ungueltig sind (#6).
 func start(seed_value: int, rules_override: Dictionary = {}) -> bool:
 	if _rules.is_empty():
-		_rules = Registry.load_json("res://data/rules.json")
-		_shop = Registry.load_dir("res://data/shop")
+		_rules = Registry.load_json("res://data/maul/rules.json")
+		_shop = Registry.load_dir("res://data/maul/shop")
 	world = SimWorld.new(seed_value)
 	var r := _rules.duplicate(true)
 	r.merge(rules_override, true)

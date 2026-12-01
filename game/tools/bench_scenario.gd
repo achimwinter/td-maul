@@ -5,11 +5,11 @@ extends RefCounted
 
 ## Liefert {avg_us, max_us, enemies, towers, rebuilds}. Misst `ticks` Ticks.
 static func run(seed_value: int, tower_count: int, enemy_count: int, ticks: int) -> Dictionary:
-	var rules: Dictionary = Registry.load_json("res://data/rules.json")
+	var rules: Dictionary = Registry.load_json("res://data/maul/rules.json")
 	rules["wave"]["first_build_ticks"] = 100000000   # keine Welle: Gegner kommen aus dem Szenario
 	rules["lives"] = 1000000000
 	rules["start_gold"] = 1000000000
-	var shop := Registry.load_dir("res://data/shop")
+	var shop := Registry.load_dir("res://data/maul/shop")
 	var w := SimWorld.new(seed_value)
 	w.setup(rules, shop)
 	# Maze: Tuerme im Raster-Muster (jede zweite Kachel in jeder zweiten Zeile), solange ein Weg bleibt

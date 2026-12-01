@@ -1,8 +1,8 @@
 extends "res://tests/test_case.gd"
 ## Haertung der Netzschicht (#74-#77): Richtungs-Whitelist, Duplikate, Payload-Schema, Limits.
 
-var _rules: Dictionary = Registry.load_json("res://data/rules.json")
-var _shop: Dictionary = Registry.load_dir("res://data/shop")
+var _rules: Dictionary = Registry.load_json("res://data/maul/rules.json")
+var _shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 
 class Rig:
 	extends RefCounted
@@ -108,6 +108,7 @@ func test_decode_commands_dedup_and_schema() -> void:
 func test_every_registered_command_type_passes_the_wire() -> void:
 	## Einzige Quelle (#108): Command-Klasse. Jeder registrierte Typ muss ein Beispiel haben und
 	## unveraendert durch Wire (Encode -> Decode) laufen. Neuer Command => Beispiel hier ergaenzen.
+	Command._registry.clear()   # andere Tests registrieren Test-Commands (Reihenfolge-unabhaengig)
 	CommandCatalog.register_all()
 	var samples := [
 		BuildCommand.make(0, 0, 0, "single", Vector2i(3, 4)),

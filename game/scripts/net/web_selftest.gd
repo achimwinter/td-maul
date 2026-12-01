@@ -26,8 +26,8 @@ func start(p_role: String) -> void:
 	if role == "bench":
 		_result(_path_bench())
 		return
-	_rules = Registry.load_json("res://data/rules.json")
-	_shop = Registry.load_dir("res://data/shop")
+	_rules = Registry.load_json("res://data/maul/rules.json")
+	_shop = Registry.load_dir("res://data/maul/shop")
 	var err: String = Net.open(role == "host", _rules, _shop)
 	if err != "":
 		_result({"error": err})
@@ -73,11 +73,11 @@ func _result(d: Dictionary) -> void:
 ## Web-Messwert Wegsuche (?nettest=bench, #4): mittlere Mikrosekunden je Bau-Probe in einem Serpentinen-Maze,
 ## mit Schnellpfad und mit voller BFS (Worst-Case). Ergebnis in window.__result.
 func _path_bench() -> Dictionary:
-	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
 	r["wave"]["first_build_ticks"] = 10000000
 	r["start_gold"] = 100000
 	var w := SimWorld.new(1)
-	w.setup(r, Registry.load_dir("res://data/shop"))
+	w.setup(r, Registry.load_dir("res://data/maul/shop"))
 	for y in [8, 14, 20, 26, 32]:
 		var off := 0 if (y / 6) % 2 == 0 else 1
 		for x in range(6 + off * 3, 34 + off * 3):

@@ -13,7 +13,7 @@ func _all_json(dir_path: String, out: Array) -> void:
 
 func test_all_json_files_parse() -> void:
 	var files := []
-	_all_json("res://data", files)
+	_all_json("res://data/maul", files)
 	assert_true(files.size() >= 3, "mind. rules + 2 Turm-Dateien")
 	for p in files:
 		var d = Registry.load_json(p)
@@ -24,7 +24,7 @@ func test_all_json_files_parse() -> void:
 func test_no_floats_in_data() -> void:
 	## Sim ist ganzzahlig (ADR-0008): nach Normalisierung darf kein float uebrig bleiben.
 	var files := []
-	_all_json("res://data", files)
+	_all_json("res://data/maul", files)
 	for p in files:
 		assert_true(_float_free(Registry.load_json(p)), "%s enthaelt Fliesskommawerte" % p)
 
@@ -42,7 +42,7 @@ func _float_free(v) -> bool:
 	return true
 
 func test_rules_fields_and_ranges() -> void:
-	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
 	for f in ["players", "start_gold", "lives", "sell_permille"]:
 		assert_true(typeof(r.get(f)) == TYPE_INT and r[f] >= 0, "%s fehlt/kein int" % f)
 	assert_true(r["players"] >= 1 and r["players"] <= 16)
@@ -61,7 +61,7 @@ func test_rules_fields_and_ranges() -> void:
 	assert_true(w["win_wave"] >= 1)
 
 func test_enemy_types() -> void:
-	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
 	var ids := {}
 	for t in r["enemy_types"]:
 		ids[t["id"]] = true
@@ -75,7 +75,7 @@ func test_enemy_types() -> void:
 	assert_true(ids.has(r["wave"]["boss_type"]))
 
 func test_shop_definitions() -> void:
-	var shop: Dictionary = Registry.load_dir("res://data/shop")
+	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 	assert_true(shop.size() >= 2)
 	for id in shop:
 		var d: Dictionary = shop[id]
@@ -90,20 +90,20 @@ func test_shop_definitions() -> void:
 			assert_true(d["radius"] > 0, "%s: area ohne radius" % id)
 
 func test_shop_id_matches_filename() -> void:
-	var dir := DirAccess.open("res://data/shop")
+	var dir := DirAccess.open("res://data/maul/shop")
 	for f in dir.get_files():
 		if f.ends_with(".json"):
-			var d: Dictionary = Registry.load_json("res://data/shop/" + f)
+			var d: Dictionary = Registry.load_json("res://data/maul/shop/" + f)
 			assert_eq(d["id"], f.get_basename(), f)
 
 func test_data_has_overflow_safe_upper_bounds() -> void:
-	var r: Dictionary = Registry.load_json("res://data/rules.json")
-	var shop: Dictionary = Registry.load_dir("res://data/shop")
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
+	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 	assert_eq(SimWorld.data_error(r, shop), "")
 
 func test_data_error_rejects_bad_values() -> void:
-	var r: Dictionary = Registry.load_json("res://data/rules.json")
-	var shop: Dictionary = Registry.load_dir("res://data/shop")
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
+	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 	var bad := r.duplicate(true)
 	bad["wave"]["hp_growth_permille"] = 8388608   # 2^23: mulpermille laeuft ueber
 	assert_true(SimWorld.data_error(bad, shop) != "")

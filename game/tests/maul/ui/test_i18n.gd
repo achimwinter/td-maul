@@ -63,10 +63,10 @@ func test_no_orphan_csv_keys() -> void:
 	var corpus := ""
 	for path in files:
 		corpus += FileAccess.get_file_as_string(path)
-	var fs: Array[String] = ["res://data/rules.json"]
-	for n in DirAccess.get_files_at("res://data/shop"):
+	var fs: Array[String] = ["res://data/maul/rules.json"]
+	for n in DirAccess.get_files_at("res://data/maul/shop"):
 		if n.ends_with(".json"):
-			fs.append("res://data/shop/" + n)
+			fs.append("res://data/maul/shop/" + n)
 	for f in fs:
 		corpus += FileAccess.get_file_as_string(f)
 	for k in rows:
@@ -85,8 +85,8 @@ func _walk_texts(o, rows: Dictionary, src: String) -> void:
 
 func test_data_texts_have_keys() -> void:
 	var rows := _rows()
-	_walk_texts(Registry.load_json("res://data/rules.json"), rows, "rules")
-	var shop := Registry.load_dir("res://data/shop")
+	_walk_texts(Registry.load_json("res://data/maul/rules.json"), rows, "rules")
+	var shop := Registry.load_dir("res://data/maul/shop")
 	_walk_texts(shop, rows, "shop")
 
 func test_translations_loaded_in_project() -> void:

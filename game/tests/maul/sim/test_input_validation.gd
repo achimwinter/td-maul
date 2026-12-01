@@ -64,7 +64,7 @@ func test_registry_rejects_non_integer_numbers() -> void:
 	assert_true(ok is Dictionary and typeof(ok["n"]) == TYPE_INT)
 
 func test_zero_values_in_data_do_not_crash() -> void:
-	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
 	r["wave"]["spawn_gap_ticks"] = 0
 	r["wave"]["boss_every"] = 0
 	r["wave"]["build_ticks"] = 1
@@ -73,6 +73,6 @@ func test_zero_values_in_data_do_not_crash() -> void:
 	assert_eq(rng.between("x", 5, 3), 5)
 	assert_eq(rng.range_int("x", 0), 0)
 	var w := SimWorld.new(1)
-	w.setup(r, Registry.load_dir("res://data/shop"))
+	w.setup(r, Registry.load_dir("res://data/maul/shop"))
 	w.run(300)   # kein Modulo/Division durch 0 im Director
 	assert_true(w.tick == 300)

@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 var _runner: GDScript = load("res://tools/bot_runner.gd")
 
 func _data() -> Array:
-	return [Registry.load_json("res://data/rules.json"), Registry.load_dir("res://data/shop")]
+	return [Registry.load_json("res://data/maul/rules.json"), Registry.load_dir("res://data/maul/shop")]
 
 func test_set_changes_existing_values() -> void:
 	var d := _data()
