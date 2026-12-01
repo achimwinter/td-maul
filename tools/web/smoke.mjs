@@ -43,9 +43,11 @@ while (Date.now() - t0 < 90000) {
 }
 await sleep(4000);
 console.log(`Canvas bereit: ${ok} nach ${Date.now() - t0} ms; Titel: ${await ev('document.title')}`);
-if (process.env.SOLO) {   // Solo-Start anklicken (Menue-Button, mittig bei ca. 47 % Hoehe), Kartengenerierung abwarten
+if (process.env.SOLO) {   // Solo-Start anklicken: "Solo" ist der oberste Menue-Button (bei 1280x720 y~277, ~38,5 % Hoehe).
+  // Aendert sich das Menue-Layout, SOLO_Y (Pixel) anpassen. Danach Kartengenerierung/Tutorial abwarten.
+  const y = Number(process.env.SOLO_Y || Math.round(H * 0.385));
   for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
-    await send('Input.dispatchMouseEvent', { type, x: W / 2, y: Math.round(H * 0.4714), button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type, x: W / 2, y, button: 'left', clickCount: 1 });
   await sleep(Number(process.env.SOLO) * 1000);
 }
 if (process.env.SHOT) {
