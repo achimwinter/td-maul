@@ -81,6 +81,9 @@ static func upgrade_options(w: SimWorld, b: Building, local: int) -> Array:
 		var label := tr_("Verbessern (%d Gold)") % cost
 		if p != "":
 			label = tr_("Pfad %s: %s (%d Gold)") % [p.to_upper(), tr_(nd["name"]), cost]
+		var note := ItemInfo.air_change_note(w.shop_defs[b.def_id], nd)
+		if note != "":
+			label += "\n" + note
 		out.append({"path": p, "cost": cost, "enabled": reason == "", "text": label, "tip": upgrade_tip(w, b, reason, p)})
 	return out
 
@@ -90,8 +93,10 @@ static func upgrade_tip(w: SimWorld, b: Building, reason: String, path := "") ->
 	if nid == "":
 		return ""
 	var nd: Dictionary = w.shop_defs[nid]
+	var air := ItemInfo.air_change_note(w.shop_defs[b.def_id], nd)
 	var tip := "%s  [%s]\n%s%s\n%s" % [tr_(nd["name"]), "I" if path == "b" else "U", ItemInfo.upgrade_diff(w.shop_defs[b.def_id], nd),
 		ItemInfo.effect_line(nd), tr_("Kosten: %d Gold") % int(nd["cost"])]
+	tip += "\n" + ItemInfo.targets_text(nd.get("targets", "ground")) + ("  (%s)" % air if air != "" else "")
 	if path != "":
 		tip += "\n" + tr_("Pfadwahl ist dauerhaft.")
 	if reason == "gold":

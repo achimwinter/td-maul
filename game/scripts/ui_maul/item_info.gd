@@ -35,6 +35,19 @@ static func stat_line(def: Dictionary) -> String:
 static func targets_text(targets: String) -> String:
 	return tr_("Ziele: Boden + Luft") if targets == "both" else tr_("Ziele: nur Boden")
 
+## Kurzform der Zielart fuer Knoepfe: "Boden + Luft" / "Nur Boden".
+static func targets_short(targets: String) -> String:
+	return tr_("Boden + Luft") if targets == "both" else tr_("Nur Boden")
+
+## Hinweis, wenn ein Upgrade die Zielart erweitert (Boden -> Boden + Luft): "Stufe 4 Pfad B: greift jetzt auch Luft an"; sonst "".
+static func air_change_note(old: Dictionary, nw: Dictionary) -> String:
+	if old.get("targets", "ground") == "both" or nw.get("targets", "ground") != "both":
+		return ""
+	var path: String = nw.get("path", "")
+	if path != "":
+		return tr_("Stufe %d Pfad %s: greift jetzt auch Luft an") % [int(nw["tier"]), path.to_upper()]
+	return tr_("Stufe %d: greift jetzt auch Luft an") % int(nw["tier"])
+
 ## Schadensart (Daten `damage_type`): Ruestung wirkt nur auf physischen Schaden.
 static func damage_type_text(dt: String) -> String:
 	return tr_("Schadensart: magisch (ignoriert Rüstung)") if dt == "magic" else tr_("Schadensart: physisch (Rüstung wirkt)")
@@ -61,9 +74,12 @@ static func effect_line(def: Dictionary) -> String:
 
 ## Mehrzeiliger Tooltip fuer einen Shop-Button.
 ## `upgrades`: Preise der Verbesserungen (Stufe 2, 3) fuer die Zeile "Verbesserungen".
-static func shop_tooltip(name: String, def: Dictionary, price: int, hotkey: int, upgrades: Array = []) -> String:
-	var s := "%s  [%d]\n%s\n%s\n%s" % [name, hotkey, role_text(def), stat_line(def), tr_("Preis: %d Gold") % price]
-	if not upgrades.is_empty():
+static func shop_tooltip(name: String, def: Dictionary, price: int, hotkey: int, upgrades: Array = [], overview := "") -> String:
+	var head := name if def.get("mode", "") == "stone" else "%s · %s" % [name, targets_short(def.get("targets", "ground"))]
+	var s := "%s  [%d]\n%s\n%s\n%s" % [head, hotkey, role_text(def), stat_line(def), tr_("Preis: %d Gold") % price]
+	if overview != "":
+		s += "\n" + overview
+	elif not upgrades.is_empty():
 		s += "\n" + tr_("Verbesserungen: %s Gold") % " / ".join(upgrades.map(func(c): return str(c)))
 	return s
 
@@ -79,7 +95,41 @@ static func upgrade_diff(old: Dictionary, nw: Dictionary) -> String:
 		lines.append(tr_("Reichweite %.1f → %.1f") % [Fx.to_float(int(old["range"])), Fx.to_float(int(nw["range"]))])
 	if int(nw.get("radius", 0)) != int(old.get("radius", 0)):
 		lines.append(tr_("Explosionsradius %.1f → %.1f") % [Fx.to_float(int(old.get("radius", 0))), Fx.to_float(int(nw["radius"]))])
+	var note := air_change_note(old, nw)
+	if note != "":
+		lines.append(tr_("Ziele: %s → %s") % [targets_short(old.get("targets", "ground")), targets_short(nw.get("targets", "ground"))])
 	return "\n".join(lines)
+
+## Uebersicht der Verbesserungen eines Shop-Turms fuer den Tooltip: Preis Stufe 2, danach je Pfad die Preise Stufe 3-5, die
+## Zielart und ab welcher Stufe der Pfad auch Luft angreift. Leer, wenn der Turm nur lineare Stufen hat (neutrale Tuerme).
+static func path_overview(w: SimWorld, id: String) -> String:
+	var t2 := w.next_tier_id(id)
+	if t2 == "" or w.upgrade_paths(t2).size() < 2:
+		return ""
+	var s := tr_("Stufe 2: %d Gold") % int(w.shop_defs[t2]["cost"])
+	var base_targets: String = w.shop_defs[id].get("targets", "ground")
+	for p in w.upgrade_paths(t2):
+		var costs: Array = []
+		var cur := w.next_tier_id(t2, p)
+		var air_from := 0
+		var first_name := ""
+		while cur != "":
+			var d: Dictionary = w.shop_defs[cur]
+			if first_name == "":
+				first_name = String(d["name"]).rsplit(" ", true, 1)[0]
+			costs.append(str(int(d["cost"])))
+			if air_from == 0 and base_targets != "both" and d.get("targets", "ground") == "both":
+				air_from = int(d["tier"])
+			cur = w.next_tier_id(cur)
+		var line := tr_("Pfad %s (%s): %s Gold") % [p.to_upper(), tr_(first_name), " / ".join(costs)]
+		if base_targets == "both":
+			line += " · " + tr_("Boden + Luft")
+		elif air_from > 0:
+			line += " · " + tr_("ab Stufe %d auch Luft") % air_from
+		else:
+			line += " · " + tr_("Nur Boden")
+		s += "\n" + line
+	return s
 
 static func building_stats(b: Building) -> String:
 	var t := b as Tower
@@ -90,7 +140,8 @@ static func building_stats(b: Building) -> String:
 		"poison_ticks": t.poison_ticks, "armor_pierce_permille": t.armor_pierce, "air_bonus_permille": t.air_bonus,
 		"execute_below_permille": t.execute_below, "execute_bonus_permille": t.execute_bonus, "chain": t.chain,
 		"chain_permille": t.chain_permille, "kill_bonus": t.kill_bonus})
-	return s + "\n" + damage_type_text(t.damage_type) + "\n" + targets_text(t.targets) + "\n" + tr_("Stufe %d") % t.tier
+	var stage := tr_("Stufe %d") % t.tier if t.path == "" else tr_("Stufe %d · Pfad %s") % [t.tier, t.path.to_upper()]
+	return s + "\n" + damage_type_text(t.damage_type) + "\n" + targets_text(t.targets) + "\n" + stage
 
 static func enemy_stats(e: Enemy) -> String:
 	var s := tr_("HP %d / %d · Schaden an der Basis %d · Tempo %.1f") % [maxi(e.hp, 0), e.max_hp, e.damage, Fx.to_float(e.speed)]
