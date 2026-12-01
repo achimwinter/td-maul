@@ -379,7 +379,7 @@ func test_tower_look_from_data() -> void:
 		if d["faction"] == "":
 			continue
 		assert_true(d.has("look_sprite") and d.has("look_head") and d.has("look_tint"), id)
-		assert_eq(TowerLook.sprite_base(d), d["look_sprite"])
+		assert_eq(TowerLook.sprite_base(d), d["look_art"])
 		assert_true(TowerLook.tint(d) != Color.WHITE or d["look_tint"] == "#ffffff")
 	assert_eq(TowerLook.sprite_base(_shop["slow"]), "area", "neutrale Tuerme: Tabelle je Typ")
 	assert_eq(TowerLook.tint(_shop["slow"]), TowerLook.TINT["slow"])

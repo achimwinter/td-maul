@@ -224,7 +224,7 @@ func _refresh_cards(w: SimWorld) -> void:
 		b.set_meta("index", _card_ids.size())
 		b.theme_type_variation = "ShopButton"
 		b.icon = TowerLook.icon(w.shop_defs[id])
-		b.add_theme_color_override("icon_normal_color", TowerLook.tint(w.shop_defs[id]))
+		b.add_theme_color_override("icon_normal_color", TowerLook.body_mod(w.shop_defs[id]))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.pressed.connect(_on_shop_pressed.bind(id))
 		_shop_row.add_child(b)

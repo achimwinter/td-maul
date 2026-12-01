@@ -10,6 +10,12 @@ const KINDS := {
 			"dir": Vector2(0, -1), "grav": Vector2(0, -35), "scale": [0.5, 0.8], "add": true},
 	"spark": {"tex": "res://assets/particles/spark.png", "pool": 24, "amount": 10, "life": 0.45, "vel": [60.0, 150.0], "spread": 180.0,
 			"dir": Vector2(0, -1), "grav": Vector2(0, 220), "scale": [0.5, 1.0], "add": true},
+	"leaf":  {"tex": "res://assets/particles/leaf.png", "pool": 16, "amount": 6, "life": 0.8, "vel": [30.0, 80.0], "spread": 180.0,
+			"dir": Vector2(0, -1), "grav": Vector2(0, 90), "scale": [0.6, 1.0], "add": false},
+	"bone":  {"tex": "res://assets/particles/bone.png", "pool": 16, "amount": 6, "life": 0.6, "vel": [60.0, 140.0], "spread": 180.0,
+			"dir": Vector2(0, -1), "grav": Vector2(0, 320), "scale": [0.6, 1.0], "add": false},
+	"soul":  {"tex": "res://assets/particles/soul.png", "pool": 16, "amount": 6, "life": 0.9, "vel": [15.0, 50.0], "spread": 180.0,
+			"dir": Vector2(0, -1), "grav": Vector2(0, -60), "scale": [0.6, 1.1], "add": true},
 	"smoke": {"tex": "res://assets/particles/smoke.png", "pool": 16, "amount": 6, "life": 0.8, "vel": [8.0, 28.0], "spread": 180.0,
 			"dir": Vector2(0, -1), "grav": Vector2(0, -24), "scale": [0.5, 1.0], "add": false},
 }

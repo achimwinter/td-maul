@@ -15,10 +15,40 @@ static var _stone_icon: ImageTexture
 ## Look aus der Definition: `look_sprite`/`look_head`/`look_tint` (Fraktionsturm-Daten, Paket E), sonst die Tabellen
 ## je Turmtyp (neutrale Tuerme). `def` ist die Shop-Definition (Dictionary).
 static func sprite_base(def: Dictionary) -> String:
-	return def.get("look_sprite", BASE.get(type_of(def), "single"))
+	return def.get("look_art", def.get("look_sprite", BASE.get(type_of(def), "single")))
 
 static func head_kind(def: Dictionary) -> String:
 	return def.get("look_head", HEAD.get(type_of(def), "single"))
+
+## Kopf-Sprite (Region head/<name>/<Stufe>) oder "" (kein Kopf). Eigene Sprites: `look_head_art`, sonst alte Koepfe single/area.
+static func head_sprite(def: Dictionary) -> String:
+	if def.has("look_head_art"):
+		return def["look_head_art"]
+	return head_kind(def)
+
+## Kopfverhalten: "aim" (dreht zum Ziel), "orb" (schwebt, pulsiert), "none".
+static func head_mode(def: Dictionary) -> String:
+	if def.has("look_head_mode"):
+		return def["look_head_mode"]
+	return "aim" if head_kind(def) == "single" else "orb"
+
+## Kopfhoehe: Pixel relativ zur Kachelmitte (negativ = nach oben); Daten `look_head_up` (positiv).
+static func head_dy(def: Dictionary) -> float:
+	return -float(def.get("look_head_up", 17 if head_mode(def) == "aim" else 21))
+
+## Projektilsprite (fx/proj/<stil>) oder "" (alter Blitzstrahl); Treffer-Partikelart ("" = spark).
+static func projectile(def: Dictionary) -> String:
+	return def.get("look_proj", "")
+
+static func hit_kind(def: Dictionary) -> String:
+	return def.get("look_hit", "spark")
+
+## Farbmodulation des Sprites: eigene (fertig gefaerbte) Sprites haben `look_mod` (weiss), sonst die Toenung.
+static func body_mod(def: Dictionary) -> Color:
+	var t = def.get("look_mod")
+	if t is String and t.length() == 7:
+		return Color.html(t)
+	return tint(def)
 
 static func tint(def: Dictionary) -> Color:
 	var t = def.get("look_tint")
@@ -28,7 +58,7 @@ static func tint(def: Dictionary) -> Color:
 
 ## Stufe (1..3): Toenung wird heller/saettigter, Groesse waechst (nur Anzeige, ohne neue Assets).
 static func tier_tint(def: Dictionary, tier: int) -> Color:
-	var c := tint(def)
+	var c := body_mod(def)
 	return c.lerp(Color(1.25, 1.2, 1.0), 0.0 if tier <= 1 else (0.12 if tier == 2 else 0.25))
 
 static func tier_scale(tier: int) -> float:

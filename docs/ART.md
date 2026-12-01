@@ -34,7 +34,7 @@ Semantik: Blau = Einzelziel, Orange = Fläche/Explosion, Gold = Gold, Violett = 
 
 ## Namenskonvention
 - Dateien `snake_case`, Verzeichnisse: `assets/tiles/` (Raster-Tilesets), `assets/sprites/` (Atlas `world.png` + `world.json`), `assets/particles/` (Einzeltexturen für CPUParticles2D), `assets/ui/` (Theme/Icons), `assets/shaders/` (`*.gdshader`).
-- Atlas-Regionsnamen `gruppe/typ/frame`: `building/<shop_id>/<tier>`, `head/<single|area>/<tier>`, `enemy/<variante>/<frame>`, `enemy/flash/<frame>`, `fx/<name>/<frame>`, `base/...`, `icon/...`. Shop-IDs wie in `data/shop/*.json`.
+- Atlas-Regionsnamen `gruppe/typ/frame`: `building/<shop_id>/<tier>`, `head/<single|area>/<tier>` (neutral), Fraktionstürme siehe unten, `enemy/<variante>/<frame>`, `enemy/flash/<frame>`, `fx/<name>/<frame>`, `base/...`, `icon/...`. Shop-IDs wie in `data/shop/*.json`.
 
 ## Import und Web
 - PNG, **lineare Filterung** (Grafik ist glatt gerendert, kein Pixel-Look), `process/fix_alpha_border=true`, lossless (`compress/mode=0`), Atlas mit 2 px Rand. Keine Mipmaps.
@@ -61,6 +61,15 @@ Ein zentrales Theme in Code: `game/scripts/ui/ui_theme.gd` (`UiTheme.get_theme()
 | alle Texturen in `game/assets/` | selbst erzeugt mit `tools/art/` | CC0 1.0 |
 | alle Audio-Dateien in `game/assets/audio/` | selbst erzeugt mit `tools/audio/` | CC0 1.0 |
 | Schrift | Godot-Standardschrift (Open Sans, in der Engine) | OFL/Apache laut Godot |
+
+## Fraktionstürme (Modus Maul, Issue #73)
+Jeder der 16 Turmtypen (4 Fraktionen x 4 Typen) hat ein **eigenes prozedurales Sprite** je Stufe 1-3 (`tools/art/gen_towers.py`, Körper 48x48, Kopf 24x24, Atlas-Regionen `building/<fraktion>_<typ>/<0..2>` und `head/<fraktion>_<typ>/<0..2>`, Stufe n = Index n-1; Stufensterne zeichnet die View). Kontaktbogen aller 48 Türme: `docs/art/towers_contact_sheet.png` (`tools/art/contact_sheet.py`).
+- **Farbwelten:** Elfen Holz/Blätter/Birke, grün-gold-mondweiß; Menschen Stein/Zinnen/Banner, blau-silber; Orks Pfähle/Knochen/Fell/Hide, rot-braun; Untote Gebeine/Gruft/Kessel/Geisterlicht, violett-grün-eisblau. Paletten in `palette.py` (Abschnitt "Fraktionen").
+- **Silhouetten:** single schlank/hoch (Baum, Wachturm, Palisade, Grabstein), splash breit/Schale (Sternenschale, Bastion, Katapult, Kessel), slow mit Netz-/Eis-/Schall-Symbol (Wurzelnetz, Fangnetz zwischen Pfeilern, Trommel, Eisspitzen), special auffällig (Mondkristall, Söldnerzelt, Kriegstotem, Gruft). Je Stufe neue Aufbauten (Krone, Banner, Zinnenring, Spikes, Schädel, Gold/Silber, Leuchten), nie nur Umfärbung.
+- **Mapping in den Turmdaten** (`data/maul/shop/*.json`, erzeugt von `tools/data/gen_faction_towers.py`, Tabelle `LOOK`): `look_art` (Körper-Sprite), `look_head_art` + `look_head_mode` (`aim` dreht zum Ziel, `orb` schwebt, `none`) + `look_head_up` (Kopfhöhe in px über der Kachelmitte, positiv), `look_mod` (Sprite-Modulation, `#ffffff` = nicht tönen), `look_tint` (nur noch Effektfarbe: Treffer, Glühen), `look_proj` (Projektilsprite), `look_hit` (Partikelart). `look_sprite`/`look_head` bleiben gültige Fallbacks (die Sim prüft sie gegen die alten Sprites). Die View (`TowerLook`) hat keine hartcodierten Namen für Fraktionstürme.
+- **Projektil-/Trefferstil:** Elfen Pfeil + Blattpartikel, Menschen Bolzen/Kanonenkugel + Funken, Orks Axt (dreht sich)/Felsen + Knochensplitter, Untote Seelenfeuer + Geisterwisp-Partikel. Sprites `fx/proj/<arrow|bolt|axe|stone|soul>` (16x8/16x16), Partikel `particles/leaf|bone|soul.png` (`ParticleFx.KINDS`); Flächentürme zeigen weiter die Explosion, mit Fraktions-Treffer. Projektile fliegen in 0,08-0,28 s zum Ziel (nur Darstellung), Treffer-Effekt beim Ankommen.
+- **Tests:** `tests/maul/view/test_tower_art.gd` (jede Turmdatei hat Sprite/Kopf/Projektil, die 16 Basisdesigns sind pixelweise paarweise verschieden, ebenso ihre Stufen und Köpfe).
+- Größe: Atlas 45 KB -> 143 KB (163 Regionen), 3 Partikel je < 1 KB. Neue Fraktionstürme: Zeichenfunktion in `gen_towers.py` (`BODIES`, `HEADS`), `LOOK`-Eintrag im Daten-Generator, danach `gen_art.py`, `gen_faction_towers.py`, Kontaktbogen, `godot --headless --import`.
 
 ## Ist-Größen
 Siehe PR-Beschreibung bzw. `ls -la game/assets/*`; Stand beim Erstellen: Atlas ca. 45 KB, Terrain ca. 20 KB, Deko ca. 4 KB, Partikel < 2 KB.
