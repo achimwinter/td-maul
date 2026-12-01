@@ -8,6 +8,10 @@ extends Node
 const POOL_SIZE := 20
 const MUSIC_PATH := "res://assets/audio/music/calm_loop.ogg"
 const AMBIENCE_PATH := "res://assets/audio/music/wind_loop.ogg"
+## Die generierte Musik ist leise (Mittel ca. -19 dBFS, Wind ca. -38 dBFS); frueher -2/-10 dB bei Music-Bus 0,5
+## ergab im Browser praktisch Stille. Spitzen bleiben mit +4 dB bei ca. -2 dBFS.
+const MUSIC_DB := 4.0
+const AMBIENCE_DB := -2.0
 const BUSES := ["Master", "Music", "SFX"]
 
 var _pool: Array[AudioStreamPlayer] = []
@@ -36,8 +40,8 @@ func _ready() -> void:
 		_pool.append(p)
 	for sound in SoundMap.SOUNDS:
 		_streams[sound] = load(SoundMap.path_of(sound))
-	_music = _loop_player(MUSIC_PATH, -2.0)
-	_ambience = _loop_player(AMBIENCE_PATH, -10.0)
+	_music = _loop_player(MUSIC_PATH, MUSIC_DB)
+	_ambience = _loop_player(AMBIENCE_PATH, AMBIENCE_DB)
 	Settings.changed.connect(func(_k): _apply())
 	_apply()
 	get_tree().node_added.connect(_on_node_added)
@@ -80,7 +84,8 @@ func _apply() -> void:
 func _input(event: InputEvent) -> void:
 	if _unlocked:
 		return
-	if event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch:
+	if event is InputEventMouseButton or event is InputEventKey or event is InputEventScreenTouch \
+			or event is InputEventJoypadButton:
 		if event.is_pressed():
 			_unlock()
 
@@ -92,6 +97,15 @@ func _unlock() -> void:
 			p.volume_db = -40.0
 			p.play()
 			create_tween().tween_property(p, "volume_db", target, 3.0)
+
+## Sicherheitsnetz: laeuft ein Loop nach dem Unlock nicht (z. B. Browser hat den AudioContext erst spaeter
+## freigegeben oder das Abspielen wurde verworfen), wird er wieder gestartet. Nicht im Fade (Tween laeuft).
+func _process(_delta: float) -> void:
+	if not _unlocked:
+		return
+	for p in [_music, _ambience]:
+		if p.stream != null and not p.playing and not p.stream_paused:
+			p.play()
 
 func is_unlocked() -> bool:
 	return _unlocked

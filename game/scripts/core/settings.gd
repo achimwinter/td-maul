@@ -10,7 +10,7 @@ const DEFAULT_PATH := "user://settings.cfg"
 const SECTION := "settings"
 const DEFAULTS := {
 	"volume_master": 0.8,
-	"volume_music": 0.5,
+	"volume_music": 0.8,
 	"volume_sfx": 0.8,
 	"mute": false,
 	"reduce_effects": false,   ## weniger Partikel, keine Popups/Ringe/Shake (Barrierefreiheit, Performance)
