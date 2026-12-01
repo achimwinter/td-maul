@@ -6,9 +6,9 @@ func test_web_playback_type_is_stream() -> void:
 	assert_eq(int(ProjectSettings.get_setting("audio/general/default_playback_type.web", 1)), 0)
 
 ## Der Web-Audio-Ringpuffer im Single-Thread-Export wird vom Hauptthread gefuellt; bei 15 ms (Standard) setzt die Musik schon bei
-## 20 ms Frame-Spitzen aus (gemessen, docs/PERF.md). Mindestens 80 ms halten.
+## 20 ms Frame-Spitzen aus (gemessen, docs/PERF.md). Mindestens 150 ms halten.
 func test_output_latency_is_buffered() -> void:
-	assert_true(int(ProjectSettings.get_setting("audio/driver/output_latency.web", 15)) >= 80, "output_latency zu klein")
+	assert_true(int(ProjectSettings.get_setting("audio/driver/output_latency.web", 15)) >= 150, "output_latency zu klein")
 
 func test_voice_budget_caps_starts_per_window() -> void:
 	var b := VoiceBudget.new()
