@@ -12,6 +12,7 @@ var net_overlay: NetOverlay
 var options_menu: OptionsMenu
 var help_panel: HelpPanel
 var pause_menu: PauseMenu
+var tutorial: Tutorial
 var _speed_before_pause := 1
 var _paused_by_menu := false
 
@@ -31,7 +32,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(runner)
 	view.setup(runner)
-	hud.restart_requested.connect(func(): _back_to_menu() if Net.in_coop() else _new_game())
+	hud.restart_requested.connect(func(): _back_to_menu() if Net.in_coop() else _new_game(false))
 	hud.shop_item_changed.connect(func(id): view.ghost_item = id)
 	hud.selection_changed.connect(func(id): view.selected_id = id)
 	_loading = Label.new()
@@ -53,17 +54,22 @@ func _ready() -> void:
 	for o in [pause_menu, options_menu, help_panel]:
 		add_child(o)
 	pause_menu.setup(options_menu, help_panel)
+	pause_menu.tutorial_available = true
+	pause_menu.tutorial_requested.connect(func(): _new_game(true))
+	tutorial = Tutorial.new()
+	add_child(tutorial)
 	pause_menu.closed.connect(_on_pause_closed)
 	pause_menu.menu_requested.connect(_back_to_menu)
 	hud.menu_requested.connect(_open_pause)
 	menu.options_requested.connect(options_menu.open)
 	menu.help_requested.connect(help_panel.open)
-	menu.solo_chosen.connect(_new_game)
+	menu.solo_chosen.connect(func(): _new_game(not bool(UiPrefs.get_value("tutorial_done"))))   # erster Start: Tutorial
+	menu.tutorial_requested.connect(func(): _new_game(true))
 	menu.coop_started.connect(_new_coop)
 	# Dev-Hook (--shot=...) und Tests ueberspringen das Menue und starten Solo.
 	var skip_menu := false
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shot=") or a == "--solo":
+		if a.begins_with("--shot=") or a == "--solo" or a.begins_with("--tutshot="):
 			skip_menu = true
 	var net_role := WebSelfTest.requested_role()   # Browser-Selbsttest (?nettest=host|join)
 	if net_role != "":
@@ -72,7 +78,7 @@ func _ready() -> void:
 		add_child(st)
 		st.start(net_role)
 	elif skip_menu:
-		_new_game()
+		_new_game(_arg("--tutshot=") != "")
 	else:
 		_set_game_visible(false)
 		for a in OS.get_cmdline_user_args():
@@ -106,13 +112,14 @@ func _on_pause_closed() -> void:
 		runner.speed = _speed_before_pause
 
 func _back_to_menu() -> void:
+	tutorial.stop()
 	net_overlay.unbind()
 	runner.world = null
 	runner.tick_source = null
 	_set_game_visible(false)
 	menu.show_menu()
 
-func _new_game() -> void:
+func _new_game(with_tutorial := false) -> void:
 	_loading.visible = true
 	menu.visible = false
 	Net.shutdown()
@@ -121,6 +128,11 @@ func _new_game() -> void:
 	await get_tree().process_frame   # erst Hinweis zeichnen, dann die (kurze) Generierung
 	runner.start(randi(), _dev_rules())
 	_enter_game()
+	if with_tutorial and _shot_path() == "":
+		tutorial.start(runner, hud, cam)
+		_dev_tutorial_shot()
+	else:
+		tutorial.stop()
 
 func _new_coop(info: Dictionary) -> void:
 	_loading.visible = true
@@ -242,3 +254,21 @@ func _dev_open_overlay() -> void:
 			options_menu.open()
 		elif a == "--open=help":
 			help_panel.open()
+
+func _arg(prefix: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(prefix):
+			return a.substr(prefix.length())
+	return ""
+
+## Dev: `--tutshot=/pfad.png --tutstep=N` startet das Tutorial, springt zu Schritt N und speichert einen Screenshot.
+func _dev_tutorial_shot() -> void:
+	var path := _arg("--tutshot=")
+	if path == "":
+		return
+	var n := int(_arg("--tutstep="))
+	for i in n:
+		tutorial.model.advance()
+	await get_tree().create_timer(1.5).timeout
+	get_viewport().get_texture().get_image().save_png(path)
+	get_tree().quit()

@@ -31,6 +31,7 @@ var _over: ColorRect
 var _over_label: Label
 var _hint: Label
 var _shop_panel: PanelContainer
+var _top_bar: PanelContainer
 var _hover: HoverInfo
 var _warn: PanelContainer     ## Basis-in-Gefahr-Banner
 var _warn_label: Label
@@ -86,6 +87,7 @@ func _icon(name: String, size := 24.0) -> TextureRect:
 
 func _build_top(root: Control) -> void:
 	var pc := PanelContainer.new()
+	_top_bar = pc
 	pc.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 8)
 	root.add_child(pc)
 	var hb := HFlowContainer.new()   # umbrechen statt abschneiden (kleine/Hochformat-Fenster, UI-Skala)
@@ -277,6 +279,28 @@ func _build_game_over(root: Control) -> void:
 
 func _on_shop_pressed(id: String) -> void:
 	select_item("" if selected_item == id else id)
+
+## Unterkante der Kopfzeile (wird bei kleinen Fenstern zweizeilig).
+func top_bar_bottom() -> float:
+	return _top_bar.get_global_rect().end.y
+
+## Bildschirmrechteck eines UI-Elements fuer Tutorial-Hervorhebungen (leer, wenn unsichtbar/unbekannt).
+## Namen: "wave", "exp", "hp", "gold", "levelup", "upgrade", "shop:<item_id>".
+func target_rect(name: String) -> Rect2:
+	var c: Control = null
+	match name:
+		"wave": c = _wave
+		"exp": c = _exp_bar.get_parent() as Control
+		"hp": c = _hp
+		"gold": c = _gold
+		"levelup": c = _lvl_panel
+		"upgrade": c = _up_panel
+		_:
+			if name.begins_with("shop:"):
+				c = _shop_btns.get(name.substr(5)) as Control
+	if c == null or not c.is_visible_in_tree():
+		return Rect2()
+	return c.get_global_rect()
 
 ## Tastaturkuerzel 1-4: n-tes Shop-Gebaeude (Reihenfolge wie in den Daten) waehlen bzw. abwaehlen.
 func select_shop_index(i: int) -> void:

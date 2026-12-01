@@ -7,6 +7,7 @@ signal solo_chosen
 signal coop_started(info: Dictionary)
 signal options_requested
 signal help_requested
+signal tutorial_requested
 
 enum Page { MENU, HOST, JOIN }
 
@@ -95,6 +96,7 @@ func _build_menu(parent: Control) -> void:
 	_menu_box.add_child(_button(tr("Solo"), func(): solo_chosen.emit()))
 	_menu_box.add_child(_button(tr("Koop hosten"), func(): _open(true)))
 	_menu_box.add_child(_button(tr("Koop beitreten"), func(): _open(false)))
+	_menu_box.add_child(_button(tr("Tutorial"), func(): tutorial_requested.emit()))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	var opt := _button(tr("Optionen"), func(): options_requested.emit())

@@ -13,7 +13,7 @@ var coop := false:
 		coop = v
 		if content != null:
 			_rebuild()
-var tutorial_available := false   # PR Tutorial schaltet frei
+var tutorial_available := true
 
 func setup(p_options: OptionsMenu, p_help: HelpPanel) -> void:
 	options = p_options
