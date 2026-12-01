@@ -116,3 +116,7 @@ Hinweis: `--set` kann nur skalare Pfade setzen (`wave.x`, `base_hp`, `area.radiu
 Vorher (Report): balanced 44,5 (22 Min), economy_first 27.
 
 **Bewertung:** Run-Länge im Ziel (Median 24-33 Min, vorher 14-22). `economy_first` ist keine Falle mehr (48 statt 27, Eco kommt spät aber stark). Flächenturm ist konkurrenzfähig (62). **Offen:** (1) `towers_first`/`upgrade_heavy` haben je einen Seed mit Frühverlust (Welle 10) -> Frühspiel noch nicht robust bzw. Bot spart auf Unbezahlbares (S4). (2) `random` ist der beste Bot -> die Bots platzieren schlecht/gleichförmig oder die Entscheidungen zählen immer noch zu wenig; vor weiterem Balancing den Bot verbessern (qa-engineer). (3) Sim-Vorschläge S1 (Rundung Schadensbonus), S2 (Eco-Level-ups skalieren), S3 (Mindest-Straßenlänge) stehen aus; PO-Fragen zu Kill-Gold und Basis-HP 50 offen.
+
+## Korrektur: konstante Gegnerzahl (Review #111, Kernidee)
+Die Kernidee sagt "for now only HP increases exponentially each wave". Die wachsende Gegnerzahl (`extra_every_waves`) war eine eigene Annahme und widerspricht ihr -> entfernt: `extra_every_waves = 0` (keine Zusatzgegner), `enemies_base = 5` je Straße, `hp_growth_permille = 1140`.
+Messung (6 Seeds, Limit 60 Min): balanced Welle 62 (31 Min), eco_then_defense 62, area_heavy 61, economy_first 49. Run-Länge ~30 Min bleibt erhalten. Der Flächenturm profitiert weniger von Gegnermasse; sein Wert hängt jetzt am Clustering durch den Spawn-Abstand.

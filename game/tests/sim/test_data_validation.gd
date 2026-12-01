@@ -65,7 +65,7 @@ func test_rules_fields_and_ranges() -> void:
 	assert_eq(r["map"]["height"], 100)
 	assert_true(r["map"]["roads"] >= 1 and r["map"]["roads"] <= 4, "Strassen 1..4")
 	assert_true(r["map"]["margin"] * 2 < r["map"]["width"])
-	assert_true(r["wave"]["interval_ticks"] > 0 and r["wave"]["extra_every_waves"] > 0, "Division durch 0")
+	assert_true(r["wave"]["interval_ticks"] > 0 and r["wave"]["extra_every_waves"] >= 0, "Division durch 0 (extra_every_waves 0 = konstante Gegnerzahl, Kernidee)")
 	assert_true(r["wave"]["spawn_gap_ticks"] > 0)
 	assert_true(r["wave"]["hp0"] > 0)
 	assert_true(r["wave"]["hp_growth_permille"] >= 1000, "HP darf nicht schrumpfen")

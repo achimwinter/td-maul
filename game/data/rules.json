@@ -12,10 +12,10 @@
     "first_tick": 400,
     "interval_ticks": 600,
     "spawn_gap_ticks": 20,
-    "enemies_base": 3,
-    "extra_every_waves": 4,
+    "enemies_base": 5,
+    "extra_every_waves": 0,
     "hp0": 10,
-    "hp_growth_permille": 1120
+    "hp_growth_permille": 1140
   },
   "enemy": {
     "gold": 2,
