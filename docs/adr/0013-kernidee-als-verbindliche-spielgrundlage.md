@@ -1,6 +1,6 @@
 # ADR-0013: CORE_IDEA.md als verbindliche Spielgrundlage
 
-- **Status:** Accepted
+- **Status:** Accepted (ergänzt durch ADR-0019: gilt je Spielmodus)
 - **Datum:** 2026-11-30
 - **Entscheider:** Achim (PO)
 
@@ -16,3 +16,9 @@ Die Kernidee ist maßgeblich. Der Entwurf wird angepasst: generierte statt feste
 
 ## Alternativen
 Eigene Spielidee beibehalten: widerspricht dem PO.
+
+## Nachtrag (ADR-0019, 2026-12-01)
+Mit der Zusammenlegung von TD Rogue und TD Maul in ein Repo gibt es **zwei verbindliche Kernideen**, je eine pro Spielmodus:
+- **Maul:** `CORE_IDEA.md` (Maze-TD, kooperatives Mazing).
+- **Rogue:** `docs/design/CORE_IDEA_ROGUE_ARCHIV.md` (100x100-Straßenkarte, Shop, Upgrades, Level-up). Der Text oben beschreibt diesen Modus; der Rogue-Modus wird in der Migration (PR 5) aus dem Tag `rogue-final` restauriert.
+Abweichungen von der jeweiligen Kernidee brauchen weiterhin PO-Freigabe. Änderungen an einem Modus dürfen die Kernidee des anderen nicht berühren.

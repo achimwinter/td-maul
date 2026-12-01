@@ -20,6 +20,15 @@
 | **C Roguelike-Türme** | Zug-Mechanik (5 Türme, 1 behalten, Rest Steine), Kombinieren, Turmtypen (ADR-0018) ✅; Relikte offen | Zug-Mechanik gemergt, Relikte offen |
 | **D Koop-Feinschliff, Luft, Balancing** | Baubereiche je Spieler, Luft-Gegner, Balancing (Bereit-Knopf ist seit B da) | offen |
 
+## Migration: zwei Spielmodi (ADR-0019, `docs/MIGRATION_ZWEI_MODI.md`)
+| PR | Inhalt | Stand |
+|---|---|---|
+| 1 | Docs, Tag `rogue-final`, zwei Kernideen | in Arbeit |
+| 2 | Maul-Pfade nach `sim_maul/`, `data/maul/` usw. | offen |
+| 3 | `GameMode`/`SimBase`/`ModeRegistry` | offen |
+| 4 | Handshake `mode`, Content-Hash je Modus, `PROTO` +1 | offen |
+| 5-8 | Rogue restaurieren, Menü, CI `--mode`, Repo-Name | offen |
+
 ## Reihenfolge-Prinzip
 Koop (M4) kommt erst nach einem spielbaren Solo-Spiel, aber die Command-Architektur gilt ab M1, damit nichts umgebaut werden muss.
 

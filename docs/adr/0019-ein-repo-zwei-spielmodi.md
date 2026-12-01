@@ -1,6 +1,6 @@
 # ADR-0019: Ein Repo, zwei Spielmodi (Rogue und Maul)
 
-- **Status:** Proposed (Umsetzung erst nach Merge der laufenden Maul-PRs, siehe `docs/MIGRATION_ZWEI_MODI.md`)
+- **Status:** Accepted (PO-Freigabe 2026-12-01; Umsetzung in PRs laut `docs/MIGRATION_ZWEI_MODI.md`)
 - **Datum:** 2026-12-01
 - **Entscheider:** PO (Achim) per Auftrag; Ausarbeitung Lead Architect
 
@@ -32,7 +32,7 @@ Ist-Abgleich (Stand 2026-12-01):
 - Mehr Dateien, etwas Duplikation (zwei SimWorld/Hud). Bewusst in Kauf genommen gegen Kopplungsrisiko.
 - Bundle-Größe steigt moderat (Rogue-Assets teilweise gemeinsam; Rogue-Tilesets/Sprites zusätzlich). Zu messen (Budget: Web-Build < +15 %).
 - Netz: jede Modusänderung betrifft `PROTO`/Content-Hash; Spiele zwischen Modi sind absichtlich nicht möglich.
-- ADR-0013 (Kernidee verbindlich) gilt je Modus: `CORE_IDEA.md` (Maul) bleibt Maul-Kernidee, die Rogue-Kernidee liegt in `docs/design/CORE_IDEA_ROGUE_ARCHIV.md` und wird zur verbindlichen Grundlage des Rogue-Modus (Anpassung von ADR-0013/CLAUDE.md in PR 1 der Migration, mit PO-Bestätigung).
+- ADR-0013 (Kernidee verbindlich) gilt je Modus: `CORE_IDEA.md` (Maul) bleibt Maul-Kernidee, die Rogue-Kernidee liegt in `docs/design/CORE_IDEA_ROGUE_ARCHIV.md` und wird zur verbindlichen Grundlage des Rogue-Modus (Anpassung von ADR-0013/CLAUDE.md in PR 1 der Migration; PO hat den Plan freigegeben).
 
 ## Alternativen
 - **Zwei Repos beibehalten** (Status quo): kein Umbau, aber doppelte Pflege von Netz/CI/Theme und Fixes laufen auseinander; vom PO verworfen.
