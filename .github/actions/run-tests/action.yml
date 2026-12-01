@@ -12,6 +12,11 @@ runs:
       run: |
         mkdir -p "$HOME/.local/share/godot" "$HOME/.config/godot"
         cp -r /root/.local/share/godot/export_templates "$HOME/.local/share/godot/"
+    - name: Import-Cache (Assets)
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: game/.godot/imported
+        key: godot-import-4.4-${{ hashFiles('game/project.godot', 'game/assets/**') }}
     - name: Projekt importieren
       shell: bash
       run: cd game && godot --headless --import || true

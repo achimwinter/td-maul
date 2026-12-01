@@ -5,12 +5,12 @@ Zustaendig: devops-release. Hosting-Entscheidung: ADR-0002 (GitHub Pages, Single
 ## Workflows (`.github/`)
 | Datei | Wann | Was |
 |---|---|---|
-| `workflows/ci.yml` | jeder PR | Tests (Composite-Action `actions/run-tests`) + Web-Export-Smoke |
+| `workflows/ci.yml` | jeder PR | Parallele Jobs `tests (maul)`, `tests (rogue)` (Composite-Action `actions/run-tests`), `web-export` (Smoke) und Sammel-Job `test-and-export` (Pflicht-Check des Rulesets `main-ci-gate`, schlaegt bei Fehler/Abbruch/Skip eines Teil-Jobs fehl; Name nicht aendern) |
 | `workflows/deploy.yml` | Push auf `main` | Tests als **Gate**, dann Export und Pages-Deploy. Schlaegt ein Test oder ein `SCRIPT ERROR` fehl, wird nicht deployt |
 | `workflows/release.yml` | Tag `v*` | Tests, Export, GitHub Release mit `td-maul-web-vX.Y.Z.zip` und Changelog-Abschnitt |
 | `workflows/balance.yml` | nightly/manuell | Bot-Laeufe, kein Gate |
 
-- Container `barichello/godot-ci:4.4` (per Digest gepinnt, siehe Abschnitt Supply-Chain; Godot 4.4.x, Templates im Image; der Test-Schritt kopiert sie nach `$HOME`). Daher kein Template-Cache; der Import dauert Sekunden.
+- Container `barichello/godot-ci:4.4` (per Digest gepinnt, siehe Abschnitt Supply-Chain; Godot 4.4.x, Templates im Image; der Test-Schritt kopiert sie nach `$HOME`). Daher kein Template-Cache (Pull des Images ~50 s je Job ist der groesste Posten). Die Composite-Action cacht `game/.godot/imported` (Key aus `project.godot` und `assets/**`); Deploy/Release bleiben seriell mit beiden Modi als Gate.
 - Deploy-Concurrency: Gruppe `pages` ohne `cancel-in-progress`. Ein laufender Deploy wird nie abgebrochen, bei mehreren schnellen Merges bleibt nur der neueste wartende Lauf, es deployt nie ein aelterer Stand nach.
 - Der Deploy-Lauf nach einem Merge zeigt, ob neue Action-Versionen funktionieren (PRs deployen nicht).
 
