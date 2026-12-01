@@ -7,6 +7,7 @@ var mode: String
 var damage: int
 var range_fx: int
 var radius_fx: int
+var dmg_rem := 0                   ## Rest-Akkumulator (0..999) des Level-up-Schadensbonus, verlustfreie Rundung
 var last_target := Vector2i.ZERO   ## nur für die Anzeige (nicht im Hash)
 
 func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
@@ -30,7 +31,11 @@ func step(world: SimWorld) -> void:
 	if target == null:
 		return
 	last_target = Vector2i(target.x, target.y)
-	var dmg := Fx.mulpermille(damage, world.damage_permille(mode))   # saturiert (damage <= 2^40)
+	# Schaden * Promille + Rest: Bruchteile gehen nicht verloren, Mittel = damage * permille / 1000.
+	# damage <= 2^40, permille < 2^23 => Produkt < 2^63.
+	var scaled := mini(damage, Fx.SAT) * world.damage_permille(mode) + dmg_rem
+	var dmg := mini(scaled / 1000, Fx.SAT)
+	dmg_rem = scaled % 1000
 	if mode == "area":
 		for e in world.enemies_in_radius(target.x, target.y, radius_fx):
 			e.take_damage(world, dmg)   # Schaden ist kommutativ => Reihenfolge egal
@@ -60,7 +65,7 @@ func _set_upgraded(stat: String, value: int, cfg: Dictionary) -> void:
 
 func state_ints() -> Array[int]:
 	var a: Array[int] = super.state_ints()
-	a.append_array([damage, range_fx, radius_fx])
+	a.append_array([damage, range_fx, radius_fx, dmg_rem])
 	return a
 
 func identity_strings() -> Array[String]:
@@ -70,7 +75,7 @@ func identity_strings() -> Array[String]:
 
 func to_dict() -> Dictionary:
 	var d := super.to_dict()
-	d.merge({"damage": damage, "range": range_fx, "radius": radius_fx})
+	d.merge({"damage": damage, "range": range_fx, "radius": radius_fx, "dmg_rem": dmg_rem})
 	return d
 
 func load_dict(d: Dictionary) -> void:
@@ -78,3 +83,4 @@ func load_dict(d: Dictionary) -> void:
 	damage = d["damage"]
 	range_fx = d["range"]
 	radius_fx = d["radius"]
+	dmg_rem = d["dmg_rem"]

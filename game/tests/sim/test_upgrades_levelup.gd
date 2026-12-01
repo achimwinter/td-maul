@@ -225,3 +225,57 @@ func test_levelup_income_saturates() -> void:
 	w.pending_choices.append(["gold_per_sec", "exp_per_sec", "dmg_single"])
 	w.choose_levelup(0)
 	assert_eq(w.gold_per_sec, Fx.SAT)
+
+func _road_tower(w: SimWorld) -> Tower:
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if w.can_build_at(w.map.roads[0][6] + d):
+			return _tower(w, "single", w.map.roads[0][6] + d) as Tower
+	return null
+
+func _shoot(w: SimWorld, t: Tower) -> int:
+	var e := w.spawn_enemy(0, 1000000)
+	e.set_road_index(6)
+	w._build_grid()
+	t._cd_left = 0
+	t.step(w)
+	var done := 1000000 - e.hp
+	e.alive = false
+	w.entities.erase(e)
+	return done
+
+## S1: Level-up-Bonus geht ueber den Rest-Akkumulator nicht verloren (Basisschaden 5, +12 % = 5,6 im Mittel).
+func test_damage_bonus_remainder_is_lossless() -> void:
+	var w := _world()
+	var t := _road_tower(w)
+	w.dmg_bonus["single"] = 120
+	var total := 0
+	for i in 25:
+		total += _shoot(w, t)
+	assert_eq(total, 140)
+	assert_eq(t.dmg_rem, 0)
+
+func test_damage_remainder_in_hash_and_snapshot() -> void:
+	var w := _world()
+	var t := _road_tower(w)
+	w.dmg_bonus["single"] = 120
+	_shoot(w, t)
+	assert_eq(t.dmg_rem, 600)
+	var h := w.state_hash()
+	t.dmg_rem = 0
+	assert_true(w.state_hash() != h, "Rest im Hash")
+	t.dmg_rem = 600
+	var r := SimWorld.from_dict(w.to_dict().duplicate(true), w.rules, w.shop_defs)
+	assert_true(r != null)
+	assert_eq(r.state_hash(), w.state_hash(), "Hash nach Restore")
+	assert_eq((r.building_at(t.cell) as Tower).dmg_rem, 600)
+	for bad in [-1, 1000]:
+		var d := w.to_dict()
+		for ed in d["entities"]:
+			if ed["kind"] == "tower":
+				ed["dmg_rem"] = bad
+		assert_true(SimWorld.snapshot_error(d, w.shop_defs, w.rules) != "")
+	var d2 := w.to_dict()
+	for ed in d2["entities"]:
+		if ed["kind"] == "tower":
+			ed.erase("dmg_rem")
+	assert_true(SimWorld.snapshot_error(d2, w.shop_defs, w.rules) != "")

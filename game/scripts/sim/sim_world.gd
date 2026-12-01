@@ -539,7 +539,7 @@ const _TOP_DICTS := ["buy_counts", "dmg_bonus", "prices", "rng", "pending"]
 const _ENTITY_INTS := {
 	"wave_director": ["wave", "next"],
 	"enemy": ["idx", "sub", "hp", "max_hp", "spd", "rem", "dmg", "x", "y", "road"],
-	"tower": ["cx", "cy", "owner", "level", "cooldown", "cd_left", "damage", "range", "radius"],
+	"tower": ["cx", "cy", "owner", "level", "cooldown", "cd_left", "damage", "range", "radius", "dmg_rem"],
 	"utility": ["cx", "cy", "owner", "level", "cooldown", "cd_left", "amount"],
 }
 
@@ -649,6 +649,8 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 					and _in(ed["cd_left"], 0, Fx.SAT) and _in(ed["owner"], 0, 15)
 					and _in(ed["cx"], 0, 1 << 16) and _in(ed["cy"], 0, 1 << 16)):
 				return "Entity %s: Wert ausserhalb des Wertebereichs" % kind
+			if kind == "tower" and not _in(ed["dmg_rem"], 0, 999):
+				return "tower: dmg_rem ausserhalb [0, 999]"
 			for f in ["damage", "amount", "radius"]:
 				if ed.has(f) and not _in(ed[f], 0, Fx.SAT):
 					return "Entity %s: %s ausserhalb [0, 2^40]" % [kind, f]
