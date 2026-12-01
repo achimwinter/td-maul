@@ -97,3 +97,20 @@ Bei 1150: balanced 30,8 Min, schwächste Strategie 24,6 Min.
 
 ## Offen
 Bots sind keine Menschen; ein Playtest mit echten Spielern fehlt (Absolutwerte = untere Schranke).
+
+---
+# Baseline 3 (nach Balancing v2, PR #154)
+20 Seeds (1000-1019), Limit 90 Min. Details und Begründung: `docs/design/BALANCE_V2.md`.
+
+| Strategie | Welle med | min/max | Dauer med | Level | Gebäude | % von balanced |
+|---|---|---|---|---|---|---|
+| balanced | 62 | 58/65 | 30,9 Min | 25 | 101 | 100 |
+| eco_then_defense | 63 | 56/68 | 31,7 Min | 26 | 96 | 102 |
+| area_heavy | 61 | 56/64 | 30,4 Min | 24 | 89 | 98 |
+| economy_first | 61 | 55/63 | 30,4 Min | 29 | 128 | 98 |
+| upgrade_heavy | 55 | 49/58 | 27,6 Min | 12 | 65 | 89 |
+| towers_first | 53 | 48/56 | 26,6 Min | 12 | 58 | 85,5 |
+| random | 46 | 5/57 | 23,1 Min | 25 | 89 | 74 |
+Level-up-Ablation: Gold/s 60, Schaden Fläche 59, Schaden Einzel 58, EXP/s 57 (Spanne 3). Alle fünf Zielkriterien erfüllt.
+Datenänderungen v2: `enemy.gold` 2 -> 4, `levels.exp_growth_permille` 1300 -> 1400, Level-up Gold/s 4 -> 3, EXP/s 3 -> 4, Schaden 20 % -> 12 %.
+Methodik: `--levelup=x` bevorzugt x bei ~75 % der Level-ups (misst „fast nur x“). Offen: S1 (Rundung erster Schadens-Pick), S5 (Utility-Deckel), Playtest.
