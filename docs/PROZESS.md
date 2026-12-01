@@ -58,6 +58,7 @@ Scrum-light für ein kleines Team (Mensch + KI-Rollen aus `.claude/agents/`). Zi
 | Bot-Balancing | automatische Runs, Siegrate/Kurven | nightly/pro Sprint |
 | Manuell | Spielgefühl, Koop zu zweit, Browser (Chrome, Firefox) | pro Sprint-Review |
 - CI-Workflows: `.github/workflows/ci.yml` (PR), `deploy.yml` (main), `balance.yml` (nightly + manuell: Bot-Läufe, Tabelle in der Job-Summary, kein PR-Gate) und `release.yml` (Tag `v*`: Tests, Web-Export, GitHub Release; Ablauf `docs/RELEASE.md`).
+- CI und Deploy-Gate führen je Modus `run_tests.gd -- --mode=maul|rogue` plus einen headless Spielstart-Smoke (`tools/ci/mode_smoke.sh`) aus; Browser-Smoke je Modus lokal: `SOLO=8 MODE=maul|rogue node tools/web/smoke.mjs`. `balance.yml` hat den Input `mode` (nachts nur Maul).
 - Jeder `SCRIPT ERROR` im Testlauf lässt die CI fehlschlagen (auch wenn alle Tests grün sind).
 - Flaky Tests werden sofort isoliert und als Bug mit Priorität behandelt, nicht ignoriert.
 

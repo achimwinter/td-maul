@@ -11,6 +11,9 @@ on:
       strategy:
         description: "Strategien (Komma-Liste oder all)"
         default: "all"
+      mode:
+        description: "Spielmodus (maul | rogue); der Bot-Runner gehoert zum Modus. Nachts laeuft nur Maul (Rogue ist eingefroren)."
+        default: "maul"
 
 # Minimal: Artifact-Upload und Job-Summary brauchen keine Token-Rechte.
 permissions:
@@ -32,12 +35,16 @@ jobs:
           # Dispatch-Inputs nie direkt ins Skript interpolieren (Shell-Injection), sondern ueber env.
           SEEDS: ${{ github.event.inputs.seeds || '3' }}
           STRATEGY: ${{ github.event.inputs.strategy || 'all' }}
+          MODE: ${{ github.event.inputs.mode || 'maul' }}
         run: |
           [[ "$SEEDS" =~ ^[0-9]{1,3}$ ]] || { echo "Ungueltige seeds: nur Ziffern"; exit 1; }
+          [[ "$MODE" =~ ^(maul|rogue)$ ]] || { echo "Ungueltiger mode: maul oder rogue"; exit 1; }
+          RUNNER=tools/bot_runner.gd
+          [ "$MODE" = rogue ] && RUNNER=tools/rogue/bot_runner.gd
           [[ "$STRATEGY" =~ ^[A-Za-z0-9_,]+$ ]] || { echo "Ungueltige strategy: nur Buchstaben, Ziffern, _ und ,"; exit 1; }
           cd game
           mkdir -p ../balance-out
-          godot --headless --path . -s tools/bot_runner.gd -- \
+          godot --headless --path . -s "$RUNNER" -- \
             --seeds="$SEEDS" \
             --strategy="$STRATEGY" \
             --csv=../balance-out/runs.csv --md=../balance-out/summary.md 2>&1 | tee ../balance-out/log.txt
@@ -45,5 +52,5 @@ jobs:
           cat ../balance-out/summary.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
-          name: balance
+          name: balance-${{ github.event.inputs.mode || 'maul' }}
           path: balance-out/

@@ -26,8 +26,12 @@
 | 1 | Docs, Tag `rogue-final`, zwei Kernideen | gemergt (#14) |
 | 2 | Maul-Pfade nach `sim_maul/`, `data/maul/` usw. | gemergt (#16) |
 | 3 | `GameMode`/`SimBase`/`ModeRegistry` | gemergt (#18) |
-| 4 | Handshake `mode`, Content-Hash je Modus, `PROTO` +1 | in Arbeit |
-| 5-8 | Rogue restaurieren, Menü, CI `--mode`, Repo-Name | offen |
+| 4 | Handshake `mode`, Content-Hash je Modus, `PROTO` +1 | gemergt (#20) |
+| (Fix) | Review #21/#22: Registry-Isolation, modus-neutraler Runner/Main (`ModeController`) | gemergt (#27) |
+| 5 | Rogue restauriert (`sim_rogue/` ... `tests/rogue/`), `RogueMode`, `--mode` im Testrunner | gemergt (#28) |
+| 6 | Moduswahl im Menü, Modus in Codes/Lobby, Prefs je Modus | gemergt (#29) |
+| 7 | CI je Modus (Tests + Spielstart-Smoke), Browser-Smoke je Modus, Bundle-Messung, `balance.yml` je Modus | in Review |
+| 8 | Repo-Name/Pages-URL (nur mit PO-Freigabe) | offen |
 
 ## Reihenfolge-Prinzip
 Koop (M4) kommt erst nach einem spielbaren Solo-Spiel, aber die Command-Architektur gilt ab M1, damit nichts umgebaut werden muss.

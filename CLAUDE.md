@@ -6,7 +6,7 @@ Ein Repo, ein Web-Export, Moduswahl im Menü; Migration zu `sim_maul/`/`sim_rogu
 - Projekt liegt in `game/`; Architektur siehe `docs/ARCHITEKTUR.md`.
 - Web-Export muss single-threaded bleiben (keine COOP/COEP auf Pages), keine Features nutzen, die Threads oder Compute-Shader brauchen.
 - Gameplay deterministisch über `Game.run_seed` halten (Koop).
-- Daten (Türme, Gegner, Relikte) datengetrieben in `game/data/`.
+- Daten (Türme, Gegner, Relikte) datengetrieben in `game/data/<modus>/` (`maul`, `rogue`).
 
 ## Struktur & Rollen
 - Prozess: `docs/PROZESS.md` (DoR/DoD, Review, Velocity), Entscheidungen: `docs/adr/`. Neue Langzeitentscheidung => ADR schreiben.

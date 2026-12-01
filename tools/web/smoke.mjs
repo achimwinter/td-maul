@@ -1,6 +1,7 @@
 // Web-Smoke-Test: laedt den Export unter GAME_URL in headless Chrome, prueft Konsolenfehler und
 // dass die Godot-Engine startet (Canvas sichtbar, Ladebalken weg). Optional Screenshot: SHOT=/pfad.png
 // Aufruf: python3 -m http.server -d build 8000 &  GAME_URL=http://localhost:8000/index.html node tools/web/smoke.mjs
+// Solo-Lauf je Modus: SOLO=8 MODE=maul|rogue node tools/web/smoke.mjs   (SHOT=/pfad.png speichert einen Screenshot)
 // Node >= 22, Chrome (CHROME_BIN, Standard: Playwright-Cache). Exit 1 bei Fehlern.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -43,12 +44,18 @@ while (Date.now() - t0 < 90000) {
 }
 await sleep(4000);
 console.log(`Canvas bereit: ${ok} nach ${Date.now() - t0} ms; Titel: ${await ev('document.title')}`);
-if (process.env.SOLO) {   // Solo-Start anklicken: "Solo" ist der oberste Menue-Button (bei 1280x720 y~277, ~38,5 % Hoehe).
-  // Aendert sich das Menue-Layout, SOLO_Y (Pixel) anpassen. Danach Kartengenerierung/Tutorial abwarten.
-  const y = Number(process.env.SOLO_Y || Math.round(H * 0.385));
-  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
-    await send('Input.dispatchMouseEvent', { type, x: W / 2, y, button: 'left', clickCount: 1 });
+const click = async (x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+  await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
+if (process.env.SOLO) {   // Solo-Start anklicken (bei 1280x720: Moduswahl y~291, "Solo" y~347, 48,2 % Hoehe).
+  // MODE=maul|rogue waehlt vorher den Modus im Hauptmenue (links Maul, rechts Rogue). Aendert sich das Menue-Layout,
+  // MODE_Y/SOLO_Y (Pixel) anpassen. Danach Kartengenerierung/Tutorial abwarten.
+  const mode = process.env.MODE || 'maul';
+  const my = Number(process.env.MODE_Y || Math.round(H * 0.404));
+  await click(W / 2 + (mode === 'rogue' ? 132 : -133), my);
+  await sleep(500);
+  await click(W / 2, Number(process.env.SOLO_Y || Math.round(H * 0.482)));
   await sleep(Number(process.env.SOLO) * 1000);
+  console.log('Modus: ' + mode);
 }
 if (process.env.SHOT) {
   const r = await send('Page.captureScreenshot', { format: 'png' });

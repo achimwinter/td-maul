@@ -20,6 +20,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Container-Digest in allen Workflows identisch
         run: ./tools/ci/check-digests.sh
-      - uses: ./.github/actions/run-tests
+      - name: Tests und Spielstart-Smoke Maul
+        uses: ./.github/actions/run-tests
+        with:
+          mode: maul
+      - name: Tests und Spielstart-Smoke Rogue
+        uses: ./.github/actions/run-tests
+        with:
+          mode: rogue
       - name: Web-Export Smoke (Build-ID, Shell, OG-Bild)
         run: ./tools/web/build.sh release
