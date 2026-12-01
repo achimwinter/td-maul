@@ -65,7 +65,10 @@ func _ready() -> void:
 		if a.begins_with("--shot=") or a == "--solo" or a.begins_with("--tutshot="):
 			skip_menu = true
 	var net_role := WebSelfTest.requested_role()   # Browser-Selbsttest (?nettest=host|join)
-	if net_role != "":
+	if net_role == "perf":   # Last-Messung (tools/web/perf.mjs, Debug-Export)
+		menu.visible = false
+		_perf_start()
+	elif net_role != "":
 		menu.visible = false
 		var st := WebSelfTest.new()
 		add_child(st)
@@ -247,3 +250,15 @@ func _dev_tutorial_shot() -> void:
 	await get_tree().create_timer(1.5).timeout
 	get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit()
+
+## Dev: Last-Szenario im echten Spiel (scripts/core/perf_probe.gd), Ergebnis in window.__result.
+func _perf_start() -> void:
+	_loading.visible = false
+	if not runner.start(7, PerfProbe.rules_override(), ""):
+		return
+	_enter_game()
+	ctl.stop_tutorial()
+	var pp := PerfProbe.new()
+	add_child(pp)
+	await get_tree().process_frame
+	pp.start(runner, ctl)
