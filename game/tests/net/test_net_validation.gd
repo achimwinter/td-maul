@@ -269,3 +269,60 @@ func test_local_queue_is_bounded() -> void:
 	_play(r, 80)   # 512 Commands brauchen 16 Ticks Abfluss
 	assert_eq(r.host.world.tick, 80)
 	assert_eq(r.host.world.state_hash(), r.client.world.state_hash())
+
+# --- Start-Handshake: Client prueft gegen eigene Daten und validiert die Regeln (#143) ---
+
+func _start_msg(rules: Dictionary, shop: Dictionary) -> Dictionary:
+	return {"k": "start", "info": {"seed": 1, "rules": rules, "shop": shop, "delay": 4, "players": [0, 1],
+		"content": SimWorld.content_hash_of(rules, shop)}}
+
+func test_client_rejects_start_with_foreign_content() -> void:
+	# selbstkonsistent (Hash passt zu den mitgeschickten Daten), aber nicht zu den Daten des Clients
+	var r := _rig()
+	_pump(r)
+	var rules := _rules.duplicate(true)
+	rules["start_gold"] += 1
+	_raw(r.th, _start_msg(rules, _shop))
+	_pump(r)
+	assert_eq(r.client.phase, LockstepSession.Phase.FAILED)
+	assert_eq(r.fails.size(), 1, str(r.fails))
+
+func test_client_rejects_incomplete_or_absurd_rules() -> void:
+	var broken := []
+	var a := _rules.duplicate(true)
+	a["wave"].erase("hp0")
+	broken.append(a)
+	var b := _rules.duplicate(true)
+	b["wave"]["enemies_base"] = 1 << 40   # waere laut Wertebereich "gueltig", haengt aber die Schleife
+	broken.append(b)
+	var c := _rules.duplicate(true)
+	c["levelup"]["options"] = []
+	broken.append(c)
+	for rules in broken:
+		var r := _rig()
+		# Client mit dem Hash der kaputten Daten: Hash-Pruefung allein wuerde durchgehen
+		r.client._content = SimWorld.content_hash_of(rules, _shop)
+		_pump(r)
+		_raw(r.th, _start_msg(rules, _shop))
+		_pump(r)
+		assert_eq(r.client.phase, LockstepSession.Phase.FAILED)
+		assert_eq(r.fails.size(), 1, str(r.fails))
+		assert_true(r.client.world == null, "keine Welt gebaut")
+
+func test_host_start_refuses_invalid_data() -> void:
+	var r := _rig()
+	_pump(r)
+	var rules := _rules.duplicate(true)
+	rules["wave"].erase("hp0")
+	assert_true(not r.host.host_start(1, rules, _shop, 4))
+	assert_eq(r.host.phase, LockstepSession.Phase.FAILED)
+	assert_true(r.host.fail_text.contains("hp0"), r.host.fail_text)
+
+func test_data_error_shape_checks() -> void:
+	assert_eq(SimWorld.data_error(_rules, _shop), "")
+	var s := _shop.duplicate(true)
+	s["single"].erase("damage")
+	assert_ne(SimWorld.data_error(_rules, s), "")
+	s = _shop.duplicate(true)
+	s["gold_gen"].erase("produces")
+	assert_ne(SimWorld.data_error(_rules, s), "")

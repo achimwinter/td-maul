@@ -20,7 +20,7 @@ ADR-0004/0008 fordern Determinismus und Integer-Mathe, legen aber nicht fest, in
 
 **Zielsuche:** `nearest_enemy` = kleinster quadrierter Abstand, bei Gleichstand kleinste id. `enemies_in_radius` liefert eine unspezifizierte Reihenfolge; Aufrufer dürfen nur kommutativ wirken (Flächenschaden).
 
-**Saturation:** Alle wachsenden Werte (HP, Preise, EXP-Schwellen, Schaden, Erträge) saturieren bei `Fx.SAT = 2^40`; Reichweiten bei `Building.RANGE_CAP`. Promille-Faktoren in Daten müssen `< Fx.PERMILLE_MAX = 2^22` sein (harte Überlaufgrenze von `Fx.mulpermille`: 2^23). `SimWorld.data_error` prüft das beim `setup`, der Datentest bei jedem CI-Lauf.
+**Saturation:** Alle wachsenden Werte (HP, Preise, EXP-Schwellen, Schaden, Erträge) saturieren bei `Fx.SAT = 2^40`; Reichweiten bei `Building.RANGE_CAP`. Promille-Faktoren in Daten müssen `< Fx.PERMILLE_MAX = 2^22` sein (harte Überlaufgrenze von `Fx.mulpermille`: 2^23). `SimWorld.data_error` prüft Pflichtfelder/Typen, Obergrenzen (z.B. Gegnerzahl, Kartenmaße) und die Überlaufgrenzen. `setup` loggt einen Fehler nur per `push_error` und baut die Welt trotzdem (Tests nutzen Grenzwerte); die Produktpfade gaten: `LockstepSession.host_start` bricht ab (`failed`, Rückgabe `false`), der Client lehnt den `start` ab, wenn die Daten ungültig sind oder sein Content-Hash nicht zum Hash des Hosts passt (#143). Solo-Daten prüft der Datentest bei jedem CI-Lauf.
 
 **State-Hash** deckt zusätzlich Karte (`MapDef.fingerprint`: Maße, Basis, alle Straßenkacheln) und `Enemy.road_index` ab; so erkennt ein Resync abweichende Karten.
 

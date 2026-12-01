@@ -10,6 +10,8 @@ Beitritt abgelehnt.,Beitritt abgelehnt.,Join rejected.
 Unterschiedliche Spielversion oder Daten. Beide Seiten brauchen denselben Stand.,Unterschiedliche Spielversion oder Daten. Beide Seiten brauchen denselben Stand.,Different game version or data. Both sides need the same build.
 Das Spiel laeuft bereits oder ist voll.,Das Spiel läuft bereits oder ist voll.,The game is already running or full.
 Ungueltiger Start (Protokollfehler).,Ungültiger Start (Protokollfehler).,Invalid start (protocol error).
+Ungueltige Spieldaten (Start abgebrochen): %s,Ungültige Spieldaten (Start abgebrochen): %s,Invalid game data (start aborted): %s
+Ungueltige Spieldaten des Hosts: %s,Ungültige Spieldaten des Hosts: %s,Invalid game data from the host: %s
 Regeldaten des Hosts sind beschaedigt (Hash).,Regeldaten des Hosts sind beschädigt (Hash).,The host's rule data is corrupted (hash).
 Resync fehlgeschlagen: ungueltige Snapshot-Daten.,Resync fehlgeschlagen: ungültige Snapshot-Daten.,Resync failed: invalid snapshot data.
 Resync fehlgeschlagen: Snapshot ungueltig.,Resync fehlgeschlagen: Snapshot ungültig.,Resync failed: invalid snapshot.

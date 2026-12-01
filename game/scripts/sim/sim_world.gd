@@ -84,6 +84,9 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 ## Betraege/Werte <= Fx.SAT (2^40), Reichweiten <= Building.RANGE_CAP. Gibt "" zurueck, wenn alles passt,
 ## sonst die erste Verletzung. Untergrenzen/Semantik pruefen die Datentests.
 static func data_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
+	var shape := _shape_error(p_rules, p_shop)
+	if shape != "":
+		return shape
 	var checks: Array = []   # [Pfad, Wert, ist_promille, Grenze]
 	for sec in ["wave", "upgrades", "levels", "enemy"]:
 		var d: Dictionary = p_rules.get(sec, {})
@@ -110,6 +113,57 @@ static func data_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 			return "%s ausserhalb [0, 2^40]: %d" % [c[0], v]
 		if c[2] and v >= Fx.PERMILLE_MAX:
 			return "%s (Promille) >= 2^22: %d" % [c[0], v]
+	return ""
+
+## Pflichtfelder (Typ int bzw. String) aller Regel-/Shop-Daten, die die Sim liest, plus sinnvolle Obergrenzen
+## gegen Zeit-/Speicherbomben (Schleifen ueber Gegnerzahl/Kartenmasse). Gibt "" oder die erste Verletzung zurueck.
+const _RULE_INTS := {
+	"map": {"width": [8, 1000], "height": [8, 1000], "roads": [1, 16], "margin": [0, 100]},
+	"wave": {"first_tick": [0, Fx.SAT], "interval_ticks": [0, Fx.SAT], "spawn_gap_ticks": [0, 1 << 20],
+		"enemies_base": [0, 100000], "extra_every_waves": [0, Fx.SAT], "hp0": [0, Fx.SAT], "hp_growth_permille": [0, Fx.SAT]},
+	"enemy": {"gold": [0, Fx.SAT], "exp": [0, Fx.SAT], "damage": [0, Fx.SAT], "speed": [0, 1 << 20]},
+	"upgrades": {"power_permille": [0, Fx.SAT], "cooldown_permille": [0, Fx.SAT], "range_permille": [0, Fx.SAT],
+		"min_cooldown": [0, Fx.SAT]},
+	"levels": {"exp_base": [0, Fx.SAT], "exp_growth_permille": [0, Fx.SAT]},
+}
+const _SHOP_INTS := ["cost", "cost_growth_permille", "cooldown", "upgrade_cost", "upgrade_growth_permille"]
+
+static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
+	for sec in _RULE_INTS:
+		if not p_rules.get(sec) is Dictionary:
+			return "rules.%s fehlt" % sec
+		for k in _RULE_INTS[sec]:
+			var v = p_rules[sec].get(k)
+			if not v is int:
+				return "rules.%s.%s fehlt/kein int" % [sec, k]
+			if v < _RULE_INTS[sec][k][0] or v > _RULE_INTS[sec][k][1]:
+				return "rules.%s.%s ausserhalb [%d, %d]" % [sec, k, _RULE_INTS[sec][k][0], _RULE_INTS[sec][k][1]]
+	for k in ["start_gold", "base_hp"]:
+		if not p_rules.get(k) is int:
+			return "rules.%s fehlt/kein int" % k
+	var opts = p_rules.get("levelup", {}).get("options") if p_rules.get("levelup") is Dictionary else null
+	if not (opts is Array and opts.size() >= 3):
+		return "rules.levelup.options braucht mindestens 3 Optionen"
+	var seen := {}
+	for o in opts:
+		if not (o is Dictionary and o.get("id") is String and o.get("effect") is String and o.get("amount") is int
+				and (o.get("effect") != "damage" or o.get("mode") is String)):
+			return "rules.levelup.options: ungueltige Option"
+		if seen.has(o["id"]) or not (o["effect"] in ["exp_per_sec", "gold_per_sec", "damage"]):
+			return "rules.levelup.options: doppelte id oder unbekannter Effekt"
+		seen[o["id"]] = true
+	for id in p_shop:
+		var sd = p_shop[id]
+		if not (id is String and sd is Dictionary and sd.get("id") == id and sd.get("kind") in ["tower", "utility"]):
+			return "shop.%s: id/kind ungueltig" % str(id).left(32)
+		for k in _SHOP_INTS:
+			if not sd.get(k) is int:
+				return "shop.%s.%s fehlt/kein int" % [id, k]
+		if sd["kind"] == "tower":
+			if not (sd.get("mode") is String and sd.get("damage") is int and sd.get("range") is int and sd.get("radius") is int):
+				return "shop.%s: Turmfelder fehlen" % id
+		elif not (sd.get("produces") is String and sd.get("amount") is int):
+			return "shop.%s: Utility-Felder fehlen" % id
 	return ""
 
 ## Aktueller Preis eines Shop-Gegenstands (exponentiell je Kauf, ganzzahlig).

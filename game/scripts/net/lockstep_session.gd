@@ -146,6 +146,10 @@ func try_step() -> bool:
 func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int = -1) -> bool:
 	if not is_host() or phase != Phase.LOBBY or players.size() < 1:
 		return false
+	var data_err := SimWorld.data_error(p_rules, p_shop)
+	if data_err != "":
+		_fail(tr("Ungueltige Spieldaten (Start abgebrochen): %s") % data_err)
+		return false
 	rules = p_rules
 	shop = p_shop
 	input_delay = delay if delay >= 0 else _auto_delay()
@@ -383,6 +387,14 @@ func _on_start(m: Dictionary) -> void:
 		return
 	if SimWorld.content_hash_of(info["rules"], info["shop"]) != info["content"]:
 		_fail(tr("Regeldaten des Hosts sind beschaedigt (Hash)."))
+		return
+	# Der Client prueft gegen SEINE Daten, nicht nur gegen die Selbstauskunft des Hosts (#143).
+	if info["content"] != _content:
+		_fail(tr("Unterschiedliche Spielversion oder Daten. Beide Seiten brauchen denselben Stand."))
+		return
+	var data_err := SimWorld.data_error(info["rules"], info["shop"])
+	if data_err != "":
+		_fail(tr("Ungueltige Spieldaten des Hosts: %s") % data_err)
 		return
 	rules = info["rules"]
 	shop = info["shop"]
