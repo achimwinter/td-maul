@@ -40,6 +40,7 @@
     "spawn_gap_ticks": 20,
     "hp0": 10,
     "hp_growth_permille": 1140,
+    "hp_per_player_permille": 300,
     "cycle": ["normal", "fast", "heavy", "armored", "swarm", "normal", "armored"],
     "boss_every": 10,
     "boss_type": "boss",

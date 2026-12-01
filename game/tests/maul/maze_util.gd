@@ -12,6 +12,7 @@ static func rules() -> Dictionary:
 	var r := game_rules()
 	r["map"] = {"width": 40, "height": 40, "zone_radius": 2, "spawn": [2, 2], "goal": [37, 37],
 		"checkpoint_regions": [[4, 24, 14, 36], [24, 3, 36, 14], [4, 12, 16, 20]]}
+	r["wave"]["hp_per_player_permille"] = 0   # Gegnerstaerke je Spielerzahl nur in den eigenen Tests (test_player_scaling)
 	return r
 
 static func shop() -> Dictionary:

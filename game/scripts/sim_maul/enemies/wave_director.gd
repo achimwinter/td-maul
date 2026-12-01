@@ -87,6 +87,11 @@ func _start_wave(world: SimWorld) -> void:
 	var ti := type_for_wave(n)
 	var def: Dictionary = _types[ti]
 	var hp := maxi(1, Fx.mulpermille(hp_for_wave(n), def["hp_permille"]))
+	# Gegnerstaerke je Spielerzahl (Daten `wave.hp_per_player_permille`, optional, Standard 0): +x Promille HP je zusaetzlichem
+	# Roster-Spieler (Koop). Das Roster steht vor Tick 0 fest und ist im Snapshot; gespeichert wird nur das Ergebnis (HP je Gegner).
+	var extra := maxi(0, world.roster.size() - 1) * int(_cfg.get("hp_per_player_permille", 0))
+	if extra > 0:
+		hp = maxi(1, Fx.mulpermille(hp, 1000 + extra))
 	var gap: int = def.get("gap_ticks", _cfg["spawn_gap_ticks"])
 	_queue.clear()
 	_next = 0
