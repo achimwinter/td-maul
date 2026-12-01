@@ -153,3 +153,39 @@ func test_area_data_validated() -> void:
 
 func test_reason_text_translated() -> void:
 	assert_ne(BuildPreview.reason_text("area"), "")
+
+func test_setup_assigns_areas_like_snapshot_restore() -> void:
+	var r := MazeUtil.game_rules()
+	var w := SimWorld.new(9)
+	assert_true(w.setup(r, MazeUtil.shop()))   # kein set_roster: Roster = alle Slots
+	assert_eq(w.map.areas_active, int(r["players"]) >= 2, "setup() setzt Zonen wie set_roster")
+	var w2 := SimWorld.from_dict(w.to_dict(), w.rules, w.shop_defs)
+	assert_true(w2 != null)
+	assert_eq(w2.map.areas_hash(), w.map.areas_hash(), "identische Zonen")
+	assert_eq(w2.state_hash(), w.state_hash())
+	for y in w.map.height:
+		for x in w.map.width:
+			assert_eq(w2.map.area_owner(Vector2i(x, y)), w.map.area_owner(Vector2i(x, y)))
+
+func test_areas_are_part_of_state_hash() -> void:
+	var a := _world(5, [0, 1])
+	var b := _world(5, [0, 1])
+	assert_eq(a.state_hash(), b.state_hash())
+	var h0 := b.state_hash()
+	var o: Array[int] = [0, 1]
+	if b.map.area_owner(Vector2i(0, 0)) == 0:
+		o = [1, 0]
+	b.map.assign_areas("stripes", o)   # abweichende Zuordnung
+	assert_ne(b.map.areas_hash(), a.map.areas_hash())
+	assert_ne(b.state_hash(), h0, "abweichende Zonen => Hash-Abweichung")
+	var c := _world(5, [0, 1, 2])
+	assert_ne(c.map.areas_hash(), a.map.areas_hash(), "anderes Roster => andere Zonen")
+
+func test_snapshot_requires_roster() -> void:
+	var w := _world(5, [0, 1])
+	var d := w.to_dict()
+	d.erase("roster")
+	assert_eq(SimWorld.from_dict(d, w.rules, w.shop_defs), null)
+	d = w.to_dict()
+	d["roster"] = [0, 0]
+	assert_eq(SimWorld.from_dict(d, w.rules, w.shop_defs), null, "doppelter Spieler")
