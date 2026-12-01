@@ -9,10 +9,16 @@ var hud: Hud
 var _loading: Label
 var menu: MainMenu
 var net_overlay: NetOverlay
+var options_menu: OptionsMenu
+var help_panel: HelpPanel
+var pause_menu: PauseMenu
+var _speed_before_pause := 1
+var _paused_by_menu := false
 
 func _ready() -> void:
 	UiPrefs.load_prefs()
 	UiPrefs.apply_all()
+	get_window().size_changed.connect(UiPrefs.refresh_scale)
 	RenderingServer.set_default_clear_color(Color(0.08, 0.10, 0.12))
 	runner = LevelRunner.new()
 	add_child(runner)
@@ -41,6 +47,17 @@ func _ready() -> void:
 	net_overlay.leave_requested.connect(_back_to_menu)
 	menu = MainMenu.new()
 	add_child(menu)
+	options_menu = OptionsMenu.new(40)
+	help_panel = HelpPanel.new(40)
+	pause_menu = PauseMenu.new(35)
+	for o in [pause_menu, options_menu, help_panel]:
+		add_child(o)
+	pause_menu.setup(options_menu, help_panel)
+	pause_menu.closed.connect(_on_pause_closed)
+	pause_menu.menu_requested.connect(_back_to_menu)
+	hud.menu_requested.connect(_open_pause)
+	menu.options_requested.connect(options_menu.open)
+	menu.help_requested.connect(help_panel.open)
 	menu.solo_chosen.connect(_new_game)
 	menu.coop_started.connect(_new_coop)
 	# Dev-Hook (--shot=...) und Tests ueberspringen das Menue und starten Solo.
@@ -71,6 +88,22 @@ func _set_game_visible(v: bool) -> void:
 	hud.visible = v
 	view.visible = v
 	menu.visible = not v
+
+func _open_pause() -> void:
+	if runner.world == null or pause_menu.visible:
+		return
+	var coop := Net.in_coop()
+	pause_menu.coop = coop
+	if not coop:
+		_speed_before_pause = runner.speed if runner.speed > 0 else 1
+		runner.speed = 0
+		_paused_by_menu = true
+	pause_menu.open()
+
+func _on_pause_closed() -> void:
+	if _paused_by_menu:
+		_paused_by_menu = false
+		runner.speed = _speed_before_pause
 
 func _back_to_menu() -> void:
 	net_overlay.unbind()
@@ -118,22 +151,36 @@ func _process(_delta: float) -> void:
 	view.hover_cell = view.cell_at(view.get_global_mouse_position())
 
 func _unhandled_input(event: InputEvent) -> void:
-	if runner.world == null or runner.world.is_lost():
+	if runner.world == null or runner.world.is_lost() or OverlayPanel.any_open():
 		return
-	if event is InputEventKey and event.pressed:
-		match (event as InputEventKey).keycode:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key := (event as InputEventKey).keycode
+		match key:
 			KEY_ESCAPE:
-				hud.select_item("")
-				hud.select_building(0)
+				if hud.selected_item != "" or hud.selected_building != 0:
+					hud.select_item("")
+					hud.select_building(0)
+				else:
+					_open_pause()
 			KEY_SPACE:
 				runner.speed = 0 if runner.speed != 0 else 1
-	elif event is InputEventMouseButton and event.pressed:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4:
+				hud.select_shop_index(_digit(key) - 1)
+	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_RIGHT:
+		var touch := mb.device == InputEvent.DEVICE_ID_EMULATION   # vom Touchscreen emuliert
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
 			hud.select_item("")
 			hud.select_building(0)
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
-			_click_cell(view.cell_at(view.get_global_mouse_position()))
+			# Maus: beim Druecken. Touch: erst beim Loslassen und nur ohne Ziehen/Zoomen (Pan-Geste).
+			if touch and not mb.pressed and not cam.touch_moved:
+				_click_cell(view.cell_at(view.get_global_mouse_position()))
+			elif not touch and mb.pressed:
+				_click_cell(view.cell_at(view.get_global_mouse_position()))
+
+static func _digit(key: int) -> int:
+	return key - KEY_1 + 1 if key >= KEY_1 and key <= KEY_9 else key - KEY_KP_1 + 1
 
 func _click_cell(cell: Vector2i) -> void:
 	var w := runner.world
@@ -173,8 +220,23 @@ func _dev_hook() -> void:
 	await get_tree().create_timer(14.0).timeout
 	view.selected_id = w.entities.filter(func(e): return e is Tower)[0].id
 	hud.select_building(view.selected_id)
+	_dev_open_overlay()
 	await get_tree().create_timer(0.5).timeout
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(path)
 	print("screenshot gespeichert: ", path)
 	get_tree().quit()
+
+## Dev: `--open=pause|options|help` oeffnet vor dem Screenshot ein Overlay; `--scale=1.5` setzt die UI-Skala.
+func _dev_open_overlay() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--scale="):
+			UiPrefs.set_value("ui_scale", float(a.substr(8)))
+		if a.begins_with("--locale="):
+			UiPrefs.set_value("locale", a.substr(9))
+		if a == "--open=pause":
+			_open_pause()
+		elif a == "--open=options":
+			options_menu.open()
+		elif a == "--open=help":
+			help_panel.open()

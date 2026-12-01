@@ -6,9 +6,10 @@ extends CanvasLayer
 signal restart_requested
 signal shop_item_changed(item_id: String)
 signal selection_changed(building_id: int)
+signal menu_requested
 
 var runner: LevelRunner
-var _shop_row: HBoxContainer   # Shop-Buttons entstehen aus world.shop_order() (Daten), sobald eine Welt existiert
+var _shop_row: HFlowContainer   # Shop-Buttons entstehen aus world.shop_order() (Daten), sobald eine Welt existiert
 var selected_item := ""
 var selected_building := 0
 
@@ -29,6 +30,7 @@ var _lvl_btns: Array[Button] = []
 var _over: ColorRect
 var _over_label: Label
 var _hint: Label
+var _shop_panel: PanelContainer
 
 func setup(p_runner: LevelRunner) -> void:
 	runner = p_runner
@@ -77,8 +79,9 @@ func _build_top(root: Control) -> void:
 	var pc := PanelContainer.new()
 	pc.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE, Control.PRESET_MODE_MINSIZE, 8)
 	root.add_child(pc)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 10)
+	var hb := HFlowContainer.new()   # umbrechen statt abschneiden (kleine/Hochformat-Fenster, UI-Skala)
+	hb.add_theme_constant_override("h_separation", 10)
+	hb.add_theme_constant_override("v_separation", 4)
 	pc.add_child(hb)
 	hb.add_child(_icon("gold", 26))
 	_gold = _label("", "GoldLabel")
@@ -108,11 +111,17 @@ func _build_top(root: Control) -> void:
 		var b := Button.new()
 		b.icon = UiTheme.icon(icons[i])
 		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(48, 36)
-		b.tooltip_text = tr(["Pause (Leertaste)", "Normal", "Schnell", "Sehr schnell"][i])
+		b.custom_minimum_size = Vector2(48, 44)
+		b.tooltip_text = [tr("Pause (Leertaste)"), tr("Normal"), tr("Schnell"), tr("Sehr schnell")][i]
 		b.pressed.connect(func(): runner.speed = i)
 		hb.add_child(b)
 		_speed_btns.append(b)
+	var mb := Button.new()
+	mb.text = tr("Menü")
+	mb.custom_minimum_size = Vector2(64, 44)
+	mb.tooltip_text = tr("Pausenmenü (Esc)")
+	mb.pressed.connect(func(): menu_requested.emit())
+	hb.add_child(mb)
 
 func _spacer(w: float) -> Control:
 	var c := Control.new()
@@ -121,15 +130,19 @@ func _spacer(w: float) -> Control:
 
 func _build_shop(root: Control) -> void:
 	var pc := PanelContainer.new()
+	_shop_panel = pc
 	_anchor(pc, 0.5, 1.0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN, 8)
 	root.add_child(pc)
 	var vb := VBoxContainer.new()
 	pc.add_child(vb)
 	_hint = _label("", "Hint")
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(_hint)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
+	var hb := HFlowContainer.new()   # bei schmalem Fenster (Hochformat) in mehrere Zeilen umbrechen
+	hb.alignment = FlowContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("h_separation", 8)
+	hb.add_theme_constant_override("v_separation", 6)
 	vb.add_child(hb)
 	_shop_row = hb
 
@@ -139,6 +152,7 @@ func _populate_shop(w: SimWorld) -> void:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(176, 60)
+		b.set_meta("index", _shop_btns.size())
 		b.theme_type_variation = "ShopButton"
 		b.icon = Art.tex("building/%s/0" % id)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -161,12 +175,13 @@ func _build_upgrade_panel(root: Control) -> void:
 	vb.add_child(_up_info)
 	for stat in ["power", "cooldown", "range"]:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(230, 40)
+		b.custom_minimum_size = Vector2(230, 44)
 		b.pressed.connect(func(): runner.upgrade(selected_building, stat))
 		vb.add_child(b)
 		_up_btns[stat] = b
 	var close := Button.new()
 	close.text = tr("Schließen")
+	close.custom_minimum_size = Vector2(0, 44)
 	close.pressed.connect(func(): select_building(0))
 	vb.add_child(close)
 	_anchor(_up_panel, 1.0, 0.5, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_BOTH, 12)
@@ -181,6 +196,8 @@ func _build_levelup(root: Control) -> void:
 	_lvl_panel.add_child(vb)
 	_lvl_title = _label("", "Title")
 	_lvl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lvl_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lvl_title.custom_minimum_size = Vector2(300, 0)
 	vb.add_child(_lvl_title)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
@@ -225,6 +242,14 @@ func _build_game_over(root: Control) -> void:
 func _on_shop_pressed(id: String) -> void:
 	select_item("" if selected_item == id else id)
 
+## Tastaturkuerzel 1-4: n-tes Shop-Gebaeude (Reihenfolge wie in den Daten) waehlen bzw. abwaehlen.
+func select_shop_index(i: int) -> void:
+	if runner == null or runner.world == null:
+		return
+	var order := runner.world.shop_order()
+	if i >= 0 and i < order.size():
+		_on_shop_pressed(order[i])
+
 func select_item(id: String) -> void:
 	selected_item = id
 	if id != "":
@@ -244,6 +269,7 @@ func _process(_delta: float) -> void:
 	if runner == null or runner.world == null:
 		return
 	var w := runner.world
+	_shop_panel.custom_minimum_size.x = minf(get_viewport().get_visible_rect().size.x - 16.0, 840.0)
 	_gold.text = "%d" % w.gold + ("  " + tr("(+%d/s)") % w.gold_per_sec if w.gold_per_sec > 0 else "")
 	_level.text = tr("Level %d   EXP %d / %d") % [w.level, w.exp, w.exp_needed]
 	_exp_bar.max_value = w.exp_needed
@@ -260,7 +286,7 @@ func _process(_delta: float) -> void:
 	for id in _shop_btns:
 		var b: Button = _shop_btns[id]
 		var price := w.price_of(id)
-		b.text = tr("%s\n%d Gold") % [tr(w.shop_name(id)), price]
+		b.text = tr("[%d] %s\n%d Gold") % [int(b.get_meta("index")) + 1, tr(w.shop_name(id)), price]
 		b.disabled = false
 		b.modulate = Color.WHITE if w.gold >= price else Color(1, 0.6, 0.6)
 		b.set_pressed_no_signal(selected_item == id)

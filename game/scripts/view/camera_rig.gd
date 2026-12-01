@@ -1,12 +1,16 @@
 class_name CameraRig
 extends Camera2D
 ## Kamera für das große Spielfeld: Mausrad = Zoom zur Maus, mittlere Maustaste/WASD/Pfeile = Verschieben.
+## Touch: ein Finger ziehen = Verschieben, zwei Finger = Zoom (+ Verschieben am Mittelpunkt).
 
 const MIN_ZOOM := 0.12
 const MAX_ZOOM := 2.5
 const PAN_SPEED := 900.0
 
 var bounds := Rect2(0, 0, 3200, 3200)
+const TAP_SLOP := 14.0   ## Pixel Bewegung, ab der ein Touch als Ziehen statt Antippen gilt
+
+var touch_moved := false     ## seit dem letzten Fingerdruck gezogen/gezoomt (main platziert dann nicht)
 var _dragging := false
 var _shake := 0.0   ## 0..1, klingt in ~0.4 s ab (nur Darstellung)
 
@@ -15,6 +19,8 @@ func add_shake(strength: float) -> void:
 	if not Settings.get_value("screen_shake") or Settings.get_value("reduce_effects"):
 		return
 	_shake = minf(1.0, maxf(_shake, strength))
+var _touches := {}           ## Finger-Index -> Bildschirmposition
+var _touch_travel := 0.0
 
 func _ready() -> void:
 	zoom = Vector2.ONE * 0.6
@@ -39,6 +45,21 @@ func _process(delta: float) -> void:
 	position = position.clamp(bounds.position, bounds.end)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			if _touches.is_empty():
+				touch_moved = false
+				_touch_travel = 0.0
+			_touches[st.index] = st.position
+			if _touches.size() > 1:
+				touch_moved = true
+		else:
+			_touches.erase(st.index)
+		return
+	if event is InputEventScreenDrag:
+		_touch_drag(event as InputEventScreenDrag)
+		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_MIDDLE:
@@ -57,3 +78,33 @@ func _zoom_at(factor: float) -> void:
 	var z := clampf(zoom.x * factor, MIN_ZOOM, MAX_ZOOM)
 	zoom = Vector2.ONE * z
 	position += before - get_global_mouse_position()  # Punkt unter der Maus bleibt fix
+
+func _touch_drag(d: InputEventScreenDrag) -> void:
+	var old: Vector2 = _touches.get(d.index, d.position)
+	if _touches.size() >= 2 and _touches.has(d.index):
+		var other_key := -1
+		for k in _touches:
+			if k != d.index:
+				other_key = k
+		var other: Vector2 = _touches[other_key]
+		var d0 := old.distance_to(other)
+		var d1 := d.position.distance_to(other)
+		var c0 := (old + other) * 0.5
+		var c1 := (d.position + other) * 0.5
+		if d0 > 1.0:
+			_zoom_screen(d1 / d0, c1)
+		position -= (c1 - c0) / zoom.x
+		touch_moved = true
+	elif _touches.size() == 1:
+		_touch_travel += d.relative.length()
+		if _touch_travel > TAP_SLOP:
+			touch_moved = true
+			position -= d.relative / zoom.x
+	_touches[d.index] = d.position
+
+## Zoom um einen Bildschirmpunkt (Punkt unter dem Finger bleibt fix); reine Mathe ohne Canvas-Transform.
+func _zoom_screen(factor: float, screen_pos: Vector2) -> void:
+	var half := get_viewport_rect().size * 0.5
+	var before := position + (screen_pos - half) / zoom.x
+	zoom = Vector2.ONE * clampf(zoom.x * factor, MIN_ZOOM, MAX_ZOOM)
+	position = before - (screen_pos - half) / zoom.x

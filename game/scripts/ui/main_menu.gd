@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal solo_chosen
 signal coop_started(info: Dictionary)
+signal options_requested
+signal help_requested
 
 enum Page { MENU, HOST, JOIN }
 
@@ -40,12 +42,25 @@ func _ready() -> void:
 	_root = ColorRect.new()
 	(_root as ColorRect).color = Color(0.06, 0.08, 0.11, 1.0)
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.theme = UiTheme.get_theme()
 	add_child(_root)
+	_build_all()
+
+func _build_all() -> void:
+	for c in _root.get_children():
+		_root.remove_child(c)
+		c.queue_free()
+	_slots.clear()
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_root.add_child(scroll)
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(center)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
 	var vb := VBoxContainer.new()
-	vb.custom_minimum_size = Vector2(560, 0)
+	vb.custom_minimum_size = Vector2(520, 0)
 	vb.add_theme_constant_override("separation", 12)
 	center.add_child(vb)
 	_title = _label(tr("TD Rogue"), 40)
@@ -53,7 +68,11 @@ func _ready() -> void:
 	vb.add_child(_title)
 	_build_menu(vb)
 	_build_lobby(vb)
-	_show_page(Page.MENU)
+	_show_page(_page)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _root != null and _page == Page.MENU:
+		_build_all.call_deferred()
 
 func _label(text: String, size := 16) -> Label:
 	var l := Label.new()
@@ -65,7 +84,7 @@ func _label(text: String, size := 16) -> Label:
 func _button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(0, 44)
+	b.custom_minimum_size = Vector2(0, 48)
 	b.pressed.connect(cb)
 	return b
 
@@ -76,6 +95,15 @@ func _build_menu(parent: Control) -> void:
 	_menu_box.add_child(_button(tr("Solo"), func(): solo_chosen.emit()))
 	_menu_box.add_child(_button(tr("Koop hosten"), func(): _open(true)))
 	_menu_box.add_child(_button(tr("Koop beitreten"), func(): _open(false)))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var opt := _button(tr("Optionen"), func(): options_requested.emit())
+	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hlp := _button(tr("Hilfe"), func(): help_requested.emit())
+	hlp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(opt)
+	row.add_child(hlp)
+	_menu_box.add_child(row)
 
 func _build_lobby(parent: Control) -> void:
 	_lobby_box = VBoxContainer.new()

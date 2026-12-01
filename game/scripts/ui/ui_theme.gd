@@ -55,7 +55,10 @@ static func _build() -> Theme:
 	t.set_stylebox("pressed", "Button", box(BTN_PRESSED, GOLD, 2, 6, 8))
 	t.set_stylebox("hover_pressed", "Button", box(BTN_PRESSED, GOLD, 2, 6, 8))
 	t.set_stylebox("disabled", "Button", box(Color(0.17, 0.19, 0.25, 0.8), Color("353c4e"), 2, 6, 8))
-	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	var focus := box(Color(0, 0, 0, 0), Color("fff2c4"), 3, 6, 8)   # gut sichtbarer Tastatur-Fokusrahmen
+	t.set_stylebox("focus", "Button", focus)
+	t.set_stylebox("focus", "CheckButton", focus)
+	t.set_stylebox("focus", "OptionButton", focus)
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_pressed_color", "Button", Color.WHITE)

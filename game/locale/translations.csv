@@ -22,10 +22,6 @@ Neues Spiel,Neues Spiel,New game
 (+%d/s),(+%d/s),(+%d/s)
 Level %d   EXP %d / %d,Level %d   EXP %d / %d,Level %d   EXP %d / %d
 Welle %d  ·  nächste in %d s,Welle %d  ·  nächste in %d s,Wave %d  ·  next in %d s
-"%s
-%d Gold","%s
-%d Gold","%s
-%d gold"
 Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen,Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen,Click a tile to build  ·  Right-click/Esc: cancel
 Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben  ·  Gebäude anklicken: Upgrades,Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben  ·  Gebäude anklicken: Upgrades,Mouse wheel: zoom  ·  Middle mouse/WASD: pan  ·  Click a building: upgrades
 Erreichte Welle: %d   ·   Level %d   ·   Gegner besiegt: %d,Erreichte Welle: %d   ·   Level %d   ·   Gegner besiegt: %d,Wave reached: %d   ·   Level %d   ·   Enemies defeated: %d
@@ -102,3 +98,43 @@ Einzelturm,Einzelturm,Single tower
 Flächenturm,Flächenturm,Area tower
 Goldmine,Goldmine,Gold mine
 Erfahrungsquelle,Erfahrungsquelle,Experience source
+"[%d] %s
+%d Gold","[%d] %s
+%d Gold","[%d] %s
+%d gold"
+Pause (Leertaste),Pause (Leertaste),Pause (Space)
+Normal,Normal,Normal
+Schnell,Schnell,Fast
+Sehr schnell,Sehr schnell,Very fast
+Menü,Menü,Menu
+Pausenmenü (Esc),Pausenmenü (Esc),Pause menu (Esc)
+Optionen,Optionen,Options
+Gesamtlautstärke,Gesamtlautstärke,Master volume
+Musik,Musik,Music
+Effekte (Ton),Effekte (Ton),Sound effects
+Visuelle Effekte reduzieren,Visuelle Effekte reduzieren,Reduce visual effects
+Bildschirmwackeln,Bildschirmwackeln,Screen shake
+Vollbild,Vollbild,Fullscreen
+Sprache,Sprache,Language
+UI-Größe,UI-Größe,UI size
+Hilfe und Steuerung,Hilfe und Steuerung,Help and controls
+"Gegner laufen auf der Straße zur Basis. Baue Türme an die Straße, damit sie unterwegs fallen. Mit Gold kaufst du Türme und Hilfsgebäude, mit Erfahrung steigst du auf und wählst Belohnungen. Fällt die Basis, ist das Spiel vorbei.","Gegner laufen auf der Straße zur Basis. Baue Türme an die Straße, damit sie unterwegs fallen. Mit Gold kaufst du Türme und Hilfsgebäude, mit Erfahrung steigst du auf und wählst Belohnungen. Fällt die Basis, ist das Spiel vorbei.","Enemies walk along the road to your base. Build towers next to the road so they fall on the way. Gold buys towers and utility buildings; experience levels you up and lets you pick rewards. If the base falls, the game is over."
+"Steuerung
+1-4: Gebäude wählen · Linksklick auf Kachel: bauen · Linksklick auf Gebäude: Upgrades
+Rechtsklick oder Esc: Auswahl abbrechen · Leertaste: Pause (nur Solo)
+Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
+Touch: Antippen = Klick, ein Finger ziehen = verschieben, zwei Finger = Zoom","Steuerung
+1-4: Gebäude wählen · Linksklick auf Kachel: bauen · Linksklick auf Gebäude: Upgrades
+Rechtsklick oder Esc: Auswahl abbrechen · Leertaste: Pause (nur Solo)
+Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
+Touch: Antippen = Klick, ein Finger ziehen = verschieben, zwei Finger = Zoom","Controls
+1-4: pick building · Left-click a tile: build · Left-click a building: upgrades
+Right-click or Esc: cancel selection · Space: pause (solo only)
+Mouse wheel: zoom · Middle mouse or WASD/arrow keys: pan the map
+Touch: tap = click, one finger drag = pan, two fingers = zoom"
+Pause,Pause,Paused
+Im Koop läuft das Spiel weiter.,Im Koop läuft das Spiel weiter.,In co-op the game keeps running.
+Fortsetzen,Fortsetzen,Resume
+Hilfe,Hilfe,Help
+Tutorial wiederholen,Tutorial wiederholen,Repeat tutorial
+Hauptmenü,Hauptmenü,Main menu

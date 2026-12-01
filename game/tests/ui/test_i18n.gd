@@ -106,3 +106,11 @@ func test_prefs_roundtrip_and_validation() -> void:
 	DirAccess.remove_absolute(UiPrefs.path)
 	UiPrefs.path = old_path
 	UiPrefs.load_prefs()
+
+func test_auto_scale_for_small_windows() -> void:
+	assert_eq(UiPrefs.auto_scale(Vector2(1280, 720)), 1.0)
+	assert_eq(UiPrefs.auto_scale(Vector2(1920, 1080)), 1.0)
+	assert_true(UiPrefs.auto_scale(Vector2(800, 600)) > 1.2)
+	assert_true(UiPrefs.auto_scale(Vector2(480, 800)) > 2.0)
+	assert_true(UiPrefs.auto_scale(Vector2(100, 100)) <= 2.5)
+	assert_eq(UiPrefs.auto_scale(Vector2.ZERO), 1.0)
