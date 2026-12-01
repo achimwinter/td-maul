@@ -1,1 +1,1 @@
-{"id": "single_3", "name": "Einzelturm III", "order": 12, "kind": "tower", "mode": "single", "type": "single", "tier": 3, "buyable": false, "cost": 120, "damage": 40, "range": 4000, "radius": 0, "cooldown": 8, "targets": "both"}
+{"id": "single_3", "name": "Einzelturm III", "order": 12, "kind": "tower", "mode": "single", "type": "single", "tier": 3, "buyable": false, "cost": 120, "damage": 40, "range": 4000, "radius": 0, "cooldown": 8, "targets": "both", "damage_type": "physical", "category": "single", "faction": ""}

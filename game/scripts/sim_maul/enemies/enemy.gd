@@ -76,7 +76,7 @@ func step(world: SimWorld) -> void:
 	if poison_left > 0:
 		poison_left -= 1
 		if poison_left % POISON_PERIOD == 0:
-			take_damage(world, poison_dmg, poison_owner)
+			take_damage(world, poison_dmg, poison_owner, true)   # Gift ist magisch: ignoriert Ruestung
 			if not alive:
 				return
 	var spd := speed
@@ -145,10 +145,11 @@ func _update_pos() -> void:
 	x = cur.x * Fx.ONE + Fx.ONE / 2 + (nxt.x - cur.x) * sub
 	y = cur.y * Fx.ONE + Fx.ONE / 2 + (nxt.y - cur.y) * sub
 
-func take_damage(world: SimWorld, amount: int, killer_owner: int = -1) -> void:
+## Schaden: physisch wird um `armor_permille` reduziert (mindestens 1), magisch (`magic`) ignoriert die Ruestung. Ganzzahlig.
+func take_damage(world: SimWorld, amount: int, killer_owner: int = -1, magic := false) -> void:
 	if not alive:
 		return
-	var dmg := maxi(1, amount * (1000 - armor_permille) / 1000)
+	var dmg := maxi(1, amount) if magic else maxi(1, amount * (1000 - armor_permille) / 1000)
 	hp -= dmg
 	if hp <= 0:
 		alive = false

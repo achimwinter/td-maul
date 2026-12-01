@@ -1,0 +1,22 @@
+# Wintermaul-TD: Abgleich und Annahmen (Paket D)
+
+Stand: PO-Zusammenfassung "Wintermaul TD" (Holz/Lumber ausdruecklich weggelassen). Wir erfinden keine Originalwerte: alles Folgende sind **Annahmen (A)**, konfigurierbar in `game/data/maul/`.
+
+## Uebernommen
+- Gegnertypen normal, fast, heavy (viele HP), armored (Ruestung), flying (`air`), boss; je Typ HP (`hp_permille` der Wellen-HP), Geschwindigkeit, Ruestung (`armor_permille`), Kill-Gold, Anzahl, Boden/Luft (`flying`). Wellenreihenfolge: `rules.wave.cycle` reihum, jede 5. Welle Luft (`air_every`), jede 10. Boss (hat Vorrang).
+- Ruestung ist eine **ganzzahlige** Schadensreduktion in Promille (`damage * (1000 - armor) / 1000`, mindestens 1), deterministisch.
+- Schadensart (A): `physical` (Ruestung wirkt) oder `magic` (ignoriert Ruestung). Gift ist immer magisch.
+- Turmdaten: Name, `faction` (Feld vorhanden, Werte `""`, `elves`, `humans`, `orcs`, `undead`; Fraktionen selbst folgen in Paket E, Issue #36), Preis (`cost`), Schaden, Angriffsgeschwindigkeit (`cooldown` in Ticks), Reichweite, `damage_type`, Zielart `targets` (`ground` | `both`), Angriffstyp (`mode`/`radius`: single/area), Spezialfaehigkeit (`slow_*`, `poison_*`), Stufe (`tier`), `category` (single, splash, slow, special).
+- Kein Turm bekaempft alles effizient (A): Flaechenturm trifft nur Boden, Gift nur Boden und ist langsam, Einzelziel trifft Luft, ist aber gegen Ruestung schwach (physisch), Frost macht wenig Schaden.
+- Wirtschaft: Kill-Gold (steigt mit der Welle) plus Rundengold; **kein Holz**. Invarianten (getestet): Gold nie negativ, Belohnung nie doppelt, ein Gegner stirbt/erreicht das Ziel nur einmal, nichts haengt fest, Tuerme feuern nur in Reichweite und auf erlaubte Zielart, Wellen in Datenreihenfolge.
+- Sieg bei Welle 50 (PO-Entscheid, nicht 30), `rules.wave.win_wave`.
+
+## Bewusste Abweichungen (A)
+- **Mehrspieler:** Wintermaul hat je Spieler ein eigenes Feld und eigene Leben (bis 9). Hier: **ein gemeinsames Maze** mit Bauzonen je Spieler und gemeinsamen Leben (CORE_IDEA). Eigene Felder/Leben als spaeterer Modus moeglich; Spieler-Eliminierung gibt es nicht.
+- Karte 26x26 mit Felsen statt der Originalfelder.
+
+## Offene Originaldaten (nicht erfunden)
+Spielversion, Turmlisten und -kosten, Schadenswerte, Wellenzusammensetzung, Start-Leben/-Gold des Originals sind unbekannt; unsere Zahlen sind Platzhalter aus Bot-Laeufen (`tools/bot_runner.gd`, siehe `UEBERGABE.md`).
+
+## Balancing-Lauf (Bot, Stand D5)
+`bot_runner --seeds=4 --strategy=maze,random --max-minutes=60` auf der Spielkarte (26x26, Felsen, Solo): Maze-Bot Welle 32-46 (Leben 15-30), Random-Bot Welle 45-50 (Leben 15-23); kein Lauf verloren, keiner siegreich innerhalb von 60 Min Sim-Zeit (ein Spiel bis Welle 50 dauert ca. 60-75 Min). Der Random-Bot ist stark, weil er viele Tuerme verteilt (kurzer Weg, viel Feuerkraft); der Serpentinen-Bot ist durch die Felsen gebremst. Werte (HP-Wachstum 1,12, Kill-Gold +6 % je Welle, Rundenbonus 10 + 2/Welle, Gegnertypen) bleiben Platzhalter und werden mit dem PO und den Fraktionen (Paket E) nachgezogen.

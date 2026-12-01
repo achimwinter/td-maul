@@ -28,12 +28,16 @@ static func stat_line(def: Dictionary) -> String:
 		if int(def.get("radius", 0)) > 0:
 			s += "\n" + tr_("Explosionsradius %.1f") % Fx.to_float(int(def["radius"]))
 		s += effect_line(def)
-		return s + "\n" + targets_text(def.get("targets", "ground"))
+		return s + "\n" + damage_type_text(def.get("damage_type", "physical")) + "\n" + targets_text(def.get("targets", "ground"))
 	return ""
 
 ## Zielart eines Turms (Daten `targets`): nur Boden oder Boden + Luft.
 static func targets_text(targets: String) -> String:
 	return tr_("Ziele: Boden und Luft") if targets == "both" else tr_("Ziele: nur Boden")
+
+## Schadensart (Daten `damage_type`): Ruestung wirkt nur auf physischen Schaden.
+static func damage_type_text(dt: String) -> String:
+	return tr_("Schadensart: magisch (ignoriert Rüstung)") if dt == "magic" else tr_("Schadensart: physisch (Rüstung wirkt)")
 
 ## Zusatzzeile fuer Verlangsamung/Gift (leer bei anderen Turmtypen).
 static func effect_line(def: Dictionary) -> String:
@@ -56,7 +60,7 @@ static func building_stats(b: Building) -> String:
 		s += "\n" + tr_("Verlangsamung %d %% für %.1f s") % [t.slow_permille / 10, float(t.slow_ticks) / TPS]
 	elif t.mode == "poison":
 		s += "\n" + tr_("Gift %d alle 0,5 s für %.1f s") % [t.poison_dmg, float(t.poison_ticks) / TPS]
-	return s + "\n" + targets_text(t.targets) + "\n" + tr_("Stufe %d") % t.tier
+	return s + "\n" + damage_type_text(t.damage_type) + "\n" + targets_text(t.targets) + "\n" + tr_("Stufe %d") % t.tier
 
 static func enemy_stats(e: Enemy) -> String:
 	var s := tr_("HP %d / %d · Schaden an der Basis %d · Tempo %.1f") % [maxi(e.hp, 0), e.max_hp, e.damage, Fx.to_float(e.speed)]

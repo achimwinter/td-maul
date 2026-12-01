@@ -26,7 +26,7 @@
     "spawn_gap_ticks": 20,
     "hp0": 10,
     "hp_growth_permille": 1120,
-    "cycle": ["normal", "fast", "armored", "swarm"],
+    "cycle": ["normal", "fast", "heavy", "armored", "swarm", "normal", "armored"],
     "boss_every": 10,
     "boss_type": "boss",
     "air_every": 5,
@@ -39,6 +39,7 @@
     { "id": "armored", "hp_permille": 2000, "speed": 800, "gold": 6, "damage": 1, "armor_permille": 400, "count": 8 },
     { "id": "swarm", "hp_permille": 250, "speed": 1200, "gold": 1, "damage": 1, "armor_permille": 0, "count": 30, "gap_ticks": 8 },
     { "id": "boss", "hp_permille": 15000, "speed": 600, "gold": 60, "damage": 5, "armor_permille": 200, "count": 1 },
-    { "id": "air", "hp_permille": 500, "speed": 1500, "gold": 10, "damage": 1, "armor_permille": 0, "count": 12, "gap_ticks": 14, "flying": true }
+    { "id": "air", "hp_permille": 500, "speed": 1500, "gold": 10, "damage": 1, "armor_permille": 0, "count": 12, "gap_ticks": 14, "flying": true },
+    { "id": "heavy", "hp_permille": 3500, "speed": 700, "gold": 8, "damage": 1, "armor_permille": 100, "count": 6, "gap_ticks": 28 }
   ]
 }

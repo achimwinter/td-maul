@@ -3,6 +3,7 @@
 Alle spielerrelevanten Änderungen. Format: Keep a Changelog.
 
 ## [Unreleased]
+- TD Maul (Wintermaul-Abgleich): neuer Gegnertyp Schwer (viele HP, langsam), Schadensart physisch/magisch (Rüstung wirkt nur auf physisch; Gift und Frost sind magisch), Turm-Tooltip zeigt Schadensart und Zielart, Turmdaten mit Kategorie und Fraktionsfeld (Fraktionen folgen). Annahmen in `docs/design/wintermaul_annahmen.md`.
 - TD Maul (Koop-Bauzonen): Im Koop hat jeder Spieler einen eigenen, farbig markierten Bereich; gebaut, verkauft und kombiniert wird nur dort (sonst "Fremder Bereich"). Solo baut überall.
 - TD Maul (Flieger): Jede 5. Welle fliegt: Flieger ignorieren Mauern, Türme und Felsen, fliegen Luftlinie über die Checkpoints zum Ziel, haben weniger HP, geben mehr Gold. Türme haben jetzt eine Zielart (nur Boden oder Boden und Luft, im Tooltip sichtbar): Einzelziel und Frost treffen Flieger, Fläche und Gift nicht.
 - TD Maul (Karte): kleineres Feld (26x26) mit natürlichen Felsen (Mauern mit Engstellen und Brocken, pro Seed anders). Felsen sind unbebaubar und für Gegner undurchlaufbar; der Weg zum Ziel bleibt immer frei.
