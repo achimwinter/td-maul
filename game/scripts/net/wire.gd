@@ -3,6 +3,10 @@ extends RefCounted
 ## Wire-Format: Nachrichten sind Dictionaries mit String-Schluessel "k" (Typ), kodiert mit
 ## var_to_bytes (ohne Objekte, daher sicher dekodierbar). Commands reisen als Command.to_dict().
 
+## Obergrenze Commands je Spieler und Tick: Sender (LockstepSession._publish) und Empfaenger (_on_input)
+## nutzen dieselbe Konstante, ueberzaehlige Commands werden auf spaetere Ticks verschoben.
+const MAX_CMDS_PER_FRAME := 32
+
 static func encode(msg: Dictionary) -> PackedByteArray:
 	return var_to_bytes(msg)
 

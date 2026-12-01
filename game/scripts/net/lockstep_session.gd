@@ -26,7 +26,8 @@ const MAX_AHEAD := 600           ## Eingaben weiter in der Zukunft werden verwor
 const MAX_RESYNCS := 3
 const CHUNK := 12000
 const PING_EVERY_MS := 1000
-const MAX_CMDS_PER_FRAME := 32
+const MAX_CMDS_PER_FRAME := Wire.MAX_CMDS_PER_FRAME
+const MAX_QUEUE := 512           ## lokal wartende Commands; darueber wird abgelehnt (Spam-Schutz)
 const MIN_DELAY := 1
 const MAX_DELAY := 30
 const MAX_SNAP_CHUNKS := 200            ## 200 * 12 KB = 2,4 MB komprimiert
@@ -64,6 +65,7 @@ var _next_ping := 0
 var _ping_n := 0
 var _snap_req_at: Dictionary = {}   ## peer -> msec der letzten Anforderung (Rate-Limit)
 var _resync_since := 0
+var rejected_local := 0             ## lokal abgelehnte Commands (Queue voll)
 var dropped_messages := 0           ## verworfene/ungueltige Netznachrichten (Diagnose)
 
 func _init(p_transport: Transport, p_content_hash: int) -> void:
@@ -105,6 +107,9 @@ func is_running() -> bool:
 	return phase == Phase.RUNNING or phase == Phase.RESYNC
 
 func submit_local(c: Command) -> void:
+	if _queue.size() >= MAX_QUEUE:
+		rejected_local += 1
+		return
 	c.player_id = _local
 	c.seq = _seq
 	_seq += 1
@@ -204,8 +209,11 @@ func _publish() -> void:
 		_store_input(_local, _published, [])
 		_send_input(_published, [])
 		_published += 1
-	var cmds := _queue.duplicate()
-	_queue.clear()
+	# Hoechstens MAX_CMDS_PER_FRAME je Tick (der Empfaenger verwirft sonst die ganze Nachricht -> Stall,
+	# #141); der Rest bleibt in der Queue und geht in den naechsten Ticks raus (Reihenfolge/seq bleiben).
+	var n := mini(_queue.size(), MAX_CMDS_PER_FRAME)
+	var cmds := _queue.slice(0, n)
+	_queue = _queue.slice(n)
 	for c in cmds:
 		c.tick = target
 	# Lokale Commands durch denselben Decoder wie die Empfaenger schicken: was dort verworfen wuerde

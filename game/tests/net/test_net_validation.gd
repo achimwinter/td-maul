@@ -242,3 +242,30 @@ func test_lost_peer_still_drains_known_inputs_then_pauses() -> void:
 		r.host.try_step()
 	assert_true(r.host.world.tick <= t0 + r.host.input_delay + 1)
 	assert_eq(r.host.waiting_for(), [1] as Array[int])
+
+func test_more_than_frame_cap_commands_do_not_stall() -> void:
+	# Regression #141: 40 Commands in einem Tick duerfen den Empfaenger nicht dauerhaft blockieren.
+	var r := _rig()
+	_started(r)
+	_play(r, 10)
+	for i in 40:
+		r.client.submit_local(ChooseLevelUpCommand.make(0, 0, 0, 0))
+	for i in 3:
+		r.host.submit_local(ChooseLevelUpCommand.make(0, 0, 0, 1))
+	_play(r, 60)
+	assert_eq(r.host.world.tick, 60, "Host darf nicht haengen")
+	assert_eq(r.client.world.tick, 60)
+	assert_eq(r.host.world.state_hash(), r.client.world.state_hash())
+	assert_eq(r.host.dropped_messages, 0)
+	assert_eq(r.client.dropped_messages, 0)
+	assert_true(r.fails.is_empty(), str(r.fails))
+
+func test_local_queue_is_bounded() -> void:
+	var r := _rig()
+	_started(r)
+	for i in LockstepSession.MAX_QUEUE + 50:
+		r.client.submit_local(ChooseLevelUpCommand.make(0, 0, 0, 0))
+	assert_eq(r.client.rejected_local, 50)
+	_play(r, 80)   # 512 Commands brauchen 16 Ticks Abfluss
+	assert_eq(r.host.world.tick, 80)
+	assert_eq(r.host.world.state_hash(), r.client.world.state_hash())
