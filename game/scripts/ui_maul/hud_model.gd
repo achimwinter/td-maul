@@ -12,6 +12,12 @@ static func phase_text(w: SimWorld) -> String:
 		return tr_("Bauphase: %d s") % ((w.build_ticks_left() + TPS - 1) / TPS)
 	return tr_("Welle läuft: %d Gegner") % w.enemy_count()
 
+## Zusatz zur Phasenanzeige im Solo-Pausemodus (Tempo 0): "Pausiert - Bauen moeglich" nur in der Bauphase.
+static func pause_suffix(frozen: bool, building: bool) -> String:
+	if not frozen:
+		return ""
+	return " · " + (tr_("Pausiert – Bauen möglich") if building else tr_("Pausiert"))
+
 static func wave_text(w: SimWorld) -> String:
 	return tr_("Welle %d / %d") % [w.wave_number(), int(w.rules["wave"]["win_wave"])]
 

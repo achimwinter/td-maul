@@ -7,6 +7,9 @@ var cell: Vector2i = Vector2i.ZERO
 func type_name() -> String:
 	return "sell"
 
+func field_cost() -> int:
+	return 1
+
 func apply(sim: SimBase) -> void:
 	var world := sim as SimWorld
 	world.try_sell(player_id, cell, true)

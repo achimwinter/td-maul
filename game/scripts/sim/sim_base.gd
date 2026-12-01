@@ -32,6 +32,11 @@ func set_factions(_ids: Array, _facs: Array) -> bool:
 func submit(_c: Command) -> bool:
 	return false
 
+## Pause im Solo: vorgemerkte Commands des aktuellen Ticks sofort ausfuehren, ohne die Spielzeit voranzutreiben
+## (kein Tick, Gegner/Timer unveraendert). false = Modus unterstuetzt das nicht (Commands warten auf den naechsten Tick).
+func apply_commands_frozen() -> bool:
+	return false
+
 ## Genau einen Tick ausfuehren.
 func step() -> void:
 	push_error("SimBase.step nicht implementiert")

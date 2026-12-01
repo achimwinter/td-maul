@@ -67,3 +67,57 @@ func test_solo_runner_unchanged() -> void:
 		r._process(LevelRunner.TICK_DT)
 	assert_true((r.sim as SimWorld).tick >= 100, "3x: %d" % (r.sim as SimWorld).tick)
 	r.free()
+
+## Budget-Spam und ehrliche Klicks im Koop: die Sim lehnt Ueberschuss ab (Missbrauchsschutz), die eigene Session verteilt
+## Klick-Boeen aber ueber mehrere Ticks (kein "budget" bei normalen Klicks, auch bei 8 Aktionen in einem Frame).
+func test_coop_click_burst_is_spread_but_spam_is_budgeted() -> void:
+	var rules: Dictionary = Registry.load_json("res://data/maul/rules.json")
+	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
+	rules["start_gold"] = 5000
+	var hub := LoopbackHub.new(3)
+	var content := ModeRegistry.default_mode().content_hash(rules, shop)
+	var th := hub.create_host()
+	var tc := hub.create_client()
+	var sh := LockstepSession.new(th, content)
+	var sc := LockstepSession.new(tc, content)
+	var rh := LevelRunner.new()
+	var rc := LevelRunner.new()
+	sh.started.connect(func(info): rh.start_coop(sh, LockstepSession.build_world(info)))
+	sc.started.connect(func(info): rc.start_coop(sc, LockstepSession.build_world(info)))
+	_pump(hub, sh, sc, 12)
+	assert_true(sh.host_start(99, rules, shop, 4))
+	_pump(hub, sh, sc, 12)
+	var wh := rh.sim as SimWorld
+	# 8 ehrliche Klicks (Steine auf eigener Flaeche, weit auseinander) in einem Frame
+	var cells: Array[Vector2i] = []
+	for y in wh.map.height:
+		for x in wh.map.width:
+			var c := Vector2i(x, y)
+			var far := true
+			for o in cells:
+				if absi(o.x - c.x) + absi(o.y - c.y) < 4:
+					far = false
+			if far and cells.size() < 8 and wh.preview_build(0, "stone", c, true) == "":
+				cells.append(c)
+	assert_eq(cells.size(), 8)
+	for c in cells:
+		MaulActions.build(rh, "stone", c)
+	var budget := 0
+	for i in 400:
+		_pump(hub, sh, sc, 1)
+		rh._process(LevelRunner.TICK_DT)
+		rc._process(LevelRunner.TICK_DT)
+		for ev in rh.sim.events:
+			if ev.get("reason", "") == "budget":
+				budget += 1
+	assert_eq(budget, 0, "ehrliche Klick-Boe wird verteilt statt abgelehnt")
+	assert_eq(wh.buildings.size(), 8)
+	# Spam am Sender vorbei (unverteilt direkt in die Sim): Budget greift weiter
+	var w2 := MazeUtil.world(1)
+	for i in 6:
+		w2.submit(BuildCommand.make(0, 0, i, "stone", Vector2i(20 + 3 * i, 20)))
+	w2.step()
+	var rej := w2.events.filter(func(e): return e.get("reason", "") == "budget")
+	assert_eq(rej.size(), 6 - SimWorld.MAX_FIELD_OPS_PER_TICK, "Spam wird weiter budgetiert")
+	rh.free()
+	rc.free()

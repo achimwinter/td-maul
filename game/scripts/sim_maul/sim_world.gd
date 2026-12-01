@@ -10,7 +10,7 @@ extends SimBase
 const MAX_PLAYERS := 16
 ## Budget je Spieler und Tick fuer Aktionen, die Wegfelder neu rechnen (Bau-Versuche inkl. abgelehnter, Verkauf), nur fuer
 ## Commands (#4). Schuetzt alle Peers im Lockstep vor Ablehnungs-Fluten; deterministisch (gleiche Commands -> gleiche Wirkung).
-const MAX_FIELD_OPS_PER_TICK := 2
+const MAX_FIELD_OPS_PER_TICK := Command.MAX_HEAVY_PER_TICK
 
 var rng: RngStreams
 var entities: Array[SimEntity] = []   ## alle Entities, id aufsteigend (Hash/Snapshot/Darstellung)
@@ -836,6 +836,25 @@ static func _command_order(a: Command, b: Command) -> bool:
 	if a.seq != b.seq:
 		return a.seq < b.seq
 	return JSON.stringify(a.to_dict(), "", true) < JSON.stringify(b.to_dict(), "", true)
+
+## Pause-Bauen (Solo, ADR-0021): fuehrt die fuer den aktuellen Tick vorgemerkten Commands sofort aus (gleiche
+## Reihenfolge/Logik wie am Anfang von step()), ohne Akteure/Tuerme zu bewegen und ohne `tick` zu erhoehen.
+## Das Ergebnis gleicht exakt einem Tick, in dem nur diese Commands lagen und danach "nichts" passiert; der
+## naechste step() fuehrt keine davon nochmal aus. Tote Entities werden wie nach einem Tick entfernt.
+func apply_commands_frozen() -> bool:
+	if is_over():
+		return true
+	fired.clear()
+	events.clear()
+	_field_ops.clear()
+	var cmds: Array = _pending.get(tick, [])
+	cmds.sort_custom(SimWorld._command_order)
+	for c in cmds:
+		c.apply(self)
+	_pending.erase(tick)
+	if _dirty:
+		_compact()
+	return true
 
 func step() -> void:
 	if is_over():

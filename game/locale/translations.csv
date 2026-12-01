@@ -115,6 +115,8 @@ Los geht's!,Los geht's!,Let's go!
 "Dir fehlen noch %d Gold – das Spiel läuft, gleich reicht es.","Dir fehlen noch %d Gold – das Spiel läuft, gleich reicht es.","You still need %d gold – the game is running, it will be enough soon."
 Der Turm ist nicht ausgewählt: wähle ihn zuerst im Shop (Taste 1).,Der Turm ist nicht ausgewählt: wähle ihn zuerst im Shop (Taste 1).,The tower is not selected: pick it in the shop first (key 1).
 Bauphase: %d s,Bauphase: %d s,Build phase: %d s
+Pausiert – Bauen möglich,Pausiert – Bauen möglich,Paused – building allowed
+Pausiert,Pausiert,Paused
 Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben,Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben,Mouse wheel: zoom  ·  Middle mouse/WASD: pan
 Sperrzone: hier darf nicht gebaut werden.,Sperrzone: hier darf nicht gebaut werden.,Restricted zone: you cannot build here.
 Felsen: hier kann nicht gebaut werden.,Felsen: hier kann nicht gebaut werden.,Rocks: you cannot build here.

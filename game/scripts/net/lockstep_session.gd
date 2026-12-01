@@ -237,7 +237,15 @@ func _publish() -> void:
 		_published += 1
 	# Hoechstens MAX_CMDS_PER_FRAME je Tick (der Empfaenger verwirft sonst die ganze Nachricht -> Stall,
 	# #141); der Rest bleibt in der Queue und geht in den naechsten Ticks raus (Reihenfolge/seq bleiben).
-	var n := mini(_queue.size(), MAX_CMDS_PER_FRAME)
+	# Wegrechnende Commands (Command.field_cost) zaehlen zum Sim-Budget je Spieler/Tick (Command.MAX_HEAVY_PER_TICK):
+	# ehrliche Klicks rutschen deshalb in den naechsten Tick (FIFO), statt dort mit "budget" abgelehnt zu werden.
+	var n := 0
+	var heavy := 0
+	while n < mini(_queue.size(), MAX_CMDS_PER_FRAME):
+		heavy += _queue[n].field_cost()
+		if heavy > Command.MAX_HEAVY_PER_TICK:
+			break
+		n += 1
 	var cmds := _queue.slice(0, n)
 	_queue = _queue.slice(n)
 	for c in cmds:

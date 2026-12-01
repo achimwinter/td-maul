@@ -98,17 +98,28 @@ func _process(delta: float) -> void:
 		if not tick_source.try_step():
 			break                 # Koop: wartet auf Mitspieler (Zeit wird nicht verworfen)
 		_acc -= TICK_DT
-		shots.append_array(sim.fired)
-		events.append_array(sim.events)
-		for ev in sim.events:
-			var rej := mode.rejection_of(ev, local_player)   # Modus entscheidet, was dem Spieler gemeldet wird
-			if not rej.is_empty():
-				build_rejected.emit(rej["reason"], rej["cell"])
+		_collect_sim_output()
 		steps += 1
 	if tick_source.is_networked():
 		_acc = minf(_acc, TICK_DT * MAX_STEPS_PER_FRAME)   # Aufhol-Burst begrenzen
 	elif steps == MAX_STEPS_PER_FRAME:
 		_acc = 0.0                # nur Solo: Rueckstand verwerfen
 
+## Fired/Events der Sim an die View weiterreichen und Ablehnungen melden.
+func _collect_sim_output() -> void:
+	shots.append_array(sim.fired)
+	events.append_array(sim.events)
+	for ev in sim.events:
+		var rej := mode.rejection_of(ev, local_player)   # Modus entscheidet, was dem Spieler gemeldet wird
+		if not rej.is_empty():
+			build_rejected.emit(rej["reason"], rej["cell"])
+
+## Solo-Pause (Tempo 0): Bauen/Verkaufen/... wirkt sofort, ohne dass Spielzeit vergeht (ADR-0021). Koop: unveraendert.
+func is_frozen_solo() -> bool:
+	return speed == 0 and tick_source != null and not tick_source.is_networked()
+
 func send(c: Command) -> void:
+	if is_frozen_solo() and sim != null and not sim.is_lost() and tick_source.submit_frozen(c):
+		_collect_sim_output()
+		return
 	tick_source.submit_local(c)

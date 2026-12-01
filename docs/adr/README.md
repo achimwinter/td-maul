@@ -21,3 +21,4 @@ Format: Status (Proposed/Accepted/Deprecated/Superseded by ADR-xxxx), Kontext, E
 | 0016 | Maze-Feld, Turmgröße 1x1 und deterministische Wegsuche |
 | 0019 | Ein Repo, zwei Spielmodi (Rogue und Maul) |
 | 0020 | Fraktionen (Elfen, Menschen, Orks, Untote) |
+| 0021 | Bauen in der Pause (Solo) und Verteilung wegrechnender Commands |
