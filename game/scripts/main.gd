@@ -148,7 +148,9 @@ func _enter_game() -> void:
 func _process(_delta: float) -> void:
 	if runner.world == null:
 		return
-	view.hover_cell = view.cell_at(view.get_global_mouse_position())
+	var mp := view.get_global_mouse_position()
+	view.hover_cell = view.cell_at(mp)
+	hud.update_hover(mp / WorldView.TILE, view.hover_cell)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if runner.world == null or runner.world.is_lost() or OverlayPanel.any_open():

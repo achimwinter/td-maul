@@ -138,3 +138,17 @@ Fortsetzen,Fortsetzen,Resume
 Hilfe,Hilfe,Help
 Tutorial wiederholen,Tutorial wiederholen,Repeat tutorial
 Hauptmenü,Hauptmenü,Main menu
+Trifft den nächsten Gegner im Radius.,Trifft den nächsten Gegner im Radius.,Hits the nearest enemy in range.
+Trifft alle Gegner rund um das Ziel (Flächenschaden).,Trifft alle Gegner rund um das Ziel (Flächenschaden).,Hits all enemies around the target (area damage).
+Erzeugt regelmäßig Gold. Kein Angriff.,Erzeugt regelmäßig Gold. Kein Angriff.,Produces gold regularly. Does not attack.
+Erzeugt regelmäßig Erfahrung. Kein Angriff.,Erzeugt regelmäßig Erfahrung. Kein Angriff.,Produces experience regularly. Does not attack.
+Explosionsradius %.1f,Explosionsradius %.1f,Blast radius %.1f
+Preis: %d Gold (steigt mit jedem Kauf),Preis: %d Gold (steigt mit jedem Kauf),Price: %d gold (rises with every purchase)
+HP %d / %d · Schaden an der Basis %d · Tempo %.1f,HP %d / %d · Schaden an der Basis %d · Tempo %.1f,HP %d / %d · Base damage %d · Speed %.1f
+Gegner,Gegner,Enemy
+Das Spiel läuft weiter – wähle bald!,Das Spiel läuft weiter – wähle bald!,The game keeps running – choose soon!
+Basis in Gefahr! Nur noch %d Lebenspunkte,Basis in Gefahr! Nur noch %d Lebenspunkte,Base in danger! Only %d health left
+Belohnung wählen!,Belohnung wählen!,Choose a reward!
+Erhöht Schaden bzw. Ertrag dauerhaft. Jedes Upgrade macht das nächste teurer.,Erhöht Schaden bzw. Ertrag dauerhaft. Jedes Upgrade macht das nächste teurer.,Permanently raises damage or yield. Every upgrade makes the next one more expensive.
+Verkürzt die Pause zwischen zwei Aktionen.,Verkürzt die Pause zwischen zwei Aktionen.,Shortens the pause between two actions.
+Vergrößert die Reichweite des Turms.,Vergrößert die Reichweite des Turms.,Increases the tower's range.

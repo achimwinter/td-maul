@@ -31,6 +31,12 @@ var _over: ColorRect
 var _over_label: Label
 var _hint: Label
 var _shop_panel: PanelContainer
+var _hover: HoverInfo
+var _warn: PanelContainer     ## Basis-in-Gefahr-Banner
+var _warn_label: Label
+var _lvl_hint: Label
+var _pulse := 0.0
+const LOW_HP_FRACTION := 0.4
 
 func setup(p_runner: LevelRunner) -> void:
 	runner = p_runner
@@ -44,7 +50,10 @@ func setup(p_runner: LevelRunner) -> void:
 	_build_shop(root)
 	_build_upgrade_panel(root)
 	_build_levelup(root)
+	_build_warning(root)
 	_build_game_over(root)
+	_hover = HoverInfo.new()
+	root.add_child(_hover)
 
 ## Verankert ein Panel so, dass es nach innen wächst (kein Abschneiden am Fensterrand).
 func _anchor(c: Control, ax: float, ay: float, gh: int, gv: int, margin := 10.0) -> void:
@@ -176,6 +185,9 @@ func _build_upgrade_panel(root: Control) -> void:
 	for stat in ["power", "cooldown", "range"]:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(230, 44)
+		b.tooltip_text = {"power": tr("Erhöht Schaden bzw. Ertrag dauerhaft. Jedes Upgrade macht das nächste teurer."),
+			"cooldown": tr("Verkürzt die Pause zwischen zwei Aktionen."),
+			"range": tr("Vergrößert die Reichweite des Turms.")}[stat]
 		b.pressed.connect(func(): runner.upgrade(selected_building, stat))
 		vb.add_child(b)
 		_up_btns[stat] = b
@@ -199,6 +211,9 @@ func _build_levelup(root: Control) -> void:
 	_lvl_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lvl_title.custom_minimum_size = Vector2(300, 0)
 	vb.add_child(_lvl_title)
+	_lvl_hint = _label(tr("Das Spiel läuft weiter – wähle bald!"), "Hint")
+	_lvl_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_lvl_hint)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -211,6 +226,27 @@ func _build_levelup(root: Control) -> void:
 		hb.add_child(b)
 		_lvl_btns.append(b)
 	_anchor(_lvl_panel, 0.5, 0.5, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BOTH, 0)
+
+func _build_warning(root: Control) -> void:
+	_warn = PanelContainer.new()
+	_warn.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_warn.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_warn.offset_top = 76
+	_warn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_warn.visible = false
+	root.add_child(_warn)
+	_warn_label = _label("", "Big")
+	_warn_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
+	_warn.add_child(_warn_label)
+
+## Von main pro Frame: Mausposition in Kacheln/Zelle fuer das Hover-Info-Panel.
+func update_hover(tile_pos: Vector2, cell: Vector2i) -> void:
+	if runner == null or runner.world == null:
+		return
+	var vp := get_viewport()
+	var over_ui := vp.gui_get_hovered_control() != null
+	var active := not over_ui and selected_item == "" and not OverlayPanel.any_open() and not runner.world.is_lost()
+	_hover.update_for(runner.world, tile_pos, cell, vp.get_mouse_position(), active)
 
 func _build_game_over(root: Control) -> void:
 	_over = ColorRect.new()
@@ -265,7 +301,7 @@ func select_building(id: int) -> void:
 
 # --- Aktualisierung --------------------------------------------------------
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if runner == null or runner.world == null:
 		return
 	var w := runner.world
@@ -275,6 +311,13 @@ func _process(_delta: float) -> void:
 	_exp_bar.max_value = w.exp_needed
 	_exp_bar.value = w.exp
 	_hp.text = "%d / %d" % [maxi(w.base_hp, 0), w.rules["base_hp"]]
+	_pulse += delta
+	var low := not w.is_lost() and float(w.base_hp) <= float(w.rules["base_hp"]) * LOW_HP_FRACTION
+	_hp.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3).lerp(Color.WHITE, 0.5 + 0.5 * sin(_pulse * 7.0)) if low else UiTheme.TEXT)
+	_warn.visible = low
+	if low:
+		_warn_label.text = tr("Basis in Gefahr! Nur noch %d Lebenspunkte") % maxi(w.base_hp, 0)
+		_warn.modulate.a = 0.88 + 0.12 * sin(_pulse * 7.0)
 	var next_tick := w.next_wave_tick()
 	_wave.text = tr("Welle %d  ·  nächste in %d s") % [w.wave_number(), maxi(0, next_tick - w.tick) / SimWorld.TICKS_PER_SECOND]
 	var coop: bool = runner.tick_source != null and runner.tick_source.is_networked()
@@ -290,6 +333,9 @@ func _process(_delta: float) -> void:
 		b.disabled = false
 		b.modulate = Color.WHITE if w.gold >= price else Color(1, 0.6, 0.6)
 		b.set_pressed_no_signal(selected_item == id)
+		var tip := ItemInfo.shop_tooltip(tr(w.shop_name(id)), w.shop_defs[id], price, int(b.get_meta("index")) + 1)
+		if b.tooltip_text != tip:
+			b.tooltip_text = tip
 	_hint.text = tr("Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen") if selected_item != "" else \
 		tr("Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben  ·  Gebäude anklicken: Upgrades")
 	_update_upgrade_panel(w)
@@ -307,16 +353,13 @@ func _update_upgrade_panel(w: SimWorld) -> void:
 	var price := w.upgrade_price(b)
 	var affordable := w.gold >= price
 	_up_title.text = tr("%s  (Stufe %d)") % [tr(w.shop_name(b.def_id)), b.level]
+	_up_info.text = ItemInfo.building_stats(b)
 	if b is Tower:
-		var t := b as Tower
-		_up_info.text = tr("Schaden %d · Reichweite %.1f · Cooldown %.2f s") % [t.damage, Fx.to_float(t.range_fx), float(t.cooldown) / SimWorld.TICKS_PER_SECOND]
 		var pp := b.preview_upgrade("power", cfg)
 		var pr := b.preview_upgrade("range", cfg)
 		_set_up_btn("power", tr("Schaden  %d → %d") % [pp["from"], pp["to"]], price, affordable)
 		_set_up_btn("range", tr("Reichweite  %.1f → %.1f") % [Fx.to_float(pr["from"]), Fx.to_float(pr["to"])], price, affordable)
 	else:
-		var u := b as Utility
-		_up_info.text = tr("+%d %s alle %.1f s") % [u.amount, tr("Gold") if u.produces == "gold" else tr("EXP"), float(u.cooldown) / SimWorld.TICKS_PER_SECOND]
 		var pu := b.preview_upgrade("power", cfg)
 		_set_up_btn("power", tr("Ertrag  %d → %d") % [pu["from"], pu["to"]], price, affordable)
 		_up_btns["range"].visible = false
@@ -335,6 +378,8 @@ func _update_levelup(w: SimWorld) -> void:
 	_lvl_panel.visible = open
 	if not open:
 		return
+	_lvl_panel.self_modulate = Color(1, 1, 1).lerp(Color(1.4, 1.25, 0.8), 0.5 + 0.5 * sin(_pulse * 5.0))   # sanftes Pulsieren
+	_level.text += "   ★ " + tr("Belohnung wählen!")
 	var opts: Array = w.pending_choices[0]
 	_lvl_title.text = tr("Level %d erreicht – wähle eine Belohnung%s") % [w.level, ("  " + tr("(+%d weitere)") % (w.pending_choices.size() - 1)) if w.pending_choices.size() > 1 else ""]
 	for i in 3:

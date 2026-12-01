@@ -48,7 +48,7 @@ func test_code_strings_have_keys() -> void:
 	var rows := _rows()
 	var files: Array[String] = []
 	_gd_files("res://scripts", files)
-	var re := RegEx.create_from_string("\\btr\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)")
+	var re := RegEx.create_from_string("\\btr_?\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)")
 	for path in files:
 		var text := FileAccess.get_file_as_string(path)
 		for m in re.search_all(text):
