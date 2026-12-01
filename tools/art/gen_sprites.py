@@ -4,6 +4,7 @@ import random
 from PIL import Image, ImageFilter
 from canvas import Canvas, Atlas, silhouette
 import palette as P
+import gen_towers
 
 B = 48   # Gebäude-Zelle (Kachelmitte bei (24, 32))
 TIERS = 4
@@ -410,6 +411,7 @@ def build(out_dir):
     for t in range(TIERS):
         a.add(f"head/single/{t}", head_single(t))
         a.add(f"head/area/{t}", head_area(t))
+    gen_towers.add_all(a)
     a.add("base/castle", castle())
     for f in range(4):
         a.add(f"base/flag/{f}", flag(f))
@@ -432,6 +434,7 @@ def build(out_dir):
         a.add(f"icon/speed{n}", icon_play(n))
     img = a.build()
     img.save(f"{out_dir}/sprites/world.png", optimize=True)
-    for name, im in (("coin", p_coin()), ("exp", p_exp()), ("spark", p_spark()), ("smoke", p_smoke())):
+    for name, im in (("coin", p_coin()), ("exp", p_exp()), ("spark", p_spark()), ("smoke", p_smoke()),
+                     *[(n, f()) for n, f in gen_towers.PARTICLES.items()]):
         im.save(f"{out_dir}/particles/{name}.png", optimize=True)
     return a.regions

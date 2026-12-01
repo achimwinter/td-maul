@@ -181,6 +181,8 @@ func _process(delta: float) -> void:
 		if fx["age"] >= fx["ttl"]:
 			if fx["type"] == "popup":
 				_popup_n -= 1
+			elif fx["type"] == "proj":
+				_projectile_hit(fx)
 			_effects.remove_at(i)
 		i -= 1
 	var period := 4800.0   # Ticks pro Tag/Nacht-Zyklus (4 min)
@@ -210,13 +212,29 @@ func _consume_shots(w: SimWorld, vis: Rect2) -> void:
 			var r := fx_to_px(tw.radius_fx)
 			_effects.append({"type": "explosion", "pos": to, "radius": r, "age": 0.0, "ttl": minf(EXPLOSION_TTL, ttl * 3.0), "tint": col, "tier": tier})
 			if on_screen and not _reduce:
-				_particles.burst("spark", to)
+				_particles.burst(TowerLook.hit_kind(look), to, _hit_color(look))
 				_particles.burst("smoke", to, Color(1, 1, 1, 0.8))
 		else:
-			var tip := from + Vector2(0, -17) + Vector2.from_angle(_aim.get(id, -PI * 0.5)) * 14.0
-			_effects.append({"type": "bolt", "from": tip, "to": to, "age": 0.0, "ttl": ttl, "tint": col, "tier": tier})
-			_effects.append({"type": "spark", "pos": to, "age": 0.0, "ttl": SPARK_TTL})
+			var tip := from + Vector2(0, TowerLook.head_dy(look)) + Vector2.from_angle(_aim.get(id, -PI * 0.5)) * 14.0
+			var proj := TowerLook.projectile(look)
+			if proj != "":   # Fraktionsprojektil (Pfeil, Bolzen, Axt, Seelenfeuer) fliegt zum Ziel, Treffer beim Ankommen
+				var flight := clampf(tip.distance_to(to) / 520.0 + 0.05, 0.08, 0.28)
+				_effects.append({"type": "proj", "from": tip, "to": to, "age": 0.0, "ttl": flight, "tint": col, "tier": tier,
+						"sprite": "fx/proj/" + proj, "hit": TowerLook.hit_kind(look), "hit_col": _hit_color(look), "on_screen": on_screen})
+			else:
+				_effects.append({"type": "bolt", "from": tip, "to": to, "age": 0.0, "ttl": ttl, "tint": col, "tier": tier})
+				_effects.append({"type": "spark", "pos": to, "age": 0.0, "ttl": SPARK_TTL})
 	runner.shots.clear()
+
+## Faerbung der Treffer-Partikel je Stil (Funken getoent mit der Turmfarbe, die anderen tragen eigene Farben).
+func _hit_color(look: Dictionary) -> Color:
+	return TowerLook.tint(look).lerp(Color.WHITE, 0.5) if TowerLook.hit_kind(look) == "spark" else Color.WHITE
+
+## Projektil ist angekommen: Funke + Fraktions-Partikel am Ziel.
+func _projectile_hit(fx: Dictionary) -> void:
+	_effects.append({"type": "spark", "pos": fx["to"], "age": 0.0, "ttl": SPARK_TTL})
+	if fx["on_screen"] and not _reduce:
+		_particles.burst(fx["hit"], fx["to"], fx["hit_col"])
 
 ## Treffer-Blitz (HP gesunken) aus dem Sim-Zustand; Tod/Ankunft/Ertrag kommen als Sim-Ereignisse (world.events).
 func _watch_enemies(w: SimWorld, delta: float) -> void:
@@ -387,9 +405,30 @@ func _draw() -> void:
 			var fp := _ent_pos(e)
 			if vis.has_point(fp):
 				_draw_flyer(e, fp)
+	_draw_projectiles()
 	_draw_popups()
 	_draw_flashes()
 	_draw_ghost(w)
+
+## Fliegende Fraktionsprojektile (normale Blendung): Pfeil/Bolzen gerade, Axt dreht sich, Stein im Bogen, Seelenfeuer mit Schweif.
+func _draw_projectiles() -> void:
+	for fx in _effects:
+		if fx["type"] != "proj":
+			continue
+		var k: float = clampf(float(fx["age"]) / float(fx["ttl"]), 0.0, 1.0)
+		var a: Vector2 = fx["from"]
+		var b: Vector2 = fx["to"]
+		var pos := a.lerp(b, k)
+		var ang := (b - a).angle()
+		var name: String = fx["sprite"]
+		if name.ends_with("/stone"):
+			var lift := sin(k * PI) * a.distance_to(b) * 0.18
+			pos.y -= lift
+			ang = 0.0
+		elif name.ends_with("/axe"):
+			ang = float(fx["age"]) * 26.0
+		var sc := 1.0 + 0.12 * float(int(fx["tier"]) - 1)
+		_spr(name, pos, Vector2(sc, sc), Color.WHITE, ang)
 
 func _draw_popups() -> void:
 	if _popup_n <= 0:
@@ -490,6 +529,14 @@ static func _building_name(def_id: String, tier: int) -> String:
 		_N_BUILDING[def_id] = a
 	return _N_BUILDING[def_id][tier]
 
+static var _N_HEAD := {}   ## "<kopf>/<stufe>" -> Regionsname
+
+static func _head_name(head: String, tier: int) -> String:
+	var key := "%s/%d" % [head, tier]
+	if not _N_HEAD.has(key):
+		_N_HEAD[key] = "head/" + key
+	return _N_HEAD[key]
+
 func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 	var tier := Art.tier(0)
 	var pop: float = _pop.get(b.id, 0.0) / 0.3
@@ -515,21 +562,25 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 		sx *= ts
 		sy *= ts
 		sprite_center += Vector2(0, -(ts - 1.0) * 14.0)
+		var accent := TowerLook.tint(look)   # Effektfarbe (Glut, Treffer); Sprites mit eigener Farbwelt werden nicht getoent
 		if tw != null and tw.tier >= 2:
-			_add_glow(p + Vector2(0, -4), Color(tint.r, tint.g, tint.b, 0.16 * float(tw.tier)), 0.9 + 0.3 * float(tw.tier))
+			_add_glow(p + Vector2(0, -4), Color(accent.r, accent.g, accent.b, 0.07 * float(tw.tier)), 0.8 + 0.25 * float(tw.tier))
 		_spr(_building_name(TowerLook.sprite_base(look), tier), sprite_center, Vector2(sx, sy), tint)
-		if tw != null:
+		var head := TowerLook.head_sprite(look)
+		if tw != null and head != "":
 			var rc: float = _recoil.get(b.id, 0.0)
-			if TowerLook.head_kind(look) == "single":
+			var hname := _head_name(head, tier)
+			var dy := TowerLook.head_dy(look)
+			if TowerLook.head_mode(look) == "aim":
 				var ang: float = _aim.get(b.id, -PI * 0.5)
-				var hp := p + Vector2(0, -17) - Vector2.from_angle(ang) * (2.5 * rc)
-				_spr(_N_HEAD_SINGLE[tier], hp, Vector2.ONE, tint, ang)
+				var hp := p + Vector2(0, dy) - Vector2.from_angle(ang) * (2.5 * rc)
+				_spr(hname, hp, Vector2.ONE, tint, ang)
 			else:
 				var bob := sin(_t * 2.5 + b.id) * 1.2
 				var s := 1.0 + 0.22 * rc
-				var hp := p + Vector2(0, -21 + bob)
-				_spr(_N_HEAD_AREA[tier], hp, Vector2(s, s), tint)
-				_add_glow(hp, Color(tint.r * 0.9, tint.g * 0.6, tint.b * 0.25, 0.55 + 0.3 * rc), 0.9 + 0.5 * rc)
+				var hp := p + Vector2(0, dy + bob)
+				_spr(hname, hp, Vector2(s, s), tint)
+				_add_glow(hp, Color(accent.r * 0.9, accent.g * 0.8, accent.b * 0.6, 0.35 + 0.3 * rc), 0.9 + 0.5 * rc)
 	if tw != null and tw.mode != "stone" and tw.tier >= 2:   # Stufenpunkte: Sterne unter dem Turm
 		for si in tw.tier - 1:
 			_draw_star(p + Vector2((float(si) - float(tw.tier - 2) * 0.5) * 9.0, 13.0), 4.2, Color(1.0, 0.86, 0.3))
@@ -727,7 +778,7 @@ func _draw_ghost(w: SimWorld) -> void:
 	draw_rect(r, Color(col.r, col.g, col.b, 0.9), false, 2.0)
 	var c := r.get_center()
 	var gtype: String = def.get("type", ghost_item)
-	var gcol := TowerLook.tint(def) * (Color(1, 1, 1, 0.7) if ok else Color(1, 0.6, 0.6, 0.7))
+	var gcol := TowerLook.body_mod(def) * (Color(1, 1, 1, 0.7) if ok else Color(1, 0.6, 0.6, 0.7))
 	if gtype == "stone":
 		draw_colored_polygon(TowerLook.stone_polygon(c + Vector2(0, 2), TILE * 0.46), Color(0.55, 0.56, 0.6, 0.75 if ok else 0.5))
 	else:
@@ -761,6 +812,12 @@ func _draw_fx() -> void:
 					if bt >= 3:
 						_fx.draw_line(e["from"] - off, e["to"] - off, Color(bc.r, bc.g, bc.b, 0.6 * a), 1.4, true)
 				_fx.draw_texture_rect_region(atlas, Rect2(e["from"] - glow.size * 0.3, glow.size * 0.6), glow, Color(bc.r, bc.g, bc.b, a))
+			"proj":   # leuchtender Schweif hinter dem Projektil
+				var pk: float = clampf(float(e["age"]) / float(e["ttl"]), 0.0, 1.0)
+				var pc: Color = e.get("tint", Color.WHITE)
+				var pa: Vector2 = e["from"]
+				var pb: Vector2 = e["to"]
+				_fx.draw_line(pa.lerp(pb, maxf(0.0, pk - 0.35)), pa.lerp(pb, pk), Color(pc.r, pc.g, pc.b, 0.5), 2.0 + float(int(e["tier"]) - 1), true)
 			"spark":
 				var f := mini(3, int(float(e["age"]) / float(e["ttl"]) * 4.0))
 				var r := Art.region("fx/spark/%d" % f)

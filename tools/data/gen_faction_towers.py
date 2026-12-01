@@ -96,6 +96,22 @@ FACTIONS = {
     ]},
 }
 
+# Optik je Turm (Technical Art, Issue #73): eigene Sprites aus tools/art/gen_towers.py (Region building/<fraktion>_<typ>/<Stufe-1>,
+# head/<...>). `look_sprite`/`look_head` bleiben gueltige Fallbacks (Sim prueft sie gegen die alten Sprites), `look_art`/`look_head_art`
+# nennen die eigenen Sprites. head: "aim" = dreht zum Ziel, "orb" = schwebt/pulsiert, None = kein Kopf. dy = Kopf-Abstand
+# zur Kachelmitte in Pixeln (negativ = hoeher; im JSON als `look_head_up`, positiv, die Sim erlaubt keine negativen Zahlen). proj = Projektilsprite (fx/proj/<stil>), hit = Partikelart beim Treffer.
+LOOK = {
+    "elves_ranger": ("aim", -19, "arrow"), "elves_starfall": ("orb", -20, "arrow"), "elves_vine": ("orb", -20, "arrow"),
+    "elves_prism": ("orb", -16, "arrow"),
+    "humans_crossbow": ("aim", -19, "bolt"), "humans_cannon": ("aim", -14, "stone"), "humans_net": ("aim", -23, "bolt"),
+    "humans_mercenary": (None, 0, "bolt"),
+    "orcs_axe": ("aim", -20, "axe"), "orcs_catapult": ("aim", -10, "stone"), "orcs_drum": ("orb", -14, "axe"),
+    "orcs_totem": ("orb", -26, "axe"),
+    "undead_ghost": ("orb", -24, "soul"), "undead_cauldron": ("orb", -20, "soul"), "undead_frost": ("orb", -12, "soul"),
+    "undead_reaper": ("aim", -24, "soul"),
+}
+HIT = {"elves": "leaf", "humans": "spark", "orcs": "bone", "undead": "soul"}
+
 
 def main() -> None:
     names_en = {}
@@ -115,6 +131,15 @@ def main() -> None:
                 d["look_sprite"] = t["sprite"]
                 d["look_head"] = t["head"]
                 d["look_tint"] = t["tint"]
+                art = "%s_%s" % (fid, t["key"])
+                head, dy, proj = LOOK[art]
+                d["look_art"] = art
+                d["look_head_art"] = art if head else ""
+                d["look_head_mode"] = head or "none"
+                d["look_head_up"] = -dy
+                d["look_mod"] = "#ffffff"
+                d["look_proj"] = proj
+                d["look_hit"] = HIT[fid]
                 names_en[d["name"]] = t["en"][tier]
                 with open(os.path.join(OUT, tid + ".json"), "w", encoding="utf-8") as f:
                     json.dump(d, f, ensure_ascii=False)
