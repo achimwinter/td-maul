@@ -293,6 +293,12 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 	for pid in dr["pool"]:
 		if not (pid is String and p_shop.has(pid) and p_shop[pid]["tier"] == 1 and p_shop[pid]["mode"] != "stone"):
 			return "rules.draw.pool: unbekannter oder ungueltiger Turm"
+	if int(w.get("air_every", 0)) > 0:   # Flieger brauchen Luftabwehr: Pool muss einen Turm mit targets=both enthalten (#52)
+		var has_aa := false
+		for pid in dr["pool"]:
+			has_aa = has_aa or p_shop[pid].get("targets", "ground") == "both"
+		if not has_aa:
+			return "rules.draw.pool: air_every > 0 braucht mindestens einen Turm mit targets=both"
 	if not (p_shop.has(dr["stone"]) and p_shop[dr["stone"]]["mode"] == "stone" and p_shop[dr["stone"]]["buyable"]):
 		return "rules.draw.stone: keine kaufbare Steindefinition"
 	return ""
@@ -714,12 +720,15 @@ func spawn_enemy(type_index: int, hp: int) -> Enemy:
 
 ## Kill-Gold einer Einheit der Welle n (ab 0): Basis * (1000 + wachstum * n) / 1000 (Daten: rules.economy).
 func kill_gold(base: int, n: int) -> int:
-	return mini(Fx.SAT, base + base * rules["economy"]["kill_gold_growth_permille"] * n / 1000)
+	var mult := mini(Fx.SAT, rules["economy"]["kill_gold_growth_permille"] * maxi(0, n))   # <= 1e5 * n: int64-sicher fuer n < 2^40
+	if mult > 0 and base > Fx.SAT / mult * 1000:   # base * mult / 1000 wuerde SAT ueberschreiten (Ueberlaufschutz, #52)
+		return Fx.SAT
+	return mini(Fx.SAT, base + base * mult / 1000)
 
 ## Rundenbonus nach abgeschlossener Welle `wave` (1-basiert): an jeden Spieler des Rosters.
 func round_bonus(wave: int) -> int:
 	var ec: Dictionary = rules["economy"]
-	return ec["round_bonus_base"] + ec["round_bonus_per_wave"] * maxi(0, wave - 1)
+	return mini(Fx.SAT, ec["round_bonus_base"] + ec["round_bonus_per_wave"] * mini(maxi(0, wave - 1), 1 << 20))
 
 func pay_round_bonus(wave: int) -> void:
 	var b := round_bonus(wave)
