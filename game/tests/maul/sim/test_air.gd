@@ -220,3 +220,27 @@ func _run_to_wave(n: int) -> SimWorld:
 			saw_air = true
 	assert_true(saw_air or w.is_over(), "Welle 5 bringt Flieger")
 	return w
+
+func _enemy_snap_rejected(mut: Callable, fly := true) -> bool:
+	var w := MazeUtil.world(6)
+	if fly:
+		w.spawn_enemy(_air_index(w), 77)
+	else:
+		w.spawn_enemy(0, 77)
+	w.run(10)
+	var d := w.to_dict()
+	for e in d["entities"]:
+		if e["kind"] == "enemy":
+			mut.call(e)
+	return SimWorld.from_dict(d, w.rules, w.shop_defs) == null
+
+func test_snapshot_validates_enemy_gold_and_flyer_xy() -> void:
+	assert_true(_enemy_snap_rejected(func(e): e.erase("gold"), false), "gold fehlt")
+	assert_true(_enemy_snap_rejected(func(e): e["gold"] = -5, false), "gold negativ")
+	assert_true(_enemy_snap_rejected(func(e): e["gold"] = Fx.SAT + 1, false), "gold zu gross")
+	assert_true(_enemy_snap_rejected(func(e): e["gold"] = "9", false), "gold String")
+	assert_true(_enemy_snap_rejected(func(e): e["x"] = "7"), "x String")
+	assert_true(_enemy_snap_rejected(func(e): e.erase("y")), "y fehlt")
+	assert_true(_enemy_snap_rejected(func(e): e["y"] = -1), "y negativ")
+	assert_true(_enemy_snap_rejected(func(e): e["x"] = 1.5), "x Float")
+	assert_true(_enemy_snap_rejected(func(e): e["x"] = 1 << 50), "x riesig")

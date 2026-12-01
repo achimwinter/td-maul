@@ -889,7 +889,7 @@ const _TOP_DICTS := ["rng", "pending"]
 const _ENTITY_INTS := {
 	"wave_director": ["wave", "phase", "timer"],
 	"enemy": ["ti", "cx", "cy", "nx", "ny", "leg", "sub", "hp", "max_hp", "rem", "slow_pm", "slow_left", "poison_dmg",
-		"poison_left", "poison_owner"],
+		"poison_left", "poison_owner", "gold"],
 	"tower": ["cx", "cy", "owner", "cooldown", "cd_left", "paid", "damage", "range", "radius"],
 }
 
@@ -994,7 +994,7 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 				if not _in(h, 0, Fx.SAT):
 					return "wave_director: ungueltige HP-Tabelle"
 		elif kind == "enemy":
-			for f in ["hp", "max_hp", "poison_dmg"]:
+			for f in ["hp", "max_hp", "poison_dmg", "gold"]:
 				if not _in(ed[f], 0, Fx.SAT):
 					return "enemy: %s ausserhalb [0, 2^40]" % f
 			if not (_in(ed["slow_pm"], 0, 999) and _in(ed["slow_left"], 0, 1 << 20) and _in(ed["poison_left"], 0, 1 << 20)
@@ -1006,6 +1006,11 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 			for f in ["cx", "cy", "nx", "ny"]:
 				if not _in(ed[f], 0, 1 << 16):
 					return "enemy: Kachel ausserhalb des Wertebereichs"
+			var etypes: Array = p_rules.get("enemy_types", [])
+			if ed["ti"] < etypes.size() and etypes[ed["ti"]].get("flying", false):   # Flieger: Feldposition Pflicht (Obergrenze: _map_error)
+				for f in ["x", "y"]:
+					if not _in(ed.get(f), 0, (1 << 16) * Fx.ONE):
+						return "Flieger: %s fehlt/ausserhalb des Wertebereichs" % f
 		else:
 			var def_id = ed.get("def")
 			if not (def_id is String and p_shop.has(def_id) and p_shop[def_id].get("kind") == kind):
@@ -1039,7 +1044,7 @@ static func _map_error(d: Dictionary, m: MapDef, p_rules: Dictionary) -> String:
 				if ed["leg"] >= m.leg_count():
 					return "Gegner mit ungueltiger Teilstrecke"
 				if p_rules.get("enemy_types", [{}])[ed["ti"]].get("flying", false):   # Flieger: Position liegt im Feld, cur = Kachel darunter
-					if not (ed["x"] < m.width * Fx.ONE and ed["y"] < m.height * Fx.ONE and ed["x"] / Fx.ONE == cur.x
+					if not (ed["x"] >= 0 and ed["y"] >= 0 and ed["x"] < m.width * Fx.ONE and ed["y"] < m.height * Fx.ONE and ed["x"] / Fx.ONE == cur.x
 							and ed["y"] / Fx.ONE == cur.y and cur == nxt):
 						return "Flieger: Position passt nicht zur Kachel"
 			"wave_director":
