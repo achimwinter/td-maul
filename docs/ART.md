@@ -73,3 +73,6 @@ Jeder der 16 Turmtypen (4 Fraktionen x 4 Typen) hat ein **eigenes prozedurales S
 
 ## Ist-Größen
 Siehe PR-Beschreibung bzw. `ls -la game/assets/*`; Stand beim Erstellen: Atlas ca. 45 KB, Terrain ca. 20 KB, Deko ca. 4 KB, Partikel < 2 KB.
+
+## Meisterstufen 6-8 (ADR-0024)
+Jeder Turm hat zusaetzlich die Atlas-Regionen `building/<fraktion>_<typ>/3..5` und `head/<...>/3..5` (Stufe 6/7/8): die Stufe-3-Zeichnung plus `master_overlay` in `tools/art/gen_towers.py` (Heiligenschein in der Fraktionsfarbe `ACCENT`, goldene Sockelplatte, 1/2/3 schwebende Edelsteine, auf Stufe 8 eine Strahlenkrone). Die View (`WorldView._draw_building`) zeichnet zusaetzlich eine pulsierende Aura und Edelsteine statt Sternen; `TowerLook.tier_index` bildet Stufe 6-8 auf Index 3-5 ab, Stufe 4/5 bleiben beim Stufe-3-Sprite. Vorschau (Stufe 3 und 6-8, sechs Typen): `docs/art/towers_master_preview.png`. Regenerieren: `python3 tools/art/gen_art.py` (Pillow 13.0.0), danach `godot --headless --import`.

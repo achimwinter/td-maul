@@ -144,7 +144,7 @@ func test_selection_upgrade_state() -> void:
 	assert_true(not HudModel.selection(w, w.building_at(Vector2i(20, 20)), 0)["can_upgrade"], "hoechste Stufe")
 
 func test_reason_texts_exist_in_both_languages() -> void:
-	for r in ["zone", "invalid", "occupied", "gold", "enemy", "blocked", "phase", "budget", "unavailable", "max"]:
+	for r in ["zone", "invalid", "occupied", "gold", "enemy", "blocked", "phase", "budget", "unavailable", "max", "locked"]:
 		TranslationServer.set_locale("de")
 		var de := BuildPreview.reason_text(r, 3)
 		TranslationServer.set_locale("en")
@@ -176,3 +176,51 @@ func test_selection_offers_two_path_options_at_tier_two() -> void:
 	info = HudModel.selection(w, w.building_at(cell), 0)
 	assert_eq(info["options"].size(), 1, "nach der Wahl nur noch ein Pfad")
 	assert_eq(info["options"][0]["path"], "")
+
+func test_master_tier_is_locked_with_reason_and_unlock_text() -> void:
+	_de()
+	var w := MazeUtil.world(2, 1000000)
+	w.set_factions([0], ["elves"])
+	var cell := Vector2i(20, 20)
+	w.try_build(0, "elves_ranger", cell)
+	w.try_upgrade(0, cell)
+	w.try_upgrade(0, cell, "a")
+	w.try_upgrade(0, cell)
+	w.try_upgrade(0, cell)
+	var info := HudModel.selection(w, w.building_at(cell), 0)
+	var opt: Dictionary = info["options"][0]
+	var d6: Dictionary = w.shop_defs["elves_ranger_6a"]
+	assert_true(not opt["enabled"], "gesperrt: Knopf deaktiviert")
+	assert_true(String(opt["text"]).contains("Gesperrt") and String(opt["text"]).contains("Welle %d" % int(d6["unlock_wave"])), opt["text"])
+	var tip := String(opt["tip"])
+	assert_true(tip.contains("Freischaltung: Welle %d + %d Kills mit diesem Turm" % [int(d6["unlock_wave"]), int(d6["unlock_kills"])]), tip)
+	assert_true(tip.contains("jetzt 0"), tip)
+	w.director.wave = int(d6["unlock_wave"])
+	(w.building_at(cell) as Tower).kills = int(d6["unlock_kills"])
+	info = HudModel.selection(w, w.building_at(cell), 0)
+	assert_true(info["options"][0]["enabled"], "freigeschaltet")
+	assert_true(not String(info["options"][0]["tip"]).contains("Gesperrt"))
+	assert_true(ItemInfo.building_stats(w.building_at(cell)).contains("Kills mit diesem Turm"))
+
+func test_master_effect_lines_and_overview() -> void:
+	_de()
+	var w := MazeUtil.world(2, 1000)
+	var line := ItemInfo.effect_line(w.shop_defs["elves_vine_8a"])
+	assert_true(line.contains("Aura"), line)
+	assert_true(ItemInfo.effect_line(w.shop_defs["undead_reaper_8a"]).contains("Seelen-Ernte"))
+	assert_true(ItemInfo.effect_line(w.shop_defs["humans_crossbow_8a"]).contains("Mehrfachschuss"))
+	w.set_factions([0], ["elves"])
+	assert_true(ItemInfo.path_overview(w, "elves_ranger").contains("Meisterstufen 6-8"))
+	TranslationServer.set_locale("en")
+	assert_true(ItemInfo.locked_text([{"kind": "wave", "need": 20, "have": 3}]).begins_with("Locked: Wave 20"))
+	TranslationServer.set_locale("de")
+
+func test_tower_look_tier_index_for_master_tiers() -> void:
+	assert_eq(TowerLook.tier_index(1), 0)
+	assert_eq(TowerLook.tier_index(3), 2)
+	assert_eq(TowerLook.tier_index(5), 2, "Stufe 4/5 nutzen die Stufe-3-Optik")
+	assert_eq(TowerLook.tier_index(6), 3)
+	assert_eq(TowerLook.tier_index(7), 4)
+	assert_eq(TowerLook.tier_index(8), 5)
+	assert_true(TowerLook.tier_scale(8) > TowerLook.tier_scale(5))
+	assert_ne(TowerLook.tier_tint({}, 8), TowerLook.tier_tint({}, 5))

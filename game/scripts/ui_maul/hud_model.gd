@@ -84,6 +84,8 @@ static func upgrade_options(w: SimWorld, b: Building, local: int) -> Array:
 		var note := ItemInfo.air_change_note(w.shop_defs[b.def_id], nd)
 		if note != "":
 			label += "\n" + note
+		if reason == "locked":
+			label += "\n" + ItemInfo.locked_short(w.upgrade_unmet(b.cell, p))
 		out.append({"path": p, "cost": cost, "enabled": reason == "", "text": label, "tip": upgrade_tip(w, b, reason, p)})
 	return out
 
@@ -99,6 +101,11 @@ static func upgrade_tip(w: SimWorld, b: Building, reason: String, path := "") ->
 	tip += "\n" + ItemInfo.targets_text(nd.get("targets", "ground")) + ("  (%s)" % air if air != "" else "")
 	if path != "":
 		tip += "\n" + tr_("Pfadwahl ist dauerhaft.")
+	var reqs := w.unlock_requirements(nid)
+	if not reqs.is_empty():
+		tip += "\n" + tr_("Meisterstufe") + " · " + ItemInfo.unlock_text(reqs)
+	if reason == "locked":
+		tip += "\n" + ItemInfo.locked_text(w.upgrade_unmet(b.cell, path))
 	if reason == "gold":
 		tip += "\n" + tr_("Zu teuer: es fehlen %d Gold.") % (int(nd["cost"]) - w.gold_of(b.owner_id))
 	elif reason == "phase":

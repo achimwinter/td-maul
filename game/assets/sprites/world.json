@@ -18,26 +18,26 @@
 72
 ],
 "base/flag/0": [
-442,
-502,
+36,
+830,
 14,
 10
 ],
 "base/flag/1": [
-458,
-502,
+52,
+830,
 14,
 10
 ],
 "base/flag/2": [
-474,
-502,
+68,
+830,
 14,
 10
 ],
 "base/flag/3": [
-490,
-502,
+84,
+830,
 14,
 10
 ],
@@ -83,441 +83,729 @@
 48,
 48
 ],
-"building/elves_ranger/0": [
+"building/elves_prism/3": [
 350,
 74,
 48,
 48
 ],
-"building/elves_ranger/1": [
+"building/elves_prism/4": [
 400,
 74,
 48,
 48
 ],
-"building/elves_ranger/2": [
+"building/elves_prism/5": [
 450,
 74,
 48,
 48
 ],
-"building/elves_starfall/0": [
+"building/elves_ranger/0": [
 0,
+124,
+48,
+48
+],
+"building/elves_ranger/1": [
+50,
+124,
+48,
+48
+],
+"building/elves_ranger/2": [
+100,
+124,
+48,
+48
+],
+"building/elves_ranger/3": [
+150,
+124,
+48,
+48
+],
+"building/elves_ranger/4": [
+200,
+124,
+48,
+48
+],
+"building/elves_ranger/5": [
+250,
+124,
+48,
+48
+],
+"building/elves_starfall/0": [
+300,
 124,
 48,
 48
 ],
 "building/elves_starfall/1": [
-50,
+350,
 124,
 48,
 48
 ],
 "building/elves_starfall/2": [
-100,
+400,
 124,
+48,
+48
+],
+"building/elves_starfall/3": [
+450,
+124,
+48,
+48
+],
+"building/elves_starfall/4": [
+0,
+174,
+48,
+48
+],
+"building/elves_starfall/5": [
+50,
+174,
 48,
 48
 ],
 "building/elves_vine/0": [
-150,
-124,
+100,
+174,
 48,
 48
 ],
 "building/elves_vine/1": [
-200,
-124,
+150,
+174,
 48,
 48
 ],
 "building/elves_vine/2": [
+200,
+174,
+48,
+48
+],
+"building/elves_vine/3": [
 250,
-124,
+174,
+48,
+48
+],
+"building/elves_vine/4": [
+300,
+174,
+48,
+48
+],
+"building/elves_vine/5": [
+350,
+174,
 48,
 48
 ],
 "building/exp_gen/0": [
-300,
-124,
+400,
+174,
 48,
 48
 ],
 "building/exp_gen/1": [
-350,
-124,
+450,
+174,
 48,
 48
 ],
 "building/exp_gen/2": [
-400,
-124,
+0,
+224,
 48,
 48
 ],
 "building/exp_gen/3": [
-450,
-124,
+50,
+224,
 48,
 48
 ],
 "building/gold_gen/0": [
-0,
-174,
+100,
+224,
 48,
 48
 ],
 "building/gold_gen/1": [
-50,
-174,
+150,
+224,
 48,
 48
 ],
 "building/gold_gen/2": [
-100,
-174,
+200,
+224,
 48,
 48
 ],
 "building/gold_gen/3": [
-150,
-174,
+250,
+224,
 48,
 48
 ],
 "building/humans_cannon/0": [
-200,
-174,
+300,
+224,
 48,
 48
 ],
 "building/humans_cannon/1": [
-250,
-174,
+350,
+224,
 48,
 48
 ],
 "building/humans_cannon/2": [
-300,
-174,
+400,
+224,
+48,
+48
+],
+"building/humans_cannon/3": [
+450,
+224,
+48,
+48
+],
+"building/humans_cannon/4": [
+0,
+274,
+48,
+48
+],
+"building/humans_cannon/5": [
+50,
+274,
 48,
 48
 ],
 "building/humans_crossbow/0": [
-350,
-174,
+100,
+274,
 48,
 48
 ],
 "building/humans_crossbow/1": [
-400,
-174,
+150,
+274,
 48,
 48
 ],
 "building/humans_crossbow/2": [
-450,
-174,
+200,
+274,
+48,
+48
+],
+"building/humans_crossbow/3": [
+250,
+274,
+48,
+48
+],
+"building/humans_crossbow/4": [
+300,
+274,
+48,
+48
+],
+"building/humans_crossbow/5": [
+350,
+274,
 48,
 48
 ],
 "building/humans_mercenary/0": [
-0,
-224,
+400,
+274,
 48,
 48
 ],
 "building/humans_mercenary/1": [
-50,
-224,
+450,
+274,
 48,
 48
 ],
 "building/humans_mercenary/2": [
+0,
+324,
+48,
+48
+],
+"building/humans_mercenary/3": [
+50,
+324,
+48,
+48
+],
+"building/humans_mercenary/4": [
 100,
-224,
+324,
+48,
+48
+],
+"building/humans_mercenary/5": [
+150,
+324,
 48,
 48
 ],
 "building/humans_net/0": [
-150,
-224,
+200,
+324,
 48,
 48
 ],
 "building/humans_net/1": [
-200,
-224,
+250,
+324,
 48,
 48
 ],
 "building/humans_net/2": [
-250,
-224,
+300,
+324,
+48,
+48
+],
+"building/humans_net/3": [
+350,
+324,
+48,
+48
+],
+"building/humans_net/4": [
+400,
+324,
+48,
+48
+],
+"building/humans_net/5": [
+450,
+324,
 48,
 48
 ],
 "building/orcs_axe/0": [
-300,
-224,
+0,
+374,
 48,
 48
 ],
 "building/orcs_axe/1": [
-350,
-224,
+50,
+374,
 48,
 48
 ],
 "building/orcs_axe/2": [
-400,
-224,
+100,
+374,
+48,
+48
+],
+"building/orcs_axe/3": [
+150,
+374,
+48,
+48
+],
+"building/orcs_axe/4": [
+200,
+374,
+48,
+48
+],
+"building/orcs_axe/5": [
+250,
+374,
 48,
 48
 ],
 "building/orcs_catapult/0": [
-450,
-224,
+300,
+374,
 48,
 48
 ],
 "building/orcs_catapult/1": [
-0,
-274,
+350,
+374,
 48,
 48
 ],
 "building/orcs_catapult/2": [
+400,
+374,
+48,
+48
+],
+"building/orcs_catapult/3": [
+450,
+374,
+48,
+48
+],
+"building/orcs_catapult/4": [
+0,
+424,
+48,
+48
+],
+"building/orcs_catapult/5": [
 50,
-274,
+424,
 48,
 48
 ],
 "building/orcs_drum/0": [
 100,
-274,
+424,
 48,
 48
 ],
 "building/orcs_drum/1": [
 150,
-274,
+424,
 48,
 48
 ],
 "building/orcs_drum/2": [
 200,
-274,
+424,
+48,
+48
+],
+"building/orcs_drum/3": [
+250,
+424,
+48,
+48
+],
+"building/orcs_drum/4": [
+300,
+424,
+48,
+48
+],
+"building/orcs_drum/5": [
+350,
+424,
 48,
 48
 ],
 "building/orcs_totem/0": [
-250,
-274,
+400,
+424,
 48,
 48
 ],
 "building/orcs_totem/1": [
-300,
-274,
+450,
+424,
 48,
 48
 ],
 "building/orcs_totem/2": [
-350,
-274,
+0,
+474,
+48,
+48
+],
+"building/orcs_totem/3": [
+50,
+474,
+48,
+48
+],
+"building/orcs_totem/4": [
+100,
+474,
+48,
+48
+],
+"building/orcs_totem/5": [
+150,
+474,
 48,
 48
 ],
 "building/single/0": [
-400,
-274,
+200,
+474,
 48,
 48
 ],
 "building/single/1": [
-450,
-274,
+250,
+474,
 48,
 48
 ],
 "building/single/2": [
-0,
-324,
+300,
+474,
 48,
 48
 ],
 "building/single/3": [
-50,
-324,
+350,
+474,
 48,
 48
 ],
 "building/undead_cauldron/0": [
-100,
-324,
+400,
+474,
 48,
 48
 ],
 "building/undead_cauldron/1": [
-150,
-324,
+450,
+474,
 48,
 48
 ],
 "building/undead_cauldron/2": [
-200,
-324,
+0,
+524,
+48,
+48
+],
+"building/undead_cauldron/3": [
+50,
+524,
+48,
+48
+],
+"building/undead_cauldron/4": [
+100,
+524,
+48,
+48
+],
+"building/undead_cauldron/5": [
+150,
+524,
 48,
 48
 ],
 "building/undead_frost/0": [
-250,
-324,
+200,
+524,
 48,
 48
 ],
 "building/undead_frost/1": [
-300,
-324,
+250,
+524,
 48,
 48
 ],
 "building/undead_frost/2": [
+300,
+524,
+48,
+48
+],
+"building/undead_frost/3": [
 350,
-324,
+524,
+48,
+48
+],
+"building/undead_frost/4": [
+400,
+524,
+48,
+48
+],
+"building/undead_frost/5": [
+450,
+524,
 48,
 48
 ],
 "building/undead_ghost/0": [
-400,
-324,
+0,
+574,
 48,
 48
 ],
 "building/undead_ghost/1": [
-450,
-324,
+50,
+574,
 48,
 48
 ],
 "building/undead_ghost/2": [
-0,
-374,
+100,
+574,
+48,
+48
+],
+"building/undead_ghost/3": [
+150,
+574,
+48,
+48
+],
+"building/undead_ghost/4": [
+200,
+574,
+48,
+48
+],
+"building/undead_ghost/5": [
+250,
+574,
 48,
 48
 ],
 "building/undead_reaper/0": [
-50,
-374,
+300,
+574,
 48,
 48
 ],
 "building/undead_reaper/1": [
-100,
-374,
+350,
+574,
 48,
 48
 ],
 "building/undead_reaper/2": [
-150,
-374,
+400,
+574,
+48,
+48
+],
+"building/undead_reaper/3": [
+450,
+574,
+48,
+48
+],
+"building/undead_reaper/4": [
+0,
+624,
+48,
+48
+],
+"building/undead_reaper/5": [
+50,
+624,
 48,
 48
 ],
 "enemy/0/0": [
-250,
-374,
+150,
+624,
 24,
 24
 ],
 "enemy/0/1": [
-276,
-374,
+176,
+624,
 24,
 24
 ],
 "enemy/0/2": [
-302,
-374,
+202,
+624,
 24,
 24
 ],
 "enemy/0/3": [
-328,
-374,
+228,
+624,
 24,
 24
 ],
 "enemy/1/0": [
-354,
-374,
+254,
+624,
 24,
 24
 ],
 "enemy/1/1": [
-380,
-374,
+280,
+624,
 24,
 24
 ],
 "enemy/1/2": [
-406,
-374,
+306,
+624,
 24,
 24
 ],
 "enemy/1/3": [
-432,
-374,
+332,
+624,
 24,
 24
 ],
 "enemy/2/0": [
-458,
-374,
+358,
+624,
 24,
 24
 ],
 "enemy/2/1": [
-484,
-374,
+384,
+624,
 24,
 24
 ],
 "enemy/2/2": [
-0,
-424,
+410,
+624,
 24,
 24
 ],
 "enemy/2/3": [
-26,
-424,
+436,
+624,
 24,
 24
 ],
 "enemy/flash/0": [
-52,
-424,
+462,
+624,
 24,
 24
 ],
 "enemy/flash/1": [
-78,
-424,
+0,
+674,
 24,
 24
 ],
 "enemy/flash/2": [
-104,
-424,
+26,
+674,
 24,
 24
 ],
 "enemy/flash/3": [
-130,
-424,
+52,
+674,
 24,
 24
 ],
@@ -558,434 +846,704 @@
 64
 ],
 "fx/glow": [
-200,
-374,
+100,
+624,
 48,
 48
 ],
 "fx/proj/arrow": [
-0,
-528,
+100,
+830,
 16,
 8
 ],
 "fx/proj/axe": [
-406,
-502,
+0,
+830,
 16,
 16
 ],
 "fx/proj/bolt": [
-18,
-528,
+118,
+830,
 16,
 8
 ],
 "fx/proj/soul": [
-36,
-528,
+136,
+830,
 16,
 8
 ],
 "fx/proj/stone": [
-424,
-502,
+18,
+830,
 16,
 16
 ],
 "fx/shadow": [
-364,
-502,
+468,
+804,
 40,
 20
 ],
 "fx/spark/0": [
-156,
-424,
+78,
+674,
 24,
 24
 ],
 "fx/spark/1": [
-182,
-424,
+104,
+674,
 24,
 24
 ],
 "fx/spark/2": [
-208,
-424,
+130,
+674,
 24,
 24
 ],
 "fx/spark/3": [
-234,
-424,
+156,
+674,
 24,
 24
 ],
 "head/area/0": [
-260,
-424,
+182,
+674,
 24,
 24
 ],
 "head/area/1": [
-286,
-424,
+208,
+674,
 24,
 24
 ],
 "head/area/2": [
-312,
-424,
+234,
+674,
 24,
 24
 ],
 "head/area/3": [
-338,
-424,
+260,
+674,
 24,
 24
 ],
 "head/elves_prism/0": [
-364,
-424,
+286,
+674,
 24,
 24
 ],
 "head/elves_prism/1": [
-390,
-424,
+312,
+674,
 24,
 24
 ],
 "head/elves_prism/2": [
+338,
+674,
+24,
+24
+],
+"head/elves_prism/3": [
+364,
+674,
+24,
+24
+],
+"head/elves_prism/4": [
+390,
+674,
+24,
+24
+],
+"head/elves_prism/5": [
 416,
-424,
+674,
 24,
 24
 ],
 "head/elves_ranger/0": [
 442,
-424,
+674,
 24,
 24
 ],
 "head/elves_ranger/1": [
 468,
-424,
+674,
 24,
 24
 ],
 "head/elves_ranger/2": [
 0,
-450,
+700,
+24,
+24
+],
+"head/elves_ranger/3": [
+26,
+700,
+24,
+24
+],
+"head/elves_ranger/4": [
+52,
+700,
+24,
+24
+],
+"head/elves_ranger/5": [
+78,
+700,
 24,
 24
 ],
 "head/elves_starfall/0": [
-26,
-450,
+104,
+700,
 24,
 24
 ],
 "head/elves_starfall/1": [
-52,
-450,
+130,
+700,
 24,
 24
 ],
 "head/elves_starfall/2": [
-78,
-450,
+156,
+700,
+24,
+24
+],
+"head/elves_starfall/3": [
+182,
+700,
+24,
+24
+],
+"head/elves_starfall/4": [
+208,
+700,
+24,
+24
+],
+"head/elves_starfall/5": [
+234,
+700,
 24,
 24
 ],
 "head/elves_vine/0": [
-104,
-450,
+260,
+700,
 24,
 24
 ],
 "head/elves_vine/1": [
-130,
-450,
+286,
+700,
 24,
 24
 ],
 "head/elves_vine/2": [
-156,
-450,
+312,
+700,
+24,
+24
+],
+"head/elves_vine/3": [
+338,
+700,
+24,
+24
+],
+"head/elves_vine/4": [
+364,
+700,
+24,
+24
+],
+"head/elves_vine/5": [
+390,
+700,
 24,
 24
 ],
 "head/humans_cannon/0": [
-182,
-450,
+416,
+700,
 24,
 24
 ],
 "head/humans_cannon/1": [
-208,
-450,
+442,
+700,
 24,
 24
 ],
 "head/humans_cannon/2": [
-234,
-450,
+468,
+700,
+24,
+24
+],
+"head/humans_cannon/3": [
+0,
+726,
+24,
+24
+],
+"head/humans_cannon/4": [
+26,
+726,
+24,
+24
+],
+"head/humans_cannon/5": [
+52,
+726,
 24,
 24
 ],
 "head/humans_crossbow/0": [
-260,
-450,
+78,
+726,
 24,
 24
 ],
 "head/humans_crossbow/1": [
-286,
-450,
+104,
+726,
 24,
 24
 ],
 "head/humans_crossbow/2": [
-312,
-450,
+130,
+726,
+24,
+24
+],
+"head/humans_crossbow/3": [
+156,
+726,
+24,
+24
+],
+"head/humans_crossbow/4": [
+182,
+726,
+24,
+24
+],
+"head/humans_crossbow/5": [
+208,
+726,
 24,
 24
 ],
 "head/humans_net/0": [
-338,
-450,
+234,
+726,
 24,
 24
 ],
 "head/humans_net/1": [
-364,
-450,
+260,
+726,
 24,
 24
 ],
 "head/humans_net/2": [
-390,
-450,
+286,
+726,
+24,
+24
+],
+"head/humans_net/3": [
+312,
+726,
+24,
+24
+],
+"head/humans_net/4": [
+338,
+726,
+24,
+24
+],
+"head/humans_net/5": [
+364,
+726,
 24,
 24
 ],
 "head/orcs_axe/0": [
-416,
-450,
+390,
+726,
 24,
 24
 ],
 "head/orcs_axe/1": [
-442,
-450,
+416,
+726,
 24,
 24
 ],
 "head/orcs_axe/2": [
+442,
+726,
+24,
+24
+],
+"head/orcs_axe/3": [
 468,
-450,
+726,
+24,
+24
+],
+"head/orcs_axe/4": [
+0,
+752,
+24,
+24
+],
+"head/orcs_axe/5": [
+26,
+752,
 24,
 24
 ],
 "head/orcs_catapult/0": [
-0,
-476,
+52,
+752,
 24,
 24
 ],
 "head/orcs_catapult/1": [
-26,
-476,
+78,
+752,
 24,
 24
 ],
 "head/orcs_catapult/2": [
-52,
-476,
+104,
+752,
+24,
+24
+],
+"head/orcs_catapult/3": [
+130,
+752,
+24,
+24
+],
+"head/orcs_catapult/4": [
+156,
+752,
+24,
+24
+],
+"head/orcs_catapult/5": [
+182,
+752,
 24,
 24
 ],
 "head/orcs_drum/0": [
-78,
-476,
+208,
+752,
 24,
 24
 ],
 "head/orcs_drum/1": [
-104,
-476,
+234,
+752,
 24,
 24
 ],
 "head/orcs_drum/2": [
-130,
-476,
+260,
+752,
+24,
+24
+],
+"head/orcs_drum/3": [
+286,
+752,
+24,
+24
+],
+"head/orcs_drum/4": [
+312,
+752,
+24,
+24
+],
+"head/orcs_drum/5": [
+338,
+752,
 24,
 24
 ],
 "head/orcs_totem/0": [
-156,
-476,
+364,
+752,
 24,
 24
 ],
 "head/orcs_totem/1": [
-182,
-476,
+390,
+752,
 24,
 24
 ],
 "head/orcs_totem/2": [
-208,
-476,
+416,
+752,
+24,
+24
+],
+"head/orcs_totem/3": [
+442,
+752,
+24,
+24
+],
+"head/orcs_totem/4": [
+468,
+752,
+24,
+24
+],
+"head/orcs_totem/5": [
+0,
+778,
 24,
 24
 ],
 "head/single/0": [
-234,
-476,
+26,
+778,
 24,
 24
 ],
 "head/single/1": [
-260,
-476,
+52,
+778,
 24,
 24
 ],
 "head/single/2": [
-286,
-476,
+78,
+778,
 24,
 24
 ],
 "head/single/3": [
-312,
-476,
+104,
+778,
 24,
 24
 ],
 "head/undead_cauldron/0": [
-338,
-476,
+130,
+778,
 24,
 24
 ],
 "head/undead_cauldron/1": [
-364,
-476,
+156,
+778,
 24,
 24
 ],
 "head/undead_cauldron/2": [
-390,
-476,
+182,
+778,
+24,
+24
+],
+"head/undead_cauldron/3": [
+208,
+778,
+24,
+24
+],
+"head/undead_cauldron/4": [
+234,
+778,
+24,
+24
+],
+"head/undead_cauldron/5": [
+260,
+778,
 24,
 24
 ],
 "head/undead_frost/0": [
-416,
-476,
+286,
+778,
 24,
 24
 ],
 "head/undead_frost/1": [
-442,
-476,
+312,
+778,
 24,
 24
 ],
 "head/undead_frost/2": [
-468,
-476,
+338,
+778,
+24,
+24
+],
+"head/undead_frost/3": [
+364,
+778,
+24,
+24
+],
+"head/undead_frost/4": [
+390,
+778,
+24,
+24
+],
+"head/undead_frost/5": [
+416,
+778,
 24,
 24
 ],
 "head/undead_ghost/0": [
-0,
-502,
+442,
+778,
 24,
 24
 ],
 "head/undead_ghost/1": [
-26,
-502,
+468,
+778,
 24,
 24
 ],
 "head/undead_ghost/2": [
+0,
+804,
+24,
+24
+],
+"head/undead_ghost/3": [
+26,
+804,
+24,
+24
+],
+"head/undead_ghost/4": [
 52,
-502,
+804,
+24,
+24
+],
+"head/undead_ghost/5": [
+78,
+804,
 24,
 24
 ],
 "head/undead_reaper/0": [
-78,
-502,
+104,
+804,
 24,
 24
 ],
 "head/undead_reaper/1": [
-104,
-502,
+130,
+804,
 24,
 24
 ],
 "head/undead_reaper/2": [
-130,
-502,
+156,
+804,
+24,
+24
+],
+"head/undead_reaper/3": [
+182,
+804,
+24,
+24
+],
+"head/undead_reaper/4": [
+208,
+804,
+24,
+24
+],
+"head/undead_reaper/5": [
+234,
+804,
 24,
 24
 ],
 "icon/exp": [
-156,
-502,
+260,
+804,
 24,
 24
 ],
 "icon/gold": [
-182,
-502,
+286,
+804,
 24,
 24
 ],
 "icon/heart": [
-208,
-502,
+312,
+804,
 24,
 24
 ],
 "icon/pause": [
-234,
-502,
+338,
+804,
 24,
 24
 ],
 "icon/speed1": [
-260,
-502,
+364,
+804,
 24,
 24
 ],
 "icon/speed2": [
-286,
-502,
+390,
+804,
 24,
 24
 ],
 "icon/speed3": [
-312,
-502,
+416,
+804,
 24,
 24
 ],
 "icon/wave": [
-338,
-502,
+442,
+804,
 24,
 24
 ]

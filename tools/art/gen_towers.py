@@ -10,7 +10,9 @@ import palette as P
 
 B = 48
 O = P.OUTLINE
-TIERS = 3
+TIERS = 3          # eigene Zeichnungen je Typ (Stufe 1-3); Stufe 4/5 nutzen Index 2
+MASTER_TIERS = 3   # Meisterstufen 6-8 (ADR-0024): Index 3..5 = Stufe-3-Zeichnung plus Meister-Aufbau (master_overlay)
+ACCENT = {"elves": "9bff7a", "humans": "86d0ff", "orcs": "ff7050", "undead": "c890ff"}   # Leuchtfarbe der Meisterstufen je Fraktion
 
 
 def ground(c, rx, col=None, cy=42, ry=4.2):
@@ -932,13 +934,44 @@ def proj_stone():
 PROJECTILES = {"arrow": proj_arrow, "bolt": proj_bolt, "axe": proj_axe, "soul": proj_soul, "stone": proj_stone}
 
 
+def master_overlay(base, m, faction):
+    """Meisterstufe m (0..2 = Stufe 6..8): Stufe-3-Koerper mit Heiligenschein, goldener Sockelplatte, schwebenden Edelsteinen
+    (m+1 Stueck, Fraktionsfarbe) und auf Stufe 8 einer Strahlenkrone. Deterministisch."""
+    acc = P.hx(ACCENT[faction])
+    under = Canvas(B, B)
+    for k, a in ((1.0, 34), (0.8, 50), (0.6, 70)):   # Heiligenschein hinter dem Turm
+        under.ell(24, 25, (21 + 1.5 * m) * k, (22 + 1.5 * m) * k, fill=acc[:3] + (a + 14 * m,))
+    under.ell(24, 43.4, 19.5, 5.6, fill=P.GOLD_DARK, outline=O, ow=0.9)   # Sockelplatte
+    under.ell(24, 43.0, 17.5, 4.4, fill=P.GOLD, outline=None)
+    under.ell(24, 42.6, 13.5, 3.2, fill=acc[:3] + (120,))
+    over = Canvas(B, B)
+    gems = [(7.5, 22, 2.6), (40.5, 22, 2.6), (24, 3.5, 2.8)][: m + 1]
+    for gx, gy, gr in gems:
+        over.ell(gx, gy, gr + 2.2, gr + 2.2, fill=acc[:3] + (70,))
+        over.poly([(gx, gy - gr - 1), (gx + gr, gy), (gx, gy + gr + 1), (gx - gr, gy)], fill=acc, outline=O, ow=0.7)
+        over.pt(gx - 0.6, gy - 0.8, P.WHITE, 0.8)
+    if m == 2:   # Strahlenkrone ueber dem Turm
+        for i in range(5):
+            ang = math.radians(-90 + (i - 2) * 24)
+            over.line([(24 + 5 * math.cos(ang), 7 + 5 * math.sin(ang)), (24 + 10 * math.cos(ang), 7 + 10 * math.sin(ang))], P.GOLD_LIGHT, 1.4)
+        over.pt(24, 7, P.GOLD_LIGHT, 1.8)
+    out = under.done()
+    out.alpha_composite(base)
+    out.alpha_composite(over.done())
+    return out
+
+
 def add_all(atlas):
     for name, fn in BODIES.items():
         for t in range(TIERS):
             atlas.add(f"building/{name}/{t}", fn(t))
+        for m in range(MASTER_TIERS):   # Meisterstufen 6-8: Index 3..5
+            atlas.add(f"building/{name}/{TIERS + m}", master_overlay(fn(TIERS - 1), m, name.split("_")[0]))
     for name, fn in HEADS.items():
         for t in range(TIERS):
             atlas.add(f"head/{name}/{t}", fn(t))
+        for m in range(MASTER_TIERS):
+            atlas.add(f"head/{name}/{TIERS + m}", fn(TIERS - 1))
     for name, fn in PROJECTILES.items():
         atlas.add(f"fx/proj/{name}", fn())
 
