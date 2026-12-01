@@ -28,9 +28,24 @@ func world_from_dict(_d: Dictionary, _rules: Dictionary, _shop: Dictionary) -> S
 func data_error(_rules: Dictionary, _shop: Dictionary) -> String:
 	return "kein Modus"
 
-## Hash ueber Regeln + Shop (Handshake, ADR-0014). PR 4 nimmt Modus-ID und Command-Typen dazu.
-func content_hash(_rules: Dictionary, _shop: Dictionary) -> int:
-	return 0
+## Sortierte Typnamen des Command-Katalogs (Teil des Content-Hash).
+func command_type_names() -> Array[String]:
+	var names: Array[String] = []
+	for s in command_catalog():
+		names.append(s.new().type_name())
+	names.sort()
+	return names
+
+## Content-Hash fuer den Handshake (ADR-0014/0019): Modus-ID + Regeln + Shop + sortierte Command-Typen.
+## Zwei Modi (oder Builds mit anderem Command-Satz) koennen so nie denselben Hash haben.
+func content_hash(rules: Dictionary, shop: Dictionary) -> int:
+	var h := StateHash.new()
+	h.add_string(id)
+	h.add_string(JSON.stringify(rules, "", true))
+	h.add_string(JSON.stringify(shop, "", true))
+	h.add_string(",".join(command_type_names()))
+	var v := h.value()
+	return v if v != 0 else 1
 
 func create_hud() -> Node:
 	return null

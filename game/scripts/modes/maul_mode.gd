@@ -22,9 +22,6 @@ func world_from_dict(d: Dictionary, rules: Dictionary, shop: Dictionary) -> SimB
 func data_error(rules: Dictionary, shop: Dictionary) -> String:
 	return SimWorld.data_error(rules, shop)
 
-func content_hash(rules: Dictionary, shop: Dictionary) -> int:
-	return SimWorld.content_hash_of(rules, shop)
-
 func create_hud() -> Node:
 	return _make("res://scripts/ui_maul/hud.gd")
 

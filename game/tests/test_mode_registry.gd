@@ -22,7 +22,8 @@ func test_maul_mode_data_and_world() -> void:
 	assert_eq(m.data_error(rules, shop), "")
 	for k in m.rules_required_keys():
 		assert_true(rules.has(k), "Pflichtschluessel %s" % k)
-	assert_eq(m.content_hash(rules, shop), SimWorld.content_hash_of(rules, shop))
+	assert_true(m.content_hash(rules, shop) != SimWorld.content_hash_of(rules, shop), "Modus+Commands fliessen in den Hash ein")
+	assert_eq(m.content_hash(rules, shop), m.content_hash(rules.duplicate(true), shop))
 	var w := m.create_world(5)
 	assert_true(w is SimBase)
 	assert_true(w.setup(rules.duplicate(true), shop))

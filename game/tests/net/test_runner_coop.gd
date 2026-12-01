@@ -12,7 +12,7 @@ func test_two_runners_in_lockstep_and_speed_locked() -> void:
 	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 	rules["start_gold"] = 500
 	var hub := LoopbackHub.new(3)
-	var content := SimWorld.content_hash_of(rules, shop)
+	var content := ModeRegistry.default_mode().content_hash(rules, shop)
 	var th := hub.create_host()
 	var tc := hub.create_client()
 	var sh := LockstepSession.new(th, content)

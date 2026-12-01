@@ -3,6 +3,7 @@
 Alle spielerrelevanten Änderungen. Format: Keep a Changelog.
 
 ## [Unreleased]
+- Intern (ADR-0019, Migration zu zwei Spielmodi): Pfade nach `sim_maul/` usw., `GameMode`/`SimBase`/`ModeRegistry`, Netz-Handshake mit Spielmodus (`PROTO` 2: alte Clients werden sauber abgelehnt, Spielversion muss auf beiden Seiten gleich sein).
 - TD Maul (Meilenstein C, Zug-Mechanik): Jede Bauphase bekommst du 5 zufällige Türme als Handkarten, platzierst sie frei auf dem Feld und behältst genau einen (K); die anderen werden zu Steinen (reine Wegblocker, verkaufbar). Zwei gleiche Türme gleicher Stufe lassen sich zu Stufe+1 kombinieren (C). Neue Turmtypen Frost (Verlangsamung) und Gift (Schaden über Zeit), je drei Stufen; Gold kauft Steine für das Maze.
 - TD Maul (Review-Fixes #4-#7): Bauen und Verkaufen nur noch in der Bauphase (sonst "Nur in der Bauphase"), schnellere Wegsuche (Vorschau und Bau teilen ein Ergebnis, Schnellpfad), Budget gegen Bau-Flut im Koop, strengere Snapshot-Prüfung, ungültige Spieldaten brechen den Start ab.
 - TD Maul (Meilenstein A): Maze-Simulation. 40x40-Feld ohne feste Straße, Gegner laufen den kürzesten freien Weg von Spawn über drei Checkpoints zum Ziel; Türme (1x1) sind zugleich Wegblocker, ein Bau, der keinen Weg übrig lässt, wird abgelehnt. Gold je Spieler, gemeinsame Leben, Verkauf mit 50 % Erstattung, Wellen mit fünf Gegnertypen (normal, schnell, gepanzert, Schwarm, Boss alle 10 Wellen), HP exponentiell, Sieg bei Welle 50. Rogue-Mechaniken (Shop-Preissteigerung, Level-up, Upgrades, Hilfsgebäude) entfernt.

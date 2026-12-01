@@ -24,7 +24,7 @@ func _rig(n_clients: int, latency: int, jitter: int) -> Rig:
 	r.hub = LoopbackHub.new(23)
 	r.hub.latency = latency
 	r.hub.jitter = jitter
-	var content := SimWorld.content_hash_of(_rules, _shop)
+	var content := ModeRegistry.default_mode().content_hash(_rules, _shop)
 	var ts: Array = [r.hub.create_host()]
 	for i in n_clients:
 		ts.append(r.hub.create_client())

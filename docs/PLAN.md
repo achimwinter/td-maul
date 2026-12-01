@@ -23,10 +23,10 @@
 ## Migration: zwei Spielmodi (ADR-0019, `docs/MIGRATION_ZWEI_MODI.md`)
 | PR | Inhalt | Stand |
 |---|---|---|
-| 1 | Docs, Tag `rogue-final`, zwei Kernideen | in Arbeit |
-| 2 | Maul-Pfade nach `sim_maul/`, `data/maul/` usw. | offen |
-| 3 | `GameMode`/`SimBase`/`ModeRegistry` | offen |
-| 4 | Handshake `mode`, Content-Hash je Modus, `PROTO` +1 | offen |
+| 1 | Docs, Tag `rogue-final`, zwei Kernideen | gemergt (#14) |
+| 2 | Maul-Pfade nach `sim_maul/`, `data/maul/` usw. | gemergt (#16) |
+| 3 | `GameMode`/`SimBase`/`ModeRegistry` | gemergt (#18) |
+| 4 | Handshake `mode`, Content-Hash je Modus, `PROTO` +1 | in Arbeit |
 | 5-8 | Rogue restaurieren, Menü, CI `--mode`, Repo-Name | offen |
 
 ## Reihenfolge-Prinzip
