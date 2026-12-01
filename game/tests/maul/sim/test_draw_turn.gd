@@ -76,6 +76,19 @@ func test_stone_costs_gold_and_refunds_half() -> void:
 	assert_eq(w.gold_of(0), g - 5, "50 % Teilerstattung")
 	assert_true(w.building_at(Vector2i(20, 20)) == null)
 
+func test_hand_stones_sell_for_zero_gold_no_farm() -> void:
+	var w := _world(["single", "area", "slow", "poison", "single"])
+	var cells: Array[Vector2i] = [Vector2i(20, 20), Vector2i(21, 20), Vector2i(22, 20), Vector2i(23, 20)]
+	var items := ["single", "area", "slow", "poison"]
+	for i in 4:
+		_place(w, items[i], cells[i])
+	_cmd(w, KeepCommand.make(0, 0, 78, cells[0]))
+	var gold := w.gold_of(0)
+	for i in [1, 2, 3]:
+		_cmd(w, SellCommand.make(0, 0, 80 + i, cells[i]))
+		assert_true(w.building_at(cells[i]) == null, "Stein verkauft")
+	assert_eq(w.gold_of(0), gold, "Hand-Steine bringen 0 Gold")
+
 func test_keep_one_turns_rest_into_stones() -> void:
 	var w := _world(["single", "area", "slow", "poison", "single"])
 	var cells: Array[Vector2i] = [Vector2i(20, 20), Vector2i(21, 20), Vector2i(22, 20), Vector2i(23, 20)]
@@ -89,7 +102,7 @@ func test_keep_one_turns_rest_into_stones() -> void:
 	for i in [0, 1, 3]:
 		var b := w.building_at(cells[i])
 		assert_eq(b.def_id, "stone", "Rest wird Stein")
-		assert_eq(b.paid, 10, "Stein hat Wert (Teilerstattung)")
+		assert_eq(b.paid, 0, "Hand-Stein ist geschenkt (keine Erstattung)")
 		assert_true(w.map.is_solid(cells[i]), "Wegblocker bleibt")
 		assert_eq(b.owner_id, 0)
 	assert_eq(w.drawn[0], [])
@@ -100,9 +113,9 @@ func test_keep_one_turns_rest_into_stones() -> void:
 	var kinds := w.events.map(func(e): return e["type"])
 	assert_eq(kinds.count("tower_stoned"), 3)
 	assert_true("tower_kept" in kinds)
-	# Stein verkaufen: Teilerstattung
+	# Hand-Stein verkaufen: keine Erstattung (Gold-Farm-Schutz)
 	_cmd(w, SellCommand.make(0, 0, 79, cells[0]))
-	assert_eq(w.gold_of(0), gold + 5)
+	assert_eq(w.gold_of(0), gold)
 
 func test_keep_rejections() -> void:
 	var w := _world(["single", "area", "slow", "poison", "single"])
