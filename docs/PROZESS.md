@@ -47,6 +47,7 @@ Scrum-light für ein kleines Team (Mensch + KI-Rollen aus `.claude/agents/`). Zi
 - Autor mergt nicht ohne Review und nicht bei roter CI. Review-Kommentare: *blocker* müssen gelöst werden, *nit* optional.
 - Review-Checkliste: Modulgrenzen, Determinismus (kein `randf`, keine Zeit, keine Float-Abhängigkeit in Sim), Tests, Web-Tauglichkeit (kein Thread, keine Compute-Shader), Lesbarkeit, Doku.
 - Reaktionszeit: Review innerhalb eines Arbeitstags, sonst Eskalation an PO.
+- **Ablauf PR -> Merge (Auto-Merge):** Ruleset `main-ci-gate` verlangt auf `main` den Status-Check `test-and-export` (Sammel-Job in `ci.yml`, wartet auf `tests (maul)`, `tests (rogue)`, `web-export`; Name nie aendern). Nach bestandenem Review: `gh pr merge <nr> --auto --squash`. GitHub merged dann selbst, sobald der Check gruen ist; bei rotem Check passiert nichts. Auto-Merge ersetzt das Review nicht: erst reviewen lassen, dann aktivieren. Rote CI wird behoben, nicht umgangen.
 
 ## Tests & CI
 | Ebene | Was | Wann |

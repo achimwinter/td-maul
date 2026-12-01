@@ -10,23 +10,49 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Teil-Jobs laufen parallel (je eigener Container). Der Sammel-Job 'test-and-export' ist der
+# Pflicht-Check des Rulesets 'main-ci-gate': Name NICHT aendern, er muss alle Teil-Jobs abwarten.
 jobs:
-  test-and-export:
+  tests:
+    name: tests (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [maul, rogue]
+    container:
+      image: barichello/godot-ci:4.4@sha256:595e61738f9119c7c0c30facb9fbc07920681c8eab7df5d5ccf3e08d04788510  # 4.4, Multi-Arch-Index
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - name: Container-Digest in allen Workflows identisch
+        if: matrix.mode == 'maul'
+        run: ./tools/ci/check-digests.sh
+      - name: Tests und Spielstart-Smoke
+        uses: ./.github/actions/run-tests
+        with:
+          mode: ${{ matrix.mode }}
+
+  web-export:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
       image: barichello/godot-ci:4.4@sha256:595e61738f9119c7c0c30facb9fbc07920681c8eab7df5d5ccf3e08d04788510  # 4.4, Multi-Arch-Index
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - name: Container-Digest in allen Workflows identisch
-        run: ./tools/ci/check-digests.sh
-      - name: Tests und Spielstart-Smoke Maul
-        uses: ./.github/actions/run-tests
-        with:
-          mode: maul
-      - name: Tests und Spielstart-Smoke Rogue
-        uses: ./.github/actions/run-tests
-        with:
-          mode: rogue
       - name: Web-Export Smoke (Build-ID, Shell, OG-Bild)
         run: ./tools/web/build.sh release
+
+  test-and-export:
+    needs: [tests, web-export]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Alle Teil-Jobs muessen erfolgreich sein (Fehler, Abbruch und Skip schlagen fehl)
+        env:
+          TESTS: ${{ needs.tests.result }}
+          EXPORT: ${{ needs.web-export.result }}
+        run: |
+          echo "tests=$TESTS web-export=$EXPORT"
+          [ "$TESTS" = success ] && [ "$EXPORT" = success ]
