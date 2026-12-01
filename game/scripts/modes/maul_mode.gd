@@ -22,14 +22,45 @@ func world_from_dict(d: Dictionary, rules: Dictionary, shop: Dictionary) -> SimB
 func data_error(rules: Dictionary, shop: Dictionary) -> String:
 	return SimWorld.data_error(rules, shop)
 
-func create_hud() -> Node:
-	return _make("res://scripts/ui_maul/hud.gd")
+func create_controller() -> ModeController:
+	return _make("res://scripts/ui_maul/maul_controller.gd") as ModeController
 
-func create_view() -> Node:
-	return _make("res://scripts/view_maul/world_view.gd")
+func rejection_of(ev: Dictionary, local_player: int) -> Dictionary:
+	if ev.get("player") != local_player:
+		return {}
+	var t: String = ev["type"]
+	if t == "build_rejected" \
+			or (t in ["sell_rejected", "keep_rejected", "combine_rejected"] and ev["reason"] in ["phase", "budget", "pending", "mismatch", "max"]):
+		return {"reason": ev["reason"], "cell": ev["cell"]}
+	return {}
 
-func create_tutorial() -> Node:
-	return _make("res://scripts/ui_maul/tutorial.gd")
+func sample_command(player: int) -> Command:
+	return BuildCommand.make(0, 0, 0, "single", Vector2i(10 + player, 10))
+
+## Web-Messwert Wegsuche (?nettest=bench, #4): mittlere Mikrosekunden je Bau-Probe in einem Serpentinen-Maze,
+## mit Schnellpfad und mit voller BFS (Worst-Case). Ergebnis in window.__result.
+func web_bench() -> Dictionary:
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
+	r["wave"]["first_build_ticks"] = 10000000
+	r["start_gold"] = 100000
+	var w := SimWorld.new(1)
+	w.setup(r, Registry.load_dir("res://data/maul/shop"))
+	for y in [8, 14, 20, 26, 32]:
+		var off := 0 if (y / 6) % 2 == 0 else 1
+		for x in range(6 + off * 3, 34 + off * 3):
+			if x < 40 and x % 7 != 3:
+				w.try_build(0, "single", Vector2i(x, y))
+	var out := {"towers": w.buildings.size()}
+	for mode in ["fast", "full"]:
+		w.map.fast_path_enabled = mode == "fast"
+		var rng := RngStreams.new(3)
+		var t0 := Time.get_ticks_usec()
+		var n := 60
+		for i in n:
+			w.map.fields_if_blocked(Vector2i(rng.range_int("b", 40), rng.range_int("b", 40)))
+			w.map.invalidate_probe()
+		out["us_" + mode] = (Time.get_ticks_usec() - t0) / n
+	return out
 
 ## UI-Klassen per Pfad statt per class_name: haelt die Kompilierung von `LevelRunner`/`LockstepSession`
 ## (die ModeRegistry kennen) frei von der Node-/Autoload-Abhaengigkeit der Darstellung (Tests, Headless).

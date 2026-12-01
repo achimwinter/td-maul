@@ -26,9 +26,8 @@ static func encode_commands(cmds: Array) -> Array:
 	return out
 
 ## Einzige Quelle fuer erlaubte Command-Typen und Nutzlast-Pruefung ist die Command-Klasse selbst
-## (`CommandCatalog` + `Command._valid_payload`, via `Command.from_dict`). Kein zweites Schema hier.
+## (Command-Registry des aktiven Modus, `GameMode.register_commands()`, + `Command._valid_payload`, via `Command.from_dict`). Kein zweites Schema hier.
 static func valid_command(d: Variant) -> bool:
-	CommandCatalog.register_all()
 	return d is Dictionary and d.get("t") is String and Command._registry.has(d["t"]) \
 		and d.get("s") is int and d["s"] >= 0   ## seq >= 0 (Netzpfad)
 
@@ -39,7 +38,6 @@ static func decode_commands(arr: Variant, player_id: int, tick: int) -> Array[Co
 	var out: Array[Command] = []
 	if not arr is Array:
 		return out
-	CommandCatalog.register_all()
 	var seen := {}
 	for d in arr:
 		if not valid_command(d) or seen.has(d["s"]):

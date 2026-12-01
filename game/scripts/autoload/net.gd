@@ -24,7 +24,7 @@ func open(as_host: bool, p_rules: Dictionary, p_shop: Dictionary) -> String:
 		transport.open_host(signaling)
 	else:
 		transport.open_client(signaling)
-	var mode := ModeRegistry.get_mode(Game.mode_id)
+	var mode := Game.current_mode()
 	session = LockstepSession.new(transport, mode.content_hash(p_rules, p_shop), mode)
 	return ""
 

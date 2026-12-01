@@ -7,7 +7,7 @@ signal menu_requested
 signal tutorial_requested
 
 var options: OptionsMenu
-var help: HelpPanel
+var help: OverlayPanel
 var coop := false:
 	set(v):
 		coop = v
@@ -15,7 +15,7 @@ var coop := false:
 			_rebuild()
 var tutorial_available := true
 
-func setup(p_options: OptionsMenu, p_help: HelpPanel) -> void:
+func setup(p_options: OptionsMenu, p_help: OverlayPanel) -> void:
 	options = p_options
 	help = p_help
 

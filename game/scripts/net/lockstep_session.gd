@@ -165,7 +165,12 @@ func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int
 
 ## Baut die Welt aus dem Start-Handshake (Runner/Tests). `null`, wenn die Daten ungueltig sind (#6).
 static func build_world(info: Dictionary, p_mode: GameMode = null) -> SimBase:
-	var m := p_mode if p_mode != null else ModeRegistry.get_mode(str(info.get("mode", ModeRegistry.DEFAULT_ID)))
+	var m := p_mode
+	if m == null:   # kein stiller Rueckfall auf einen Standardmodus: ohne `mode` im Start-Handshake keine Welt
+		var mid = info.get("mode")
+		m = ModeRegistry.get_mode(mid) if mid is String else null
+	elif info.has("mode") and info["mode"] != m.id:
+		return null
 	if m == null:
 		return null
 	var w := m.create_world(info["seed"])

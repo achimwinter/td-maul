@@ -11,11 +11,9 @@ const TICK_DT := 1.0 / SimBase.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME := 8
 
 var mode: GameMode             ## Spielmodus (ADR-0019); Standard: ModeRegistry.default_mode()
-## Welt in Maul-Typ (Darstellung/HUD des Maul-Modus greifen typisiert darauf zu). Fuer andere Modi
-## ist sie null; Modus-neutraler Zugriff ueber `sim` (SimBase). Rogue-Darstellung castet `sim` selbst.
-var world: SimWorld
-var sim: SimBase:
-	get: return world
+## Die laufende Welt, nur als Basistyp (ADR-0019): Darstellung/HUD eines Modus casten selbst
+## (`runner.sim as SimWorld`). Der Runner kennt keine modusspezifischen Klassen.
+var sim: SimBase
 var speed := 1:                ## 0 = Pause, 1..3 = Geschwindigkeit (im Koop fix 1, ADR-0014)
 	set(v):
 		speed = 1 if (tick_source != null and tick_source.is_networked()) else v
@@ -26,6 +24,7 @@ var shots: Array[int] = []     ## Turm-ids, die gefeuert haben (View konsumiert 
 var _acc := 0.0
 var _rules: Dictionary
 var _shop: Dictionary
+var _data_mode := ""
 
 ## Solo-Spiel. `seed_value` nur lokal gewuerfelt (im Koop kommt der Seed vom Host).
 ## `rules_override`: oberste Regel-Schluessel, die ueberschrieben werden (z.B. {"start_gold": 600} fuer Dev/Screenshots).
@@ -35,17 +34,19 @@ func start(seed_value: int, rules_override: Dictionary = {}) -> bool:
 	if mode == null:
 		mode = ModeRegistry.default_mode()
 	mode.register_commands()
-	if _rules.is_empty():
+	if _rules.is_empty() or _data_mode != mode.id:   # Daten gehoeren zum Modus (Runner-Wiederverwendung)
 		_rules = mode.load_rules()
 		_shop = mode.load_shop()
-	world = mode.create_world(seed_value) as SimWorld
+		_data_mode = mode.id
+	var world := mode.create_world(seed_value)
 	var r := _rules.duplicate(true)
 	r.merge(rules_override, true)
 	if not world.setup(r, _shop):
-		world = null
+		sim = null
 		tick_source = null
 		return false
 	world.set_roster([0])   # Solo: nur ein Spieler muss "Bereit" druecken
+	sim = world
 	_detach_session()
 	tick_source = SoloTickSource.new()
 	tick_source.world = world
@@ -58,7 +59,7 @@ func start(seed_value: int, rules_override: Dictionary = {}) -> bool:
 func start_coop(session: LockstepSession, w: SimBase) -> void:
 	_detach_session()
 	mode = session.mode
-	world = w as SimWorld
+	sim = w
 	tick_source = session
 	local_player = session.local_player()
 	session.world_replaced.connect(_on_world_replaced)
@@ -78,12 +79,12 @@ func _detach_session() -> void:
 		ls.world_replaced.disconnect(_on_world_replaced)
 
 func _on_world_replaced(w: SimBase) -> void:
-	world = w as SimWorld
+	sim = w
 	_acc = 0.0
 	world_created.emit()
 
 func _process(delta: float) -> void:
-	if world == null or tick_source == null or world.is_lost():
+	if sim == null or tick_source == null or sim.is_lost():
 		return
 	_acc += delta * speed
 	var steps := 0
@@ -91,14 +92,12 @@ func _process(delta: float) -> void:
 		if not tick_source.try_step():
 			break                 # Koop: wartet auf Mitspieler (Zeit wird nicht verworfen)
 		_acc -= TICK_DT
-		shots.append_array(world.fired)
-		events.append_array(world.events)
-		for ev in world.events:
-			if ev["type"] == "build_rejected" and ev["player"] == local_player:
-				build_rejected.emit(ev["reason"], ev["cell"])
-			elif ev["type"] in ["sell_rejected", "keep_rejected", "combine_rejected"] and ev["player"] == local_player \
-					and ev["reason"] in ["phase", "budget", "pending", "mismatch", "max"]:
-				build_rejected.emit(ev["reason"], ev["cell"])
+		shots.append_array(sim.fired)
+		events.append_array(sim.events)
+		for ev in sim.events:
+			var rej := mode.rejection_of(ev, local_player)   # Modus entscheidet, was dem Spieler gemeldet wird
+			if not rej.is_empty():
+				build_rejected.emit(rej["reason"], rej["cell"])
 		steps += 1
 	if tick_source.is_networked():
 		_acc = minf(_acc, TICK_DT * MAX_STEPS_PER_FRAME)   # Aufhol-Burst begrenzen
@@ -107,18 +106,3 @@ func _process(delta: float) -> void:
 
 func send(c: Command) -> void:
 	tick_source.submit_local(c)
-
-func build(item_id: String, cell: Vector2i) -> void:
-	send(BuildCommand.make(local_player, 0, 0, item_id, cell))
-
-func sell(cell: Vector2i) -> void:
-	send(SellCommand.make(local_player, 0, 0, cell))
-
-func keep(cell: Vector2i) -> void:
-	send(KeepCommand.make(local_player, 0, 0, cell))
-
-func combine(cell: Vector2i, other: Vector2i) -> void:
-	send(CombineCommand.make(local_player, 0, 0, cell, other))
-
-func ready(value := true) -> void:
-	send(ReadyCommand.make(local_player, 0, 0, value))

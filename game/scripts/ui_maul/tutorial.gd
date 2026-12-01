@@ -12,6 +12,8 @@ const CAM_ZOOM_REL := 0.1
 
 var model: TutorialModel
 var runner: LevelRunner
+var sim_world: SimWorld:   ## die Maul-Welt des Runners (der Runner selbst kennt nur SimBase)
+	get: return runner.sim as SimWorld
 var hud: Hud
 var cam: CameraRig
 var active := false
@@ -118,7 +120,7 @@ func _finish() -> void:
 	var skipped := model.skipped
 	active = false
 	visible = false
-	if runner != null and runner.world != null:
+	if runner != null and sim_world != null:
 		runner.speed = 1
 	UiPrefs.set_value("tutorial_done", true)
 	finished.emit(skipped)
@@ -128,7 +130,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_panel.position.y = hud.top_bar_bottom() + 8.0
-	var w := runner.world
+	var w := sim_world
 	if w == null or w.is_lost():
 		stop()
 		return
@@ -183,7 +185,7 @@ func _apply_pace() -> void:
 func _enter_step() -> void:
 	_last_index = model.index
 	var step := model.current()
-	var w := runner.world
+	var w := sim_world
 	match step["id"]:
 		"base":
 			var b := Vector2(w.map.goal) * WorldView.TILE + Vector2.ONE * WorldView.TILE * 0.5
@@ -232,7 +234,7 @@ func _find_build_spot(w: SimWorld) -> Vector2i:
 # --- Hervorhebung --------------------------------------------------------------------
 
 func _target_world_pos(target: String) -> Variant:
-	var w := runner.world
+	var w := sim_world
 	match target:
 		"world:base":
 			return (Vector2(w.map.goal) + Vector2(0.5, 0.5)) * WorldView.TILE
@@ -254,7 +256,7 @@ func _target_rect(w: SimWorld, target: String) -> Rect2:
 	return Rect2()
 
 func _draw_highlight() -> void:
-	if not active or runner == null or runner.world == null:
+	if not active or runner == null or sim_world == null:
 		return
 	var target := String(model.current()["target"])
 	if target == "":
@@ -275,7 +277,7 @@ func _draw_highlight() -> void:
 			_hl.draw_arc(p, r, 0.0, TAU, 48, col, 3.0, true)
 		_arrow(p + Vector2(0, -r - 6), Vector2.DOWN, col)
 	else:
-		var rect := _target_rect(runner.world, target)
+		var rect := _target_rect(sim_world, target)
 		if rect.size == Vector2.ZERO:
 			return
 		_hl.draw_rect(rect.grow(4.0 + 3.0 * pulse), col, false, 3.0)

@@ -24,33 +24,33 @@ func test_two_runners_in_lockstep_and_speed_locked() -> void:
 	_pump(hub, sh, sc, 12)
 	assert_true(sh.host_start(99, rules, shop, 4))
 	_pump(hub, sh, sc, 12)
-	assert_true(rh.world != null and rc.world != null)
+	assert_true((rh.sim as SimWorld) != null and (rc.sim as SimWorld) != null)
 	assert_eq(rc.local_player, 1)
 	rh.speed = 3
 	assert_eq(rh.speed, 1, "Koop: Geschwindigkeit fix")
-	var cell := MazeUtil.cell_near_path(rh.world, 2)
-	var cell2 := MazeUtil.cell_near_path(rc.world, 5)
+	var cell := MazeUtil.cell_near_path((rh.sim as SimWorld), 2)
+	var cell2 := MazeUtil.cell_near_path((rc.sim as SimWorld), 5)
 	var n := 0
-	while rh.world.tick < 300 and n < 5000:
+	while (rh.sim as SimWorld).tick < 300 and n < 5000:
 		n += 1
 		_pump(hub, sh, sc, 1)
 		if n == 40:
-			rh.build("stone", cell)
-			rc.build("stone", cell2)
+			MaulActions.build(rh, "stone", cell)
+			MaulActions.build(rc, "stone", cell2)
 		rh._process(LevelRunner.TICK_DT)
 		rc._process(LevelRunner.TICK_DT)
-	assert_true(rh.world.tick >= 300)
-	while rh.world.tick != rc.world.tick and n < 6000:
+	assert_true((rh.sim as SimWorld).tick >= 300)
+	while (rh.sim as SimWorld).tick != (rc.sim as SimWorld).tick and n < 6000:
 		n += 1
 		_pump(hub, sh, sc, 1)
-		if rh.world.tick < rc.world.tick:
+		if (rh.sim as SimWorld).tick < (rc.sim as SimWorld).tick:
 			rh._process(LevelRunner.TICK_DT)
 		else:
 			rc._process(LevelRunner.TICK_DT)
-	assert_eq(rh.world.tick, rc.world.tick)
-	assert_eq(rh.world.state_hash(), rc.world.state_hash())
+	assert_eq((rh.sim as SimWorld).tick, (rc.sim as SimWorld).tick)
+	assert_eq((rh.sim as SimWorld).state_hash(), (rc.sim as SimWorld).state_hash())
 	var owners := {}
-	for e in rh.world.entities:
+	for e in (rh.sim as SimWorld).entities:
 		if e is Building:
 			owners[e.owner_id] = true
 	assert_eq(owners.size(), 2, "beide Spieler haben gebaut")
@@ -65,5 +65,5 @@ func test_solo_runner_unchanged() -> void:
 	assert_eq(r.speed, 3)
 	for i in 50:
 		r._process(LevelRunner.TICK_DT)
-	assert_true(r.world.tick >= 100, "3x: %d" % r.world.tick)
+	assert_true((r.sim as SimWorld).tick >= 100, "3x: %d" % (r.sim as SimWorld).tick)
 	r.free()
