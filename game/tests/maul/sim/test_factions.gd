@@ -33,7 +33,7 @@ func test_each_faction_has_required_categories_and_air_tower() -> void:
 		assert_true(both >= 1, "%s: mind. ein Turm mit Zielart both" % f["id"])
 		assert_true(both < f["pool"].size(), "%s: Boden-only ist der Standard (nicht alle both)" % f["id"])
 
-func test_faction_towers_have_three_tiers_and_are_unique() -> void:
+func test_faction_towers_have_five_tiers_and_are_unique() -> void:
 	var types := {}
 	var names := {}
 	var w := MazeUtil.world()
@@ -44,11 +44,11 @@ func test_faction_towers_have_three_tiers_and_are_unique() -> void:
 			types[t] = f
 			var cur: String = id
 			var tiers := 1
-			while w.next_tier_id(cur) != "":
-				cur = w.next_tier_id(cur)
+			while w.next_tier_id(cur) != "" or w.next_tier_id(cur, "a") != "":
+				cur = w.next_tier_id(cur) if w.next_tier_id(cur) != "" else w.next_tier_id(cur, "a")
 				tiers += 1
 				assert_eq(_shop[cur]["faction"], f)
-			assert_eq(tiers, 3, id)
+			assert_eq(tiers, 5, id)
 		for d in _shop.values():
 			if d["faction"] == f:
 				assert_true(not names.has(d["name"]), "Name doppelt: " + d["name"])

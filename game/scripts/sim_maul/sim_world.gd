@@ -11,8 +11,10 @@ const MAX_PLAYERS := 16
 ## Budget je Spieler und Tick fuer Aktionen, die Wegfelder neu rechnen (Bau-Versuche inkl. abgelehnter, Verkauf), nur fuer
 ## Commands (#4). Schuetzt alle Peers im Lockstep vor Ablehnungs-Fluten; deterministisch (gleiche Commands -> gleiche Wirkung).
 const MAX_FIELD_OPS_PER_TICK := Command.MAX_HEAVY_PER_TICK
-## Hoechste Turmstufe (Upgrade in place: Stufe 1 gekauft, 2 und 3 per UpgradeCommand; ADR-0022).
-const MAX_TIER := 3
+## Hoechste Turmstufe (Upgrade in place: Stufe 1 gekauft, 2..5 per UpgradeCommand; ab Stufe 3 Pfad A/B, ADR-0022/0023).
+const MAX_TIER := 5
+## Erste Stufe mit Spezialisierungspfaden (Stufe 2 -> 3 verlangt die Pfadwahl).
+const PATH_TIER := 3
 
 var rng: RngStreams
 var entities: Array[SimEntity] = []   ## alle Entities, id aufsteigend (Hash/Snapshot/Darstellung)
@@ -35,7 +37,7 @@ var shop_defs: Dictionary = {}     ## id -> Turmdefinition (data/shop)
 
 var data_err := ""                    ## Grund, falls setup() die Daten abgelehnt hat (dann ist die Welt unbrauchbar)
 var _fac_by_id: Dictionary = {}       ## Fraktions-id -> Definition (rules.factions), aus den Regeln abgeleitet (nicht im Hash)
-var _tier_index: Dictionary = {}      ## "typ|stufe" -> Shop-id (Upgrade)
+var _tier_index: Dictionary = {}      ## "typ|stufe|pfad" -> Shop-id (Upgrade)
 var _field_ops: Dictionary = {}       ## Spieler -> Anzahl wegrechnender Aktionen in diesem Tick (nicht im Hash/Snapshot)
 var _next_id: int = 1
 var _pending: Dictionary = {}  # tick -> Array[Command]
@@ -74,7 +76,7 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> bool:
 		_fac_by_id[fd["id"]] = fd
 	_tier_index.clear()
 	for id in shop_defs:
-		_tier_index["%s|%d" % [shop_defs[id]["type"], shop_defs[id]["tier"]]] = id
+		_tier_index[_tkey(shop_defs[id]["type"], shop_defs[id]["tier"], shop_defs[id].get("path", ""))] = id
 	for p in int(rules["players"]):
 		golds.append(rules["start_gold"])
 		roster.append(p)
@@ -133,6 +135,7 @@ const _SHOP_TARGETS := ["ground", "both"]
 const _SHOP_DAMAGE_TYPES := ["physical", "magic"]
 const _SHOP_CATEGORIES := ["single", "splash", "slow", "special"]
 const _SHOP_FACTIONS := ["", "elves", "humans", "orcs", "undead"]   ## "" = neutral (Standardpool), sonst Fraktion (Paket E)
+const _SHOP_PATHS := ["", "a", "b"]   ## "" = linear (Stufe 1-2 und neutrale Tuerme), a/b = Spezialisierungspfad (ab Stufe 3)
 const _SHOP_MODES := ["single", "area", "slow", "poison", "stone"]
 ## Optionale Turm-Effektwerte mit Bereich (Verlangsamung, Gift).
 const _SHOP_OPT_INTS := {"slow_permille": [0, 900], "slow_ticks": [0, 1 << 16], "poison_dmg": [0, Fx.SAT], "poison_ticks": [0, 1 << 16],
@@ -274,16 +277,32 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 			return "shop.%s: slow_permille/slow_ticks fehlen" % id
 		if sd["mode"] == "poison" and not (sd.get("poison_dmg") is int and sd.get("poison_ticks") is int):
 			return "shop.%s: poison_dmg/poison_ticks fehlen" % id
-		var tk := "%s|%d" % [sd["type"], sd["tier"]]
+		if sd.has("path") and not (sd["path"] is String and sd["path"] in _SHOP_PATHS):
+			return "shop.%s.path ungueltig (a|b|leer)" % id
+		if sd.get("path", "") != "" and sd["tier"] < PATH_TIER:
+			return "shop.%s: Pfade gibt es erst ab Stufe %d" % [id, PATH_TIER]
+		var tk := _tkey(sd["type"], sd["tier"], sd.get("path", ""))
 		if kinds.has(tk):
 			return "shop.%s: Typ/Stufe doppelt" % id
 		kinds[tk] = true
 		if sd["tier"] > 1 and sd["buyable"]:
 			return "shop.%s: Upgrade-Stufen sind nicht kaufbar" % id
-	for id in p_shop:   # Upgrade-Kette: Stufe n > 1 braucht Stufe n-1 desselben Typs; Stufe 1 ist kaufbar (ADR-0022)
+	for id in p_shop:   # Upgrade-Kette: Stufe n > 1 braucht Stufe n-1 desselben Typs (Pfad: eigener Pfad); Stufe 1 ist kaufbar (ADR-0022/0023)
 		var sd2: Dictionary = p_shop[id]
-		if sd2["tier"] > 1 and not kinds.has("%s|%d" % [sd2["type"], sd2["tier"] - 1]):
-			return "shop.%s: Vorstufe fehlt" % id
+		var pth: String = sd2.get("path", "")
+		if sd2["tier"] > 1:
+			var prev_path := pth if sd2["tier"] > PATH_TIER else ""
+			if not kinds.has(_tkey(sd2["type"], sd2["tier"] - 1, prev_path)):
+				return "shop.%s: Vorstufe fehlt" % id
+			var prev: Dictionary = p_shop[_find_def(p_shop, sd2["type"], sd2["tier"] - 1, prev_path)]
+			if prev.get("targets", "ground") == "both" and sd2.get("targets", "ground") != "both":
+				return "shop.%s: Upgrade darf die Zielart nicht verengen (Luft)" % id
+		if pth != "":
+			var other := "b" if pth == "a" else "a"
+			if not kinds.has(_tkey(sd2["type"], sd2["tier"], other)):
+				return "shop.%s: Pfad %s braucht Pfad %s derselben Stufe" % [id, pth, other]
+			if kinds.has(_tkey(sd2["type"], sd2["tier"], "")):
+				return "shop.%s: Stufe ist gleichzeitig linear und verzweigt" % id
 		if sd2["tier"] == 1 and not sd2["buyable"]:
 			return "shop.%s: Stufe 1 muss kaufbar sein" % id
 	var ferr := _factions_error(p_rules, p_shop)
@@ -338,6 +357,15 @@ static func _factions_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 				air_cats[p_shop[pid].get("category", "")] = true
 		if air_cats.size() < 2:
 			return "rules.factions.%s.pool: mindestens zwei Luftziel-Typen (targets=both) verschiedener Kategorien noetig" % f["id"]
+	return ""
+
+static func _tkey(type_id: String, tier: int, path: String) -> String:
+	return "%s|%d|%s" % [type_id, tier, path]
+
+static func _find_def(p_shop: Dictionary, type_id: String, tier: int, path: String) -> String:
+	for id in p_shop:
+		if p_shop[id]["type"] == type_id and p_shop[id]["tier"] == tier and p_shop[id].get("path", "") == path:
+			return id
 	return ""
 
 ## Fraktions-Id -> Definition aus rules ("" = neutral/unbekannt: leeres Dictionary).
@@ -506,29 +534,54 @@ func grant_gold(player: int, amount: int) -> void:
 	if player >= 0 and player < golds.size():
 		golds[player] = mini(Fx.SAT, golds[player] + amount)
 
-## Stufe+1-Definition zu einer Shop-id ("" = hoechste Stufe/keine).
-func next_tier_id(def_id: String) -> String:
+## Stufe+1-Definition zu einer Shop-id ("" = hoechste Stufe/ungueltiger Pfad). `path` ("a"/"b") waehlt bei Stufe 2 -> 3 den
+## Spezialisierungspfad (dauerhaft); auf einem Pfad ist nur der eigene Pfad (oder "") erlaubt, linear nur "".
+func next_tier_id(def_id: String, path := "") -> String:
 	var d: Dictionary = shop_defs.get(def_id, {})
-	return _tier_index.get("%s|%d" % [d.get("type", ""), int(d.get("tier", 0)) + 1], "") if not d.is_empty() else ""
+	if d.is_empty():
+		return ""
+	var t: int = int(d["tier"]) + 1
+	var own: String = d.get("path", "")
+	if own != "":
+		return _tier_index.get(_tkey(d["type"], t, own), "") if (path == "" or path == own) else ""
+	var lin: String = _tier_index.get(_tkey(d["type"], t, ""), "")
+	if lin != "":
+		return lin if path == "" else ""
+	return _tier_index.get(_tkey(d["type"], t, path), "") if path != "" else ""
 
-## Preis der naechsten Stufe des Turms auf `cell` (-1 = kein Upgrade moeglich).
-func upgrade_cost(cell: Vector2i) -> int:
+## Moegliche Pfadwahl der naechsten Verbesserung: [""] = linear, ["a","b"] = Verzweigung, [] = hoechste Stufe.
+func upgrade_paths(def_id: String) -> Array[String]:
+	var out: Array[String] = []
+	var d: Dictionary = shop_defs.get(def_id, {})
+	if d.is_empty():
+		return out
+	if next_tier_id(def_id) != "":
+		out.append("")
+		return out
+	for p in ["a", "b"]:
+		if next_tier_id(def_id, p) != "":
+			out.append(p)
+	return out
+
+## Preis der naechsten Stufe des Turms auf `cell` (-1 = kein Upgrade moeglich / Pfad fehlt oder falsch).
+func upgrade_cost(cell: Vector2i, path := "") -> int:
 	var b := building_at(cell)
 	if b == null or not b.alive:
 		return -1
-	var nid := next_tier_id(b.def_id)
+	var nid := next_tier_id(b.def_id, path)
 	return shop_defs[nid]["cost"] if nid != "" else -1
 
-## Upgrade in place (ADR-0022): eigener Turm bekommt gegen Gold die naechste Stufe (Daten: `type`/`tier`, Preis = `cost` der
-## naechsten Stufe). Die Kachel bleibt Hindernis, die Wege aendern sich nicht (kein Budget). Nur Bauphase und eigener Bereich.
-## Bezahlter Wert (Verkauf) = Summe aller Preise. Gibt "" oder den Ablehnungsgrund ("invalid", "area", "phase", "max", "gold") zurueck.
-func try_upgrade(player: int, cell: Vector2i) -> String:
-	var reason := _upgrade_check(player, cell)
+## Upgrade in place (ADR-0022/0023): eigener Turm bekommt gegen Gold die naechste Stufe (Daten: `type`/`tier`/`path`, Preis = `cost`
+## der naechsten Stufe). Stufe 2 -> 3 verlangt `path` ("a"|"b"), danach bleibt der Turm auf diesem Pfad. Die Kachel bleibt Hindernis,
+## die Wege aendern sich nicht (kein Budget). Nur Bauphase und eigener Bereich. Bezahlter Wert (Verkauf) = Summe aller Preise der
+## Kette. Gibt "" oder den Ablehnungsgrund zurueck: "invalid", "area", "phase", "max", "path" (Pfad fehlt/falsch), "gold".
+func try_upgrade(player: int, cell: Vector2i, path := "") -> String:
+	var reason := _upgrade_check(player, cell, path)
 	if reason != "":
 		events.append({"type": "upgrade_rejected", "player": player, "cell": cell, "reason": reason})
 		return reason
 	var old := building_at(cell)
-	var nid := next_tier_id(old.def_id)
+	var nid := next_tier_id(old.def_id, path)
 	var ndef: Dictionary = shop_defs[nid]
 	golds[player] -= ndef["cost"]
 	var nt := Tower.new(ndef, cell, player)
@@ -538,11 +591,11 @@ func try_upgrade(player: int, cell: Vector2i) -> String:
 	note_death()
 	add_entity(nt)
 	_building_cells[cell] = nt.id
-	events.append({"type": "tower_upgraded", "player": player, "cell": cell, "item": nid})
+	events.append({"type": "tower_upgraded", "player": player, "cell": cell, "item": nid, "path": ndef.get("path", "")})
 	return ""
 
 ## Rein lesende Pruefung (auch fuer die UI): "" = Upgrade jetzt moeglich.
-func _upgrade_check(player: int, cell: Vector2i) -> String:
+func _upgrade_check(player: int, cell: Vector2i, path := "") -> String:
 	var b := building_at(cell)
 	if player < 0 or player >= golds.size() or b == null or not b.alive or b.owner_id != player:
 		return "invalid"
@@ -550,15 +603,15 @@ func _upgrade_check(player: int, cell: Vector2i) -> String:
 		return "phase"
 	if not map.area_allows(player, cell):
 		return "area"
-	var nid := next_tier_id(b.def_id)
+	var nid := next_tier_id(b.def_id, path)
 	if nid == "":
-		return "max"
+		return "max" if upgrade_paths(b.def_id).is_empty() else "path"
 	if golds[player] < shop_defs[nid]["cost"]:
 		return "gold"
 	return ""
 
-func preview_upgrade(player: int, cell: Vector2i) -> String:
-	return _upgrade_check(player, cell)
+func preview_upgrade(player: int, cell: Vector2i, path := "") -> String:
+	return _upgrade_check(player, cell, path)
 
 ## Spieler-Liste der Bereit-Abstimmung (z.B. Koop-Teilnehmer aus dem Start-Handshake). Ungueltige ids werden verworfen;
 ## ohne gueltige id bleibt es bei allen Slots.
@@ -1108,7 +1161,7 @@ static func _paid_total(p_shop: Dictionary, sdef: Dictionary) -> int:
 	var sum := 0
 	for id in p_shop:
 		var d: Dictionary = p_shop[id]
-		if d["type"] == sdef["type"] and d["tier"] <= sdef["tier"]:
+		if d["type"] == sdef["type"] and d["tier"] <= sdef["tier"] and d.get("path", "") in ["", sdef.get("path", "")]:
 			sum += d["cost"]
 	return mini(sum, Fx.SAT)
 

@@ -52,7 +52,7 @@ func test_tower_metadata_in_data() -> void:
 	# kein Turm bekaempft alles effizient: kein Turm mit Flaechenschaden UND Luftziel UND physisch hohem Schaden
 	for id in shop:
 		var d: Dictionary = shop[id]
-		if d["mode"] != "stone":
+		if d["mode"] != "stone" and d.get("path", "") == "":   # Ausnahme: Spezialpfade duerfen Flaechenturm + Luftziel ab Stufe 4 (ADR-0023)
 			assert_true(not (d["radius"] > 0 and d["targets"] == "both"), "%s: Flaeche trifft nur Boden" % id)
 
 func test_tower_metadata_validated() -> void:

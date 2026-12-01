@@ -102,9 +102,9 @@ func _act_maze(p: int) -> void:
 		return
 	var best: Building = null
 	for b in towers:
-		if world.next_tier_id(b.def_id) != "" and (best == null or (b as Tower).tier < (best as Tower).tier):
+		if not world.upgrade_paths(b.def_id).is_empty() and (best == null or (b as Tower).tier < (best as Tower).tier):
 			best = b
-	if best != null and gold >= world.upgrade_cost(best.cell):
+	if best != null and gold >= world.upgrade_cost(best.cell, _pick_path(best)):
 		_upgrade(p, best.cell)
 	elif best == null and gold >= world.price_of(pool[0]):
 		_buy_tower(p, pool[_buy_k % pool.size()])
@@ -148,11 +148,22 @@ func _buy(p: int, id: String, cell: Vector2i) -> void:
 		spent_tower += cost
 	builds += 1
 
+## Pfadwahl des Bots: bei der Verzweigung abwechselnd nach Turm-id (deterministisch, beide Pfade werden gemessen).
+func _pick_path(b: Building) -> String:
+	var paths := world.upgrade_paths(b.def_id)
+	if paths.is_empty():
+		return ""
+	return paths[b.id % paths.size()]
+
 func _upgrade(p: int, cell: Vector2i) -> void:
-	var cost := world.upgrade_cost(cell)
+	var b := world.building_at(cell)
+	if b == null:
+		return
+	var path := _pick_path(b)
+	var cost := world.upgrade_cost(cell, path)
 	if cost < 0 or world.gold_of(p) < cost:
 		return
-	world.submit(UpgradeCommand.make(p, world.tick, _next_seq(), cell))
+	world.submit(UpgradeCommand.make(p, world.tick, _next_seq(), cell, path))
 	spent += cost
 	spent_tower += cost
 

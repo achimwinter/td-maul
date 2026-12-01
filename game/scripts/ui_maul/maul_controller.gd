@@ -72,7 +72,9 @@ func handle_input(event: InputEvent) -> void:
 			KEY_X, KEY_DELETE:
 				hud.sell_selected()
 			KEY_U:
-				hud.upgrade_selected()
+				hud.upgrade_selected(0)
+			KEY_I:
+				hud.upgrade_selected(1)
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9:
 				hud.select_shop_index(_digit(key) - 1)
 	elif event is InputEventMouseButton:

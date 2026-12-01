@@ -152,3 +152,27 @@ func test_reason_texts_exist_in_both_languages() -> void:
 		assert_true(de != "" and en != "", r)
 		assert_ne(de, en, "EN fehlt: %s" % r)
 	TranslationServer.set_locale("de")
+
+func test_selection_offers_two_path_options_at_tier_two() -> void:
+	_de()
+	var w := MazeUtil.world(2, 100000)
+	w.set_factions([0], ["elves"])
+	var cell := Vector2i(20, 20)
+	w.try_build(0, "elves_ranger", cell)
+	w.try_upgrade(0, cell)
+	var info := HudModel.selection(w, w.building_at(cell), 0)
+	var opts: Array = info["options"]
+	assert_eq(opts.size(), 2, "Pfadwahl: zwei Optionen")
+	assert_eq(opts[0]["path"], "a")
+	assert_eq(opts[1]["path"], "b")
+	assert_true(String(opts[0]["text"]).begins_with("Pfad A:"), opts[0]["text"])
+	assert_true(String(opts[1]["tip"]).contains("dauerhaft"))
+	assert_true(opts[0]["enabled"] and opts[1]["enabled"])
+	w.golds[0] = 0
+	info = HudModel.selection(w, w.building_at(cell), 0)
+	assert_true(not info["options"][0]["enabled"] and not info["options"][1]["enabled"])
+	w.golds[0] = 100000
+	w.try_upgrade(0, cell, "b")
+	info = HudModel.selection(w, w.building_at(cell), 0)
+	assert_eq(info["options"].size(), 1, "nach der Wahl nur noch ein Pfad")
+	assert_eq(info["options"][0]["path"], "")

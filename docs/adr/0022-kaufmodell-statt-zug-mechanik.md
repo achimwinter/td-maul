@@ -1,6 +1,6 @@
 # ADR-0022: Kaufmodell statt Zug-Mechanik
 
-- **Status:** Accepted (ersetzt ADR-0018; alle Zahlenwerte sind Platzhalter, Balancing offen)
+- **Status:** Accepted (ersetzt ADR-0018; alle Zahlenwerte sind Platzhalter, Balancing offen). Nachtrag: Stufen jetzt bis 5 mit Pfaden, siehe ADR-0023
 - **Datum:** 2026-12-01
 - **Entscheider:** PO-Entscheidung, umgesetzt vom Gameplay-Engineering (Issues #64-#66)
 

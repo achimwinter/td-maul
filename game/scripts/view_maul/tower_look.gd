@@ -59,16 +59,16 @@ static func tint(def: Dictionary) -> Color:
 ## Stufe (1..3): Toenung wird heller/saettigter, Groesse waechst (nur Anzeige, ohne neue Assets).
 static func tier_tint(def: Dictionary, tier: int) -> Color:
 	var c := body_mod(def)
-	return c.lerp(Color(1.25, 1.2, 1.0), 0.0 if tier <= 1 else (0.12 if tier == 2 else 0.25))
+	return c.lerp(Color(1.25, 1.2, 1.0), 0.0 if tier <= 1 else (0.12 if tier == 2 else (0.25 if tier == 3 else (0.32 if tier == 4 else 0.4))))
 
 static func tier_scale(tier: int) -> float:
-	return 1.0 if tier <= 1 else (1.08 if tier == 2 else 1.18)
+	return 1.0 if tier <= 1 else (1.08 if tier == 2 else (1.18 if tier == 3 else (1.22 if tier == 4 else 1.26)))
 
 static func type_of(def: Dictionary) -> String:
 	return def.get("type", def.get("id", ""))
 
 static func tier_index(tier: int) -> int:
-	return clampi(tier - 1, 0, 3)
+	return clampi(tier - 1, 0, 2)   # Sprite-Varianten 0..2; Stufe 4/5 (ADR-0023) nutzen die Stufe-3-Optik
 
 ## Icon fuer Buttons (Stein: gezeichnet, sonst Atlas-Sprite).
 static func icon(def: Dictionary) -> Texture2D:

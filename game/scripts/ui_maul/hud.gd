@@ -27,6 +27,7 @@ var _sel_row: HBoxContainer
 var _sel_label: Label
 var _sell_btn: Button
 var _upgrade_btn: Button
+var _upgrade_btn2: Button   # zweite Option bei der Pfadwahl (Pfad B)
 var _cards_sig := ""
 var _card_ids: Array[String] = []     ## Reihenfolge der Shop-Knoepfe (Tasten 1..n)
 var _toast: PanelContainer
@@ -193,8 +194,13 @@ func _build_shop(root: Control) -> void:
 	_upgrade_btn = Button.new()
 	_upgrade_btn.theme_type_variation = "Primary"
 	_upgrade_btn.custom_minimum_size = Vector2(190, 44)
-	_upgrade_btn.pressed.connect(upgrade_selected)
+	_upgrade_btn.pressed.connect(upgrade_selected.bind(0))
 	_sel_row.add_child(_upgrade_btn)
+	_upgrade_btn2 = Button.new()
+	_upgrade_btn2.theme_type_variation = "Primary"
+	_upgrade_btn2.custom_minimum_size = Vector2(190, 44)
+	_upgrade_btn2.pressed.connect(upgrade_selected.bind(1))
+	_sel_row.add_child(_upgrade_btn2)
 	_sell_btn = Button.new()
 	_sell_btn.custom_minimum_size = Vector2(190, 44)
 	_sell_btn.pressed.connect(sell_selected)
@@ -319,12 +325,15 @@ func set_show_path(on: bool) -> void:
 	path_toggled.emit(on)
 
 ## Ausgewaehlten eigenen Turm verbessern (Command; die Sim entscheidet). Der Turm bleibt ausgewaehlt.
-func upgrade_selected() -> void:
+## `index`: Option der Verbesserung (0 = linear bzw. Pfad A, 1 = Pfad B).
+func upgrade_selected(index := 0) -> void:
 	if runner == null or sim_world == null or selected_building == 0:
 		return
 	var b := sim_world.get_entity(selected_building) as Building
 	if b != null and b.alive and b.owner_id == runner.local_player:
-		MaulActions.upgrade(runner, b.cell)
+		var paths := sim_world.upgrade_paths(b.def_id)
+		if index < paths.size():
+			MaulActions.upgrade(runner, b.cell, paths[index])
 
 ## Ausgewaehlten eigenen Turm verkaufen (Command; die Sim entscheidet).
 func sell_selected() -> void:
@@ -453,10 +462,14 @@ func _update_selection(w: SimWorld) -> void:
 	if b == null:
 		return
 	var info := HudModel.selection(w, b, runner.local_player)
-	_upgrade_btn.visible = info["can_upgrade"]
-	_upgrade_btn.text = info["upgrade_text"]
-	_upgrade_btn.disabled = not info["upgrade_enabled"]
-	_upgrade_btn.tooltip_text = info["upgrade_tip"]
+	var opts: Array = info["options"]
+	for i in 2:
+		var btn := _upgrade_btn if i == 0 else _upgrade_btn2
+		btn.visible = i < opts.size()
+		if i < opts.size():
+			btn.text = opts[i]["text"]
+			btn.disabled = not opts[i]["enabled"]
+			btn.tooltip_text = opts[i]["tip"]
 	_sel_label.text = info["text"]
 	_sell_btn.visible = info["can_sell"]
 	_sell_btn.text = info["sell_text"]

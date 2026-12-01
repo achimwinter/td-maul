@@ -46,6 +46,7 @@ static func reason_text(reason: String, missing := 0) -> String:
 		"phase": return tr_("Nur in der Bauphase")
 		"unavailable": return tr_("Diesen Turm kann deine Fraktion nicht kaufen.")
 		"max": return tr_("Dieser Turm hat bereits die höchste Stufe.")
+		"path": return tr_("Wähle einen Spezialisierungspfad (A oder B).")
 		"budget": return tr_("Zu viele Aktionen auf einmal, bitte kurz warten.")
 	return ""
 
