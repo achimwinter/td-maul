@@ -5,7 +5,8 @@ extends RefCounted
 ## `view_*`, `ui_*` kennen, nie umgekehrt. Pro Modus eine Unterklasse, registriert in `ModeRegistry`.
 
 var id := ""             ## stabile ID (Netz-Handshake, Save-Pfade), z.B. "maul"
-var title_key := ""      ## i18n-Schluessel des Modus-Titels
+var title_key := ""      ## i18n-Schluessel des Modus-Namens (Menue-Knopf, Lobby), z.B. "Maul"
+var subtitle_key := ""   ## i18n-Schluessel der Kurzbeschreibung (Untertitel im Hauptmenue)
 var data_dir := ""       ## res://-Verzeichnis mit rules.json und shop/
 
 ## Command-Typen dieses Modus (Scripts); fuer Registry und Wire-Roundtrip-Test.

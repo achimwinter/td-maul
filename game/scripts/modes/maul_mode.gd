@@ -4,7 +4,8 @@ extends GameMode
 
 func _init() -> void:
 	id = "maul"
-	title_key = "TD Maul"
+	title_key = "Maul"
+	subtitle_key = "Maze-TD: Baue mit deinen Türmen ein Labyrinth, die Gegner nehmen den kürzesten Weg."
 	data_dir = "res://data/maul"
 
 func command_catalog() -> Array[GDScript]:

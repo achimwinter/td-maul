@@ -19,22 +19,17 @@ func _ready() -> void:
 	UiPrefs.apply_all()
 	get_window().size_changed.connect(UiPrefs.refresh_scale)
 	RenderingServer.set_default_clear_color(Color(0.08, 0.10, 0.12))
-	var mode := Game.current_mode()
-	if mode == null:
-		push_error("Unbekannter Spielmodus: " + Game.mode_id)
-		mode = ModeRegistry.default_mode()
-		Game.mode_id = mode.id
+	if _arg("--mode=") == "":   # Dev-Hook --mode= (Game-Autoload) hat Vorrang vor dem gespeicherten Modus
+		var saved = UiPrefs.get_value("mode")
+		Game.mode_id = saved if saved is String and ModeRegistry.has_mode(saved) else ModeRegistry.DEFAULT_ID
+	UiPrefs.set_mode(Game.current_mode().id)
 	runner = LevelRunner.new()
-	runner.mode = mode
+	runner.mode = Game.current_mode()
 	add_child(runner)
 	cam = CameraRig.new()
-	ctl = mode.create_controller()
-	add_child(ctl)       # Ansicht vor der Kamera (Zeichenreihenfolge wie bisher)
 	add_child(cam)
 	cam.make_current()
-	ctl.setup(runner, cam)
-	ctl.restart_requested.connect(func(): _back_to_menu() if Net.in_coop() else _new_game(false))
-	ctl.dev_before_shot.connect(_dev_open_overlay)
+	_install_controller()
 	_loading = Label.new()
 	_loading.text = tr("Karte wird erzeugt …")
 	_loading.add_theme_font_size_override("font_size", 28)
@@ -54,13 +49,13 @@ func _ready() -> void:
 	for o in [pause_menu, options_menu, help_panel]:
 		add_child(o)
 	pause_menu.setup(options_menu, help_panel)
+	menu.mode_chosen.connect(_switch_mode)
 	pause_menu.tutorial_available = true
 	pause_menu.tutorial_requested.connect(func(): _new_game(true))
 	pause_menu.closed.connect(_on_pause_closed)
 	pause_menu.menu_requested.connect(_back_to_menu)
-	ctl.menu_requested.connect(_open_pause)
 	menu.options_requested.connect(options_menu.open)
-	menu.help_requested.connect(help_panel.open)
+	menu.help_requested.connect(func(): help_panel.open())   # Hilfe gehoert zum aktuellen Modus (Moduswechsel tauscht sie)
 	menu.solo_chosen.connect(func(): _new_game(not bool(UiPrefs.get_value("tutorial_done"))))   # erster Start: Tutorial
 	menu.tutorial_requested.connect(func(): _new_game(true))
 	menu.coop_started.connect(_new_coop)
@@ -82,6 +77,37 @@ func _ready() -> void:
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--menushot="):
 				_menu_shot(a.substr(11))
+
+## Controller (Ansicht, HUD, Tutorial) des aktuellen Modus aufbauen. Ansicht liegt vor der Kamera im Baum
+## (Zeichenreihenfolge wie bisher).
+func _install_controller() -> void:
+	ctl = Game.current_mode().create_controller()
+	add_child(ctl)
+	move_child(ctl, cam.get_index())
+	ctl.setup(runner, cam)
+	ctl.restart_requested.connect(func(): _back_to_menu() if Net.in_coop() else _new_game(false))
+	ctl.menu_requested.connect(_open_pause)
+	ctl.dev_before_shot.connect(_dev_open_overlay)
+
+## Moduswahl im Hauptmenue: Controller/Hilfe tauschen, Daten und Prefs des neuen Modus laden.
+func _switch_mode(mode_id: String) -> void:
+	if mode_id == Game.mode_id or not ModeRegistry.has_mode(mode_id) or runner.sim != null:
+		return
+	Net.shutdown()
+	Game.mode_id = mode_id
+	UiPrefs.set_value("mode", mode_id)
+	UiPrefs.set_mode(mode_id)
+	runner.mode = Game.current_mode()
+	ctl.stop_tutorial()
+	remove_child(ctl)
+	ctl.queue_free()
+	_install_controller()
+	ctl.set_game_visible(false)
+	help_panel.queue_free()
+	help_panel = ctl.create_help(40)
+	add_child(help_panel)
+	pause_menu.help = help_panel
+	menu.set_mode_changed()
 
 func _menu_shot(path: String) -> void:   # Dev-Hook: Screenshot des Hauptmenues
 	await get_tree().create_timer(1.0).timeout

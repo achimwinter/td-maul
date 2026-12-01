@@ -8,6 +8,7 @@ signal coop_started(info: Dictionary)
 signal options_requested
 signal help_requested
 signal tutorial_requested
+signal mode_chosen(mode_id: String)   ## Moduswahl im Hauptmenue (Main tauscht Darstellung/Controller)
 
 enum Page { MENU, HOST, JOIN }
 
@@ -18,6 +19,7 @@ var _root: Control
 var _menu_box: VBoxContainer
 var _lobby_box: VBoxContainer
 var _title: Label
+var _subtitle: Label
 var _hint: Label
 var _out_label: Label
 var _out: TextEdit
@@ -38,15 +40,24 @@ func _init() -> void:
 	layer = 20
 
 func _ready() -> void:
-	var mode := Game.current_mode()
-	_rules = mode.load_rules()
-	_shop = mode.load_shop()
+	_load_mode_data()
 	_root = ColorRect.new()
 	(_root as ColorRect).color = Color(0.06, 0.08, 0.11, 1.0)
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.theme = UiTheme.get_theme()
 	add_child(_root)
 	_build_all()
+
+func _load_mode_data() -> void:
+	var mode := Game.current_mode()
+	_rules = mode.load_rules()
+	_shop = mode.load_shop()
+
+## Nach einem Moduswechsel: Daten des neuen Modus laden und das Menue neu aufbauen.
+func set_mode_changed() -> void:
+	_load_mode_data()
+	if _root != null:
+		_build_all()
 
 func _build_all() -> void:
 	for c in _root.get_children():
@@ -68,6 +79,10 @@ func _build_all() -> void:
 	_title = _label(tr("TD Maul"), 40)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_title)
+	_subtitle = _label("", 16)
+	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_subtitle.theme_type_variation = "Hint"
+	vb.add_child(_subtitle)
 	_build_menu(vb)
 	_build_lobby(vb)
 	_show_page(_page)
@@ -94,6 +109,7 @@ func _build_menu(parent: Control) -> void:
 	_menu_box = VBoxContainer.new()
 	_menu_box.add_theme_constant_override("separation", 10)
 	parent.add_child(_menu_box)
+	_menu_box.add_child(_mode_row())
 	_menu_box.add_child(_button(tr("Solo"), func(): solo_chosen.emit()))
 	_menu_box.add_child(_button(tr("Koop hosten"), func(): _open(true)))
 	_menu_box.add_child(_button(tr("Koop beitreten"), func(): _open(false)))
@@ -107,6 +123,30 @@ func _build_menu(parent: Control) -> void:
 	row.add_child(opt)
 	row.add_child(hlp)
 	_menu_box.add_child(row)
+
+## Moduswahl: je registriertem Modus ein Umschalt-Knopf (Maul/Rogue), der aktive ist gedrueckt.
+func _mode_row() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var cap := _label(tr("Spielmodus"), 14)
+	cap.theme_type_variation = "Hint"
+	box.add_child(cap)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var group := ButtonGroup.new()
+	for id in ModeRegistry.ids():
+		var m := ModeRegistry.get_mode(id)
+		var b := Button.new()
+		b.text = tr(m.title_key)
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = id == Game.mode_id
+		b.custom_minimum_size = Vector2(0, 44)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func(): mode_chosen.emit(id))
+		row.add_child(b)
+	box.add_child(row)
+	return box
 
 func _build_lobby(parent: Control) -> void:
 	_lobby_box = VBoxContainer.new()
@@ -161,6 +201,8 @@ func _show_page(p: Page) -> void:
 	for c in _slots_box.get_children():
 		c.queue_free()
 	_slots.clear()
+	var mode := Game.current_mode()
+	_subtitle.text = tr(mode.subtitle_key) if p == Page.MENU else tr("Modus: %s") % tr(mode.title_key)
 	if p == Page.MENU:
 		_title.text = tr("TD Maul")
 		return

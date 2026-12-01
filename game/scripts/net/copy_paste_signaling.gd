@@ -6,21 +6,32 @@ extends Signaling
 const PREFIX := "TDR1:"
 const MAX_CODE_LENGTH := 65536
 const MAX_ICE := 32
+var mode_id := ""    ## Spielmodus dieser Sitzung (ADR-0019): steckt im Code, fremde Modi werden freundlich abgelehnt
 static var _B64 := RegEx.create_from_string("^[A-Za-z0-9+/]+={0,2}$")
 
 func is_manual() -> bool:
 	return true
 
 func send_signal(to_id: int, msg: Dictionary) -> void:
-	code_ready.emit(to_id, encode(msg))
+	var m := msg.duplicate()
+	if mode_id != "":
+		m["mode"] = mode_id
+	code_ready.emit(to_id, encode(m))
 
 ## Verarbeitet einen eingefuegten Code. Rueckgabe: "" bei Erfolg, sonst Fehlermeldung.
 func submit_code(code: String) -> String:
 	var msg := decode(code)
 	if msg.is_empty():
 		return tr("Ungueltiger oder beschaedigter Code.")
+	if mode_id != "" and msg.get("mode", "") != "" and msg["mode"] != mode_id:
+		return tr("Dieser Code gehört zu einem anderen Spielmodus (%s). Wähle im Menü denselben Modus wie dein Partner.") % _mode_label(msg["mode"])
 	signal_received.emit(msg["from"], msg)
 	return ""
+
+## Anzeigename eines Modus aus dem Code (nur bekannte Namen; sonst die gekuerzte ID).
+func _mode_label(mid: String) -> String:
+	var m := ModeRegistry.get_mode(mid)
+	return tr(m.title_key) if m != null else mid.left(16)
 
 static func encode(msg: Dictionary) -> String:
 	var raw := JSON.stringify(msg).to_utf8_buffer()
@@ -71,4 +82,8 @@ static func decode(code: String) -> Dictionary:
 			if c is Array and c.size() == 3 and c[0] is String and (c[1] is float or c[1] is int) and c[2] is String:
 				ice.append([c[0], int(c[1]), c[2]])
 	v["ice"] = ice
+	if v.get("mode") is String and v["mode"].length() <= 32:
+		pass   # Modus-ID bleibt erhalten (submit_code prueft sie)
+	else:
+		v.erase("mode")
 	return v
