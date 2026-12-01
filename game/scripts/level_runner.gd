@@ -21,6 +21,7 @@ var tick_source: TickSource    ## Solo oder Lockstep (ADR-0014); der Runner step
 var local_player := 0
 var events: Array[Dictionary] = []   ## Sim-Ereignisse (world.events) seit dem letzten Frame; View konsumiert und leert
 var shots: Array[int] = []     ## Turm-ids, die gefeuert haben (View konsumiert und leert)
+var step_usec := 0             ## Dauer der Sim-Ticks im letzten Frame (Mikrosekunden; nur Messung/Debug)
 var _acc := 0.0
 var _rules: Dictionary
 var _shop: Dictionary
@@ -94,12 +95,14 @@ func _process(delta: float) -> void:
 		return
 	_acc += delta * speed
 	var steps := 0
+	var t0 := Time.get_ticks_usec()
 	while _acc >= TICK_DT and steps < MAX_STEPS_PER_FRAME:
 		if not tick_source.try_step():
 			break                 # Koop: wartet auf Mitspieler (Zeit wird nicht verworfen)
 		_acc -= TICK_DT
 		_collect_sim_output()
 		steps += 1
+	step_usec = Time.get_ticks_usec() - t0
 	if tick_source.is_networked():
 		_acc = minf(_acc, TICK_DT * MAX_STEPS_PER_FRAME)   # Aufhol-Burst begrenzen
 	elif steps == MAX_STEPS_PER_FRAME:

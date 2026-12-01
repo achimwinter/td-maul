@@ -5,7 +5,10 @@ extends Node
 ## Web: der AudioContext startet erst nach der ersten Nutzereingabe; bis dahin wird nichts abgespielt (kein Fehler),
 ## danach starten Musik/Ambiente mit Fade-in.
 
-const POOL_SIZE := 20
+const POOL_SIZE := 12
+## Welt-SFX: max. neue Voices je 100 ms (normal / bei "Effekte reduzieren"); UI-/Meldungs-Sounds (pos=false) sind ausgenommen.
+const WORLD_STARTS := 6
+const WORLD_STARTS_REDUCED := 3
 const MUSIC_PATH := "res://assets/audio/music/calm_loop.ogg"
 const AMBIENCE_PATH := "res://assets/audio/music/wind_loop.ogg"
 ## Die generierte Musik ist leise (Mittel ca. -19 dBFS, Wind ca. -38 dBFS); frueher -2/-10 dB bei Music-Bus 0,5
@@ -18,6 +21,7 @@ var _pool: Array[AudioStreamPlayer] = []
 var _streams := {}
 var _active := {}                    ## Sound -> laufende Instanzen
 var _limiter := RateLimiter.new()
+var _budget := VoiceBudget.new()
 var _rng := RandomNumberGenerator.new()
 var _music: AudioStreamPlayer
 var _ambience: AudioStreamPlayer
@@ -124,8 +128,13 @@ func play(sound: String, pos := Vector2.INF) -> void:
 		db += SoundMap.attenuation_db(_camera_distance(pos))
 		if db == -INF:
 			return
-	if not _limiter.allow(sound, Time.get_ticks_msec() / 1000.0, float(cfg["min_interval"])):
+	var now := Time.get_ticks_msec() / 1000.0
+	if not _limiter.allow(sound, now, float(cfg["min_interval"])):
 		return
+	if cfg["pos"]:
+		_budget.max_starts = WORLD_STARTS_REDUCED if bool(Settings.get_value("reduce_effects")) else WORLD_STARTS
+		if not _budget.allow(now):
+			return
 	for p in _pool:
 		if not p.playing:
 			p.stream = _streams[sound]
