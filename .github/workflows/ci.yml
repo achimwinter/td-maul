@@ -26,6 +26,8 @@ jobs:
           else
             echo "Noch keine Tests vorhanden (wird ab M1 Pflicht)."
           fi
+      - name: Build-ID schreiben
+        run: echo -n "$GITHUB_SHA" | cut -c1-8 > game/build_id.txt
       - name: Web-Export Smoke
         run: |
           mkdir -p build

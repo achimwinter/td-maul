@@ -1,0 +1,56 @@
+// Web-Smoke-Test: laedt den Export unter GAME_URL in headless Chrome, prueft Konsolenfehler und
+// dass die Godot-Engine startet (Canvas sichtbar, Ladebalken weg). Optional Screenshot: SHOT=/pfad.png
+// Aufruf: python3 -m http.server -d build 8000 &  GAME_URL=http://localhost:8000/index.html node tools/web/smoke.mjs
+// Node >= 22, Chrome (CHROME_BIN, Standard: Playwright-Cache). Exit 1 bei Fehlern.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+const CHROME = process.env.CHROME_BIN || process.env.HOME + '/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome';
+const URL = process.env.GAME_URL || 'http://localhost:8000/index.html';
+const PORT = 9351;
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'td-smoke-'));
+const p = spawn(CHROME, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
+  '--remote-debugging-port=' + PORT, '--user-data-dir=' + dir, '--window-size=1280,720', 'about:blank'], { stdio: 'ignore' });
+let targets;
+for (let i = 0; i < 50; i++) {
+  try { targets = await (await fetch(`http://localhost:${PORT}/json`)).json(); if (targets.find(t => t.type === 'page')) break; } catch {}
+  await sleep(200);
+}
+const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
+await new Promise(r => ws.addEventListener('open', r));
+let id = 0; const pending = new Map(); const errors = [];
+ws.addEventListener('message', (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error')
+    errors.push(m.params.args.map(a => a.value ?? a.description).join(' '));
+  if (m.method === 'Runtime.exceptionThrown') errors.push('EXC ' + JSON.stringify(m.params.exceptionDetails.exception?.description));
+  if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errors.push('LOG ' + m.params.entry.text + ' ' + (m.params.entry.url || ''));
+});
+const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
+await send('Page.navigate', { url: URL });
+const ev = async (x) => (await send('Runtime.evaluate', { expression: x, returnByValue: true })).result?.result?.value;
+let ok = false; const t0 = Date.now();
+while (Date.now() - t0 < 90000) {
+  await sleep(1000);
+  ok = await ev("(()=>{const c=document.querySelector('canvas');return !!c && c.width>0 && getComputedStyle(c).display!=='none' && !document.getElementById('status')?.offsetParent})()");
+  if (ok) break;
+}
+await sleep(4000);
+console.log(`Canvas bereit: ${ok} nach ${Date.now() - t0} ms; Titel: ${await ev('document.title')}`);
+if (process.env.SOLO) {   // Solo-Start anklicken (Menue-Button bei 1280x720-Viewport), Kartengenerierung abwarten
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+    await send('Input.dispatchMouseEvent', { type, x: 640, y: 244, button: 'left', clickCount: 1 });
+  await sleep(Number(process.env.SOLO) * 1000);
+}
+if (process.env.SHOT) {
+  const r = await send('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync(process.env.SHOT, Buffer.from(r.result.data, 'base64'));
+}
+const bad = errors.filter(e => !/GPU stall|swiftshader/i.test(e));
+console.log('Konsolenfehler:', bad.length ? bad : 'keine');
+p.kill();
+process.exit(ok && bad.length === 0 ? 0 : 1);

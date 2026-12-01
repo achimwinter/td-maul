@@ -14,3 +14,6 @@ build/*
 # Agent-Worktrees und lokale Python-venv
 .claude/worktrees/
 .venv/
+
+# CI-generierte Build-Kennung (Git-Hash), siehe docs/RELEASE.md
+game/build_id.txt
