@@ -83,6 +83,9 @@ func _next_phase() -> void:
 	var cv = ctl.get("view")
 	if cv != null:
 		cv.visible = ph[1]
+		var hide := param("hide", "")   # Diagnose: ?hide=terrain|fx|particles blendet Teile der Ansicht aus
+		if hide != "":
+			cv.get("_" + hide).visible = false
 	var hud = ctl.get("hud")
 	if hud != null:
 		hud.visible = ph[2]
