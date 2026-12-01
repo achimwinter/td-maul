@@ -27,7 +27,8 @@ func test_gold_of_other_players_and_ready_state() -> void:
 	_de()
 	var w := MazeUtil.default_world(2)
 	w.set_roster([0, 1, 2])
-	assert_eq(HudModel.others_gold_text(w, 0), "S2: 100 · S3: 100")
+	var g: int = w.rules["start_gold"]
+	assert_eq(HudModel.others_gold_text(w, 0), "S2: %d · S3: %d" % [g, g])
 	var rs := HudModel.ready_state(w, 1)
 	assert_true(rs["visible"] and not rs["pressed"])
 	assert_eq(rs["text"], "Bereit (0/3)")

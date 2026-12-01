@@ -82,9 +82,9 @@ func _write(path: String, text: String) -> void:
 	f.store_string(text)
 
 func _csv(rows: Array) -> String:
-	var out := "faction,strategy,seed,wave,kills,seconds,capped,won,lives,towers,path_len,first_leak_wave\n"
+	var out := "faction,strategy,seed,wave,kills,seconds,capped,won,lives,towers,path_len,first_leak_wave,gold_med,gold_late,air_leaks\n"
 	for r in rows:
-		out += "%s,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n" % [r["faction"], r["strategy"], r["seed"], r["wave"], r["kills"], r["ticks"] / 20, 1 if r["capped"] else 0, 1 if r["won"] else 0, r["lives"], r["towers"], r["path_len"], r["first_leak"]]
+		out += "%s,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n" % [r["faction"], r["strategy"], r["seed"], r["wave"], r["kills"], r["ticks"] / 20, 1 if r["capped"] else 0, 1 if r["won"] else 0, r["lives"], r["towers"], r["path_len"], r["first_leak"], r["gold_med"], r["gold_late"], r["air_leaks"]]
 	return out
 
 static func _median(a: Array) -> int:
@@ -96,16 +96,18 @@ static func _median(a: Array) -> int:
 
 func _markdown(rows: Array, names: Array, factions: Array, max_ticks: int) -> String:
 	var out := "### Bot-Lauf (Limit %d Min Sim-Zeit)\n\n" % (max_ticks / 1200)
-	out += "| Fraktion | Strategie | Seeds | Welle med | min | max | Kills med | Leben med | Tuerme med | Weglaenge med | Siege | Limit erreicht |\n"
-	out += "|---|---|---|---|---|---|---|---|---|---|---|---|\n"
+	out += "| Fraktion | Strategie | Seeds | Welle med | min | max | Kills med | Leben med | Tuerme med | Weglaenge med | Siege | Limit erreicht | Gold vor Welle med | Gold letztes Drittel med | Verlust in Flieger-Wellen |\n"
+	out += "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
 	for fac in factions:
 		for s in names:
 			var rs := rows.filter(func(r): return r["strategy"] == s and r["faction"] == fac)
 			var w := rs.map(func(r): return r["wave"])
-			out += "| %s | %s | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d |\n" % [fac if fac != "" else "neutral", s, rs.size(), _median(w), w.min(), w.max(),
+			out += "| %s | %s | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d |\n" % [fac if fac != "" else "neutral", s, rs.size(), _median(w), w.min(), w.max(),
 				_median(rs.map(func(r): return r["kills"])), _median(rs.map(func(r): return r["lives"])),
 				_median(rs.map(func(r): return r["towers"])), _median(rs.map(func(r): return r["path_len"])),
-				rs.filter(func(r): return r["won"]).size(), rs.filter(func(r): return r["capped"]).size()]
+				rs.filter(func(r): return r["won"]).size(), rs.filter(func(r): return r["capped"]).size(),
+				_median(rs.map(func(r): return r["gold_med"])), _median(rs.map(func(r): return r["gold_late"])),
+				rs.map(func(r): return r["air_leaks"]).reduce(func(a, b): return a + b, 0)]
 	return out
 
 ## Wendet `pfad=wert` auf rules/shop an. Alle Schluessel inkl. des letzten muessen existieren (Tippfehler
