@@ -9,11 +9,15 @@ static func from_int(v: int) -> int:
 	return v * ONE
 
 ## Obergrenze für saturierende Werte (HP, Preise, Schaden, EXP-Schwellen): 2^40.
-## Mit Promille-Faktoren bis 2^22 passt `v * permille` sicher in int64.
+## `v * permille` passt in int64, solange permille < 2^23 (2^40 * 2^23 = 2^63) - harte Grenze.
 const SAT := 1 << 40
 
+## Obergrenze für Promille-Faktoren in Daten (rules/shop): bewusst 2^22, also Faktor 2 Sicherheitsabstand
+## zur harten Grenze 2^23. `SimWorld.data_error` lehnt Daten darüber ab.
+const PERMILLE_MAX := 1 << 22
+
 ## Rundet zur Null (GDScript-Integerdivision), also asymmetrisch zu negativen Werten. Kein Überlaufschutz:
-## nur für kleine Operanden (|a * b| < 2^63) verwenden, sonst `mulpermille`/`mul_sat`.
+## nur für kleine Operanden (|a * b| < 2^63) verwenden; für Promille-Faktoren `mulpermille`.
 static func mul(a: int, b: int) -> int:
 	return (a * b) / ONE
 
@@ -23,11 +27,8 @@ static func div(a: int, b: int) -> int:
 		return 0
 	return (a * ONE) / b
 
-## Begrenzt v auf [-SAT, SAT].
-static func clamp_sat(v: int) -> int:
-	return clampi(v, -SAT, SAT)
-
-## v * permille / 1000, abgerundet, saturiert bei SAT (nur für v >= 0, 0 <= permille < 2^22).
+## v * permille / 1000, abgerundet, saturiert bei SAT (nur für v >= 0 und 0 <= permille < 2^23; Daten sind auf Fx.PERMILLE_MAX = 2^22 begrenzt,
+## bei größeren Faktoren läuft das Produkt über int64 und der Wert wird negativ).
 static func mulpermille(v: int, permille: int) -> int:
 	return mini(mini(v, SAT) * permille / 1000, SAT)
 

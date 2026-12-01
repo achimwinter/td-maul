@@ -30,7 +30,7 @@ func step(world: SimWorld) -> void:
 	if target == null:
 		return
 	last_target = Vector2i(target.x, target.y)
-	var dmg := damage * world.damage_permille(mode) / 1000
+	var dmg := Fx.mulpermille(damage, world.damage_permille(mode))   # saturiert (damage <= 2^40)
 	if mode == "area":
 		for e in world.enemies_in_radius(target.x, target.y, radius_fx):
 			e.take_damage(world, dmg)   # Schaden ist kommutativ => Reihenfolge egal

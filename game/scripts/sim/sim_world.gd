@@ -57,6 +57,9 @@ func _init(p_seed: int) -> void:
 
 ## Spiel aus Regeldaten aufbauen (data/rules.json): Karte generieren, Startwerte, Wellen.
 func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
+	var data_err := data_error(p_rules, p_shop)
+	if data_err != "":
+		push_error("Ungueltige Spieldaten: " + data_err)   # nicht abbrechen (Tests nutzen Grenzwerte), aber laut
 	rules = p_rules
 	_content_hash = 0
 	shop_defs = p_shop
@@ -71,6 +74,38 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 	exp_needed = rules["levels"]["exp_base"]
 	base_hp = rules["base_hp"]
 	director = add_entity(WaveDirector.new(rules["wave"])) as WaveDirector
+
+## Prueft Daten auf Ueberlauf-Obergrenzen (Fixed-Point-Sicherheit, ADR-0008): Promille-Faktoren < Fx.PERMILLE_MAX,
+## Betraege/Werte <= Fx.SAT (2^40), Reichweiten <= Building.RANGE_CAP. Gibt "" zurueck, wenn alles passt,
+## sonst die erste Verletzung. Untergrenzen/Semantik pruefen die Datentests.
+static func data_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
+	var checks: Array = []   # [Pfad, Wert, ist_promille, Grenze]
+	for sec in ["wave", "upgrades", "levels", "enemy"]:
+		var d: Dictionary = p_rules.get(sec, {})
+		for k in d:
+			if d[k] is int:
+				checks.append(["%s.%s" % [sec, k], d[k], str(k).ends_with("_permille")])
+	for k in ["start_gold", "base_hp"]:
+		if p_rules.get(k) is int:
+			checks.append([k, p_rules[k], false])
+	for o in p_rules.get("levelup", {}).get("options", []):
+		if o is Dictionary and o.get("amount") is int:
+			checks.append(["levelup.%s.amount" % o.get("id", "?"), o["amount"], o.get("effect") == "damage"])
+	for id in p_shop:
+		var sd: Dictionary = p_shop[id]
+		for k in sd:
+			if sd[k] is int:
+				var cap := Building.RANGE_CAP if k in ["range", "radius"] else Fx.SAT
+				if k in ["range", "radius"] and sd[k] > cap:
+					return "shop.%s.%s > %d" % [id, k, cap]
+				checks.append(["shop.%s.%s" % [id, k], sd[k], str(k).ends_with("_permille")])
+	for c in checks:
+		var v: int = c[1]
+		if v < 0 or v > Fx.SAT:
+			return "%s ausserhalb [0, 2^40]: %d" % [c[0], v]
+		if c[2] and v >= Fx.PERMILLE_MAX:
+			return "%s (Promille) >= 2^22: %d" % [c[0], v]
+	return ""
 
 ## Aktueller Preis eines Shop-Gegenstands (exponentiell je Kauf, ganzzahlig).
 ## Rein lesend (kein Cache-Schreiben).

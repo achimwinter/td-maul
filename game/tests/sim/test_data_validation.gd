@@ -129,3 +129,28 @@ func test_tower_modes_have_shop_entry() -> void:
 		if shop[id]["kind"] == "tower":
 			modes[shop[id]["mode"]] = true
 	assert_true(modes.has("single") and modes.has("area"))
+
+func test_data_has_overflow_safe_upper_bounds() -> void:
+	## Promille < 2^22, Betraege <= 2^40 (Fx.mulpermille-Vorbedingung, #109)
+	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	var shop: Dictionary = Registry.load_dir("res://data/shop")
+	assert_eq(SimWorld.data_error(r, shop), "")
+
+func test_data_error_rejects_overflowing_values() -> void:
+	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	var shop: Dictionary = Registry.load_dir("res://data/shop")
+	var bad := r.duplicate(true)
+	bad["wave"]["hp_growth_permille"] = 8388608   # 2^23: mulpermille laeuft ueber
+	assert_true(SimWorld.data_error(bad, shop) != "")
+	bad = r.duplicate(true)
+	bad["wave"]["hp0"] = Fx.SAT + 1
+	assert_true(SimWorld.data_error(bad, shop) != "")
+	bad = r.duplicate(true)
+	bad["levelup"]["options"][2]["amount"] = Fx.PERMILLE_MAX
+	assert_true(SimWorld.data_error(bad, shop) != "")
+	var bad_shop := shop.duplicate(true)
+	bad_shop["single"]["cost_growth_permille"] = 1 << 30
+	assert_true(SimWorld.data_error(r, bad_shop) != "")
+	bad_shop = shop.duplicate(true)
+	bad_shop["single"]["range"] = Building.RANGE_CAP + 1
+	assert_true(SimWorld.data_error(r, bad_shop) != "")
