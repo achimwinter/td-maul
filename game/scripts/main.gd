@@ -22,14 +22,16 @@ func _ready() -> void:
 	UiPrefs.apply_all()
 	get_window().size_changed.connect(UiPrefs.refresh_scale)
 	RenderingServer.set_default_clear_color(Color(0.08, 0.10, 0.12))
+	var mode := Game.current_mode()
 	runner = LevelRunner.new()
+	runner.mode = mode
 	add_child(runner)
-	view = WorldView.new()
+	view = mode.create_view() as WorldView
 	add_child(view)
 	cam = CameraRig.new()
 	add_child(cam)
 	cam.make_current()
-	hud = Hud.new()
+	hud = mode.create_hud() as Hud
 	add_child(hud)
 	hud.setup(runner)
 	view.setup(runner)
@@ -58,7 +60,7 @@ func _ready() -> void:
 	pause_menu.setup(options_menu, help_panel)
 	pause_menu.tutorial_available = true
 	pause_menu.tutorial_requested.connect(func(): _new_game(true))
-	tutorial = Tutorial.new()
+	tutorial = mode.create_tutorial() as Tutorial
 	add_child(tutorial)
 	pause_menu.closed.connect(_on_pause_closed)
 	pause_menu.menu_requested.connect(_back_to_menu)
@@ -144,7 +146,7 @@ func _new_coop(info: Dictionary) -> void:
 	menu.visible = false
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var w := LockstepSession.build_world(info)   # Seed + Regeln vom Host
+	var w := LockstepSession.build_world(info, runner.mode)   # Seed + Regeln vom Host
 	if w == null:
 		_loading.visible = false
 		Net.shutdown()

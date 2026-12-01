@@ -7,10 +7,15 @@ extends Node
 signal world_created
 signal build_rejected(reason: String, cell: Vector2i)   ## eigener Bauversuch wurde von der Sim abgelehnt (Anzeige)
 
-const TICK_DT := 1.0 / SimWorld.TICKS_PER_SECOND
+const TICK_DT := 1.0 / SimBase.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME := 8
 
+var mode: GameMode             ## Spielmodus (ADR-0019); Standard: ModeRegistry.default_mode()
+## Welt in Maul-Typ (Darstellung/HUD des Maul-Modus greifen typisiert darauf zu). Fuer andere Modi
+## ist sie null; Modus-neutraler Zugriff ueber `sim` (SimBase). Rogue-Darstellung castet `sim` selbst.
 var world: SimWorld
+var sim: SimBase:
+	get: return world
 var speed := 1:                ## 0 = Pause, 1..3 = Geschwindigkeit (im Koop fix 1, ADR-0014)
 	set(v):
 		speed = 1 if (tick_source != null and tick_source.is_networked()) else v
@@ -27,10 +32,13 @@ var _shop: Dictionary
 ## So laeuft auch der Dev-Pfad ueber Regeldaten statt ueber Schreibzugriffe auf die Welt (ADR-0005).
 ## Gibt false zurueck (keine Welt), wenn die Spieldaten ungueltig sind (#6).
 func start(seed_value: int, rules_override: Dictionary = {}) -> bool:
+	if mode == null:
+		mode = ModeRegistry.default_mode()
+	mode.register_commands()
 	if _rules.is_empty():
-		_rules = Registry.load_json("res://data/maul/rules.json")
-		_shop = Registry.load_dir("res://data/maul/shop")
-	world = SimWorld.new(seed_value)
+		_rules = mode.load_rules()
+		_shop = mode.load_shop()
+	world = mode.create_world(seed_value) as SimWorld
 	var r := _rules.duplicate(true)
 	r.merge(rules_override, true)
 	if not world.setup(r, _shop):
@@ -47,9 +55,10 @@ func start(seed_value: int, rules_override: Dictionary = {}) -> bool:
 	return true
 
 ## Koop-Spiel: Welt wurde aus dem Start-Handshake gebaut (LockstepSession.build_world).
-func start_coop(session: LockstepSession, w: SimWorld) -> void:
+func start_coop(session: LockstepSession, w: SimBase) -> void:
 	_detach_session()
-	world = w
+	mode = session.mode
+	world = w as SimWorld
 	tick_source = session
 	local_player = session.local_player()
 	session.world_replaced.connect(_on_world_replaced)
@@ -68,8 +77,8 @@ func _detach_session() -> void:
 	if ls != null and ls.world_replaced.is_connected(_on_world_replaced):
 		ls.world_replaced.disconnect(_on_world_replaced)
 
-func _on_world_replaced(w: SimWorld) -> void:
-	world = w
+func _on_world_replaced(w: SimBase) -> void:
+	world = w as SimWorld
 	_acc = 0.0
 	world_created.emit()
 

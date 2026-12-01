@@ -24,7 +24,8 @@ func open(as_host: bool, p_rules: Dictionary, p_shop: Dictionary) -> String:
 		transport.open_host(signaling)
 	else:
 		transport.open_client(signaling)
-	session = LockstepSession.new(transport, SimWorld.content_hash_of(p_rules, p_shop))
+	var mode := ModeRegistry.get_mode(Game.mode_id)
+	session = LockstepSession.new(transport, mode.content_hash(p_rules, p_shop), mode)
 	return ""
 
 func shutdown() -> void:

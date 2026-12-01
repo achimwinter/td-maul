@@ -9,7 +9,7 @@ extends TickSource
 
 signal roster_changed
 signal started(info: Dictionary)          ## Start-Handshake abgeschlossen: Welt bauen, attach_world()
-signal world_replaced(new_world: SimWorld)
+signal world_replaced(new_world: SimBase)
 signal peer_lost(player_id: int)
 signal desync_detected(tick: int, player_id: int)
 signal resynced(tick: int)
@@ -39,6 +39,7 @@ const FROM_HOST: Array[String] = ["welcome", "roster", "reject", "ping", "start"
 const FROM_CLIENT: Array[String] = ["hello", "pong", "in", "hash", "snap_req", "bye"]
 
 var transport: Transport
+var mode: GameMode               ## Spielmodus (ADR-0019): Pflichtfelder, Datenpruefung, Welt, Commands
 var phase := Phase.LOBBY
 var players: Array[int] = []     ## verbundene Spieler-IDs (Host = 0)
 var lost_players: Array[int] = []
@@ -68,13 +69,14 @@ var _resync_since := 0
 var rejected_local := 0             ## lokal abgelehnte Commands (Queue voll)
 var dropped_messages := 0           ## verworfene/ungueltige Netznachrichten (Diagnose)
 
-func _init(p_transport: Transport, p_content_hash: int) -> void:
+func _init(p_transport: Transport, p_content_hash: int, p_mode: GameMode = null) -> void:
 	transport = p_transport
 	_content = p_content_hash
+	mode = p_mode if p_mode != null else ModeRegistry.default_mode()
 	transport.peer_connected.connect(_on_peer_connected)
 	transport.peer_disconnected.connect(_on_peer_disconnected)
 	transport.message.connect(_on_message)
-	CommandCatalog.register_all()
+	mode.register_commands()
 	if transport.is_host():
 		players = [0]
 	input_delay = 4
@@ -146,7 +148,7 @@ func try_step() -> bool:
 func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int = -1) -> bool:
 	if not is_host() or phase != Phase.LOBBY or players.size() < 1:
 		return false
-	var data_err := SimWorld.data_error(p_rules, p_shop)
+	var data_err := mode.data_error(p_rules, p_shop)
 	if data_err != "":
 		_fail(tr("Ungueltige Spieldaten (Start abgebrochen): %s") % data_err)
 		return false
@@ -155,21 +157,22 @@ func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int
 	input_delay = delay if delay >= 0 else _auto_delay()
 	phase = Phase.STARTING
 	var info := {"seed": p_seed, "rules": rules, "shop": shop, "delay": input_delay,
-		"players": players.duplicate(), "content": SimWorld.content_hash_of(rules, shop)}
+		"players": players.duplicate(), "content": mode.content_hash(rules, shop)}
 	_broadcast({"k": "start", "info": info})
 	started.emit(info)
 	return true
 
 ## Baut die Welt aus dem Start-Handshake (Runner/Tests). `null`, wenn die Daten ungueltig sind (#6).
-static func build_world(info: Dictionary) -> SimWorld:
-	var w := SimWorld.new(info["seed"])
+static func build_world(info: Dictionary, p_mode: GameMode = null) -> SimBase:
+	var m := p_mode if p_mode != null else ModeRegistry.default_mode()
+	var w := m.create_world(info["seed"])
 	if not w.setup(info["rules"].duplicate(true), info["shop"]):
 		return null
 	w.set_roster(info["players"])   # Bereit-Abstimmung: nur die Teilnehmer
 	return w
 
 ## Nach started(): fertig gebaute Welt uebergeben. Startet den Lockstep.
-func attach_world(w: SimWorld) -> void:
+func attach_world(w: SimBase) -> void:
 	world = w
 	phase = Phase.RUNNING
 	_published = 0
@@ -182,7 +185,7 @@ func _auto_delay() -> int:
 	var worst := 0
 	for p in rtt_ms:
 		worst = maxi(worst, rtt_ms[p])
-	var ticks := 2 + int(ceil(float(worst) / (1000.0 / SimWorld.TICKS_PER_SECOND)))
+	var ticks := 2 + int(ceil(float(worst) / (1000.0 / SimBase.TICKS_PER_SECOND)))
 	return clampi(ticks, 4, 12)
 
 # --- Poll ----------------------------------------------------------------------------
@@ -387,14 +390,14 @@ func _on_start(m: Dictionary) -> void:
 	if not _valid_start(info):
 		_fail(tr("Ungueltiger Start (Protokollfehler)."))
 		return
-	if SimWorld.content_hash_of(info["rules"], info["shop"]) != info["content"]:
+	if mode.content_hash(info["rules"], info["shop"]) != info["content"]:
 		_fail(tr("Regeldaten des Hosts sind beschaedigt (Hash)."))
 		return
 	# Der Client prueft gegen SEINE Daten, nicht nur gegen die Selbstauskunft des Hosts (#143).
 	if info["content"] != _content:
 		_fail(tr("Unterschiedliche Spielversion oder Daten. Beide Seiten brauchen denselben Stand."))
 		return
-	var data_err := SimWorld.data_error(info["rules"], info["shop"])
+	var data_err := mode.data_error(info["rules"], info["shop"])
 	if data_err != "":
 		_fail(tr("Ungueltige Spieldaten des Hosts: %s") % data_err)
 		return
@@ -413,7 +416,7 @@ static func _valid_roster(arr: Variant) -> bool:
 			return false
 	return true
 
-static func _valid_start(info: Dictionary) -> bool:
+func _valid_start(info: Dictionary) -> bool:
 	if not (info.get("seed") is int and info.get("delay") is int and info.get("content") is int):
 		return false
 	if info["delay"] < MIN_DELAY or info["delay"] > MAX_DELAY:
@@ -422,7 +425,7 @@ static func _valid_start(info: Dictionary) -> bool:
 		return false
 	if not _valid_roster(info.get("players")) or info["players"].is_empty():
 		return false
-	for key in ["map", "wave", "enemy_types", "start_gold", "lives", "players", "sell_permille"]:
+	for key in mode.rules_required_keys():
 		if not info["rules"].has(key):
 			return false
 	return true
@@ -510,7 +513,7 @@ func _on_snap_chunk(m: Dictionary) -> void:
 	if not d is Dictionary:
 		_fail(tr("Resync fehlgeschlagen: Snapshot ungueltig."))
 		return
-	var w := SimWorld.from_dict(d, rules.duplicate(true), shop)
+	var w := mode.world_from_dict(d, rules.duplicate(true), shop)
 	if w == null:
 		_fail(tr("Resync fehlgeschlagen: Snapshot ungueltig."))
 		return

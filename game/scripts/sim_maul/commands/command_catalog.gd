@@ -1,10 +1,11 @@
 class_name CommandCatalog
 extends RefCounted
-## Registriert alle Command-Typen für die Deserialisierung (Koop). Neue Commands hier eintragen.
+## Command-Typen des Maul-Modus fuer die Deserialisierung (Koop). Neue Commands hier eintragen.
+## Den Katalog je Modus liefert `GameMode.command_catalog()` (ADR-0019).
+
+static func scripts() -> Array[GDScript]:
+	return [BuildCommand, SellCommand, ReadyCommand, KeepCommand, CombineCommand]
 
 static func register_all() -> void:
-	Command.register(BuildCommand)
-	Command.register(SellCommand)
-	Command.register(ReadyCommand)
-	Command.register(KeepCommand)
-	Command.register(CombineCommand)
+	for s in scripts():
+		Command.register(s)

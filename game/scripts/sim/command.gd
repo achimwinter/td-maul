@@ -10,6 +10,10 @@ var seq: int = 0      ## Reihenfolge pro Spieler und Tick (Tie-Breaker)
 
 static var _registry: Dictionary = {}  # type_name -> GDScript
 
+## Registry leeren (Moduswechsel, ADR-0019): danach nur Typen des aktiven Modus.
+static func reset_registry() -> void:
+	_registry.clear()
+
 static func register(script: GDScript) -> void:
 	_registry[script.new().type_name()] = script
 
@@ -17,7 +21,7 @@ func type_name() -> String:
 	return "base"
 
 ## Wirkung auf die Welt. Muss deterministisch sein.
-func apply(_world: SimWorld) -> void:
+func apply(_world: SimBase) -> void:
 	pass
 
 func to_dict() -> Dictionary:

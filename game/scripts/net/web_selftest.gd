@@ -37,7 +37,7 @@ func start(p_role: String) -> void:
 		JavaScriptBridge.eval("window.__code = '%s'" % code))
 	Net.transport.failed.connect(func(t: String): _result({"error": t}))
 	session.failed.connect(func(t: String): _result({"error": t}))
-	session.started.connect(func(info: Dictionary): session.attach_world(LockstepSession.build_world(info)))
+	session.started.connect(func(info: Dictionary): session.attach_world(LockstepSession.build_world(info, session.mode)))
 	if role == "host":
 		Net.transport.prepare_slot()
 
