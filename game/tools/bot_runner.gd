@@ -9,13 +9,14 @@ extends SceneTree
 ##   --csv=PFAD           Einzelspiele als CSV schreiben
 ##   --md=PFAD            Markdown-Auswertung zusaetzlich in Datei schreiben
 ##   --levelup=a,b,c,d    Level-up-Prioritaet ueberschreiben (Ablation), Strategie-Name bekommt Suffix
+##   --bot=k=v,...        Bot-Parameter ueberschreiben (Ablation): upgrade_share, switch_wave, w_single/w_area/w_gold_gen/w_exp_gen
 ##   --set=a.b=v,c.d=v    rules.json-Werte fuer Szenarien ueberschreiben (nur Laufzeit, Daten bleiben unveraendert)
 ##   --verbose            jedes Spiel einzeln ausgeben
 
 const BotScript := preload("res://tools/bot.gd")
 
 func _init() -> void:
-	var opts := {"seeds": "10", "seed-base": "1000", "strategy": "all", "max-minutes": "40", "csv": "", "md": "", "levelup": "", "set": ""}
+	var opts := {"seeds": "10", "seed-base": "1000", "strategy": "all", "max-minutes": "40", "csv": "", "md": "", "levelup": "", "set": "", "bot": ""}
 	var verbose := false
 	for a in OS.get_cmdline_user_args():
 		if a == "--verbose":
@@ -40,6 +41,9 @@ func _init() -> void:
 	var overrides := {}
 	if opts["levelup"] != "":
 		overrides["levelup"] = Array(String(opts["levelup"]).split(","))
+	for kv in String(opts["bot"]).split(",", false):
+		var parts := kv.split("=")
+		overrides[parts[0]] = int(parts[1])
 	for s in names:
 		if not BotScript.STRATEGIES.has(s):
 			printerr("Unbekannte Strategie: %s" % s)
