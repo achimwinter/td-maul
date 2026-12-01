@@ -35,7 +35,11 @@
 | `data/` | `towers/`, `enemies/`, `waves/`, `relics/`, `events/`, `maps/` |
 | `tests/` | GUT/gdUnit4: Sim-Tests headless, Determinismus-Test (gleicher Seed+Commands = gleicher Hash) |
 
+## Zwei Spielmodi (ADR-0019, im Umbau)
+Zielbild: gemeinsam `core/`, `net/`, `audio/`, `sim/{command,state_hash,fx,sim_base}`, `view/` (CameraRig, ParticleFx, Art), `ui/` (UiTheme, Menü); je Modus `sim_<modus>/`, `view_<modus>/`, `ui_<modus>/`, `data/<modus>/`; `modes/` (`GameMode`, `ModeRegistry`) verbindet sie. Bis PR 2 liegt alles noch in den alten Pfaden (nur Maul aktiv). Details/Layout: `docs/MIGRATION_ZWEI_MODI.md`.
+
 ## Abhängigkeitsregeln
+- Zielregeln mit Modi: `modes/` darf `sim_*`, `view_*`, `ui_*` kennen; `sim_*` kennen weder `modes/` noch einander; `net/` kennt nur `SimBase`/`Command`.
 - `sim/*` darf nur `core/` und `data/` kennen.
 - `view/`, `ui/` dürfen `sim/` lesen, aber nur via Commands schreiben.
 - `net/` kennt `sim/Command` und `core/`, nichts aus `view/`/`ui/`.

@@ -23,4 +23,4 @@
 - `.github/workflows/deploy.yml` baut bei Push auf `main` und deployt auf Pages
 
 ## Spielidee
-Siehe `CORE_IDEA.md` (verbindlich) und `docs/DESIGN.md` (Umsetzung/Annahmen).
+Zwei Spielmodi (ADR-0019). Siehe `CORE_IDEA.md` (Maul, verbindlich), `docs/design/CORE_IDEA_ROGUE_ARCHIV.md` (Rogue, verbindlich für diesen Modus) und `docs/DESIGN.md` (Umsetzung/Annahmen).
