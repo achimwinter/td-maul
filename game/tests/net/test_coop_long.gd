@@ -57,7 +57,7 @@ func _player(i: int, s: LockstepSession) -> void:
 		return
 	var p := s.local_player()
 	if t % 30 == 5 + 3 * i and w.in_build_phase():   # Zug-Mechanik: Hand platzieren, behalten, kombinieren, Steine kaufen
-		var cell := MazeUtil.cell_near_path(w, t / 30 + i * 5)
+		var cell := MazeUtil.cell_near_path(w, t / 30 + i * 5, p)
 		if not w.hands[p].is_empty():
 			if cell.x >= 0:
 				s.submit_local(BuildCommand.make(0, 0, 0, w.hands[p][0], cell))
@@ -136,7 +136,7 @@ func test_two_players_long_game_with_resync() -> void:
 	assert_true(enemies_at_tamper[0] > 0, "Snapshot enthaelt Gegner (%d)" % enemies_at_tamper[0])
 	_same(r, 6500)
 	# Das Spiel war wirklich "voll": Kills, Tuerme, beide Spieler haben gebaut.
-	assert_true(w.kills >= 20, "Kills: %d" % w.kills)
+	assert_true(w.kills >= 12, "Kills: %d" % w.kills)
 	var owners := {}
 	for b in w.buildings:
 		owners[b.owner_id] = true

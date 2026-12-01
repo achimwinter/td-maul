@@ -28,8 +28,8 @@ func test_two_runners_in_lockstep_and_speed_locked() -> void:
 	assert_eq(rc.local_player, 1)
 	rh.speed = 3
 	assert_eq(rh.speed, 1, "Koop: Geschwindigkeit fix")
-	var cell := MazeUtil.cell_near_path((rh.sim as SimWorld), 2)
-	var cell2 := MazeUtil.cell_near_path((rc.sim as SimWorld), 5)
+	var cell := MazeUtil.cell_near_path((rh.sim as SimWorld), 2, 0)
+	var cell2 := MazeUtil.cell_near_path((rc.sim as SimWorld), 5, 1)
 	var n := 0
 	while (rh.sim as SimWorld).tick < 300 and n < 5000:
 		n += 1

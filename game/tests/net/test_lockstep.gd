@@ -68,9 +68,9 @@ func _buyer(i: int, s: LockstepSession) -> void:
 	var w := s.world
 	var t := w.tick
 	if t % 40 == 3 + i and t > 0:
-		var cell := MazeUtil.cell_near_path(w, t / 40)
+		var p := s.local_player()
+		var cell := MazeUtil.cell_near_path(w, t / 40, p)
 		if cell.x >= 0:
-			var p := s.local_player()
 			var item: String = w.hands[p][0] if not w.hands[p].is_empty() else "stone"
 			s.submit_local(BuildCommand.make(0, 0, 0, item, cell))
 			if w.hands[p].is_empty() and not w.drawn[p].is_empty():
@@ -185,7 +185,7 @@ func test_commands_roundtrip_matches_solo_execution() -> void:
 	var log := []
 	var hook := func(i: int, s: LockstepSession):
 		if i == 0 and s.world.tick == 30 and log.is_empty():
-			var c := BuildCommand.make(0, 0, 0, "single", MazeUtil.cell_near_path(s.world, 3))
+			var c := BuildCommand.make(0, 0, 0, "single", MazeUtil.cell_near_path(s.world, 3, 0))
 			log.append(c.cell)
 			s.submit_local(c)
 	_play(r, 200, hook)

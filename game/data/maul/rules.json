@@ -12,6 +12,7 @@
       [15, 2, 23, 9],
       [3, 8, 10, 13]
     ],
+    "areas": { "layout": "stripes", "min_cells": 20 },
     "rocks": { "walls": 4, "wall_min": 6, "wall_max": 12, "gap": 2, "blobs": 6, "blob_max": 3 }
   },
   "start_gold": 100,

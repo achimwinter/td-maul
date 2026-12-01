@@ -46,10 +46,13 @@ static func wall_row(w: SimWorld, y: int, x0: int, x1: int) -> int:
 
 ## Kachel neben dem aktuellen kuerzesten Weg (Index `k` entlang des Weges), (-1, -1) wenn keine frei ist.
 ## Nur lesend auf der Welt: auf allen Peers identisch (deterministisch).
-static func cell_near_path(w: SimWorld, k: int) -> Vector2i:
+static func cell_near_path(w: SimWorld, k: int, player := -1) -> Vector2i:
 	var path := w.map.path_cells()
-	var c := path[(6 + k * 2) % path.size()]
-	for d in Pathing.DIRS:
-		if w.can_build_at(c + d):
-			return c + d
+	for off in path.size():
+		var c := path[(6 + k * 2 + off) % path.size()]
+		for d in Pathing.DIRS:
+			if w.can_build_at(c + d) and (player < 0 or w.map.area_allows(player, c + d)):
+				return c + d
+		if player < 0:
+			break
 	return Vector2i(-1, -1)
