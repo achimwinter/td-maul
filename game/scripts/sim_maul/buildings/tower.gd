@@ -9,6 +9,9 @@ var mode: String
 var damage: int
 var range_fx: int
 var radius_fx: int
+var damage_type := "physical"      ## "physical" (Ruestung wirkt) | "magic" (ignoriert Ruestung), Daten
+var category := ""                 ## single | splash | slow | special (nur Anzeige/Balancing, Daten)
+var faction := ""                  ## spaeter (Paket E): elves | humans | orcs | undead; "" = neutral
 var targets := "ground"            ## Zielart (Daten): "ground" = nur Bodeneinheiten, "both" = Boden und Luft
 var type_id := ""                  ## Turmtyp (single/area/slow/poison/stone), aus den Daten
 var tier := 1                      ## Stufe (Kombinieren: Tier+1)
@@ -27,6 +30,9 @@ func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
 	range_fx = def["range"]
 	radius_fx = def["radius"]
 	targets = def.get("targets", "ground")
+	damage_type = def.get("damage_type", "physical")
+	category = def.get("category", "")
+	faction = def.get("faction", "")
 	type_id = def.get("type", def["id"])
 	tier = def.get("tier", 1)
 	slow_permille = def.get("slow_permille", 0)
@@ -49,9 +55,9 @@ func step(world: SimWorld) -> void:
 	var dmg := mini(damage, Fx.SAT)
 	if mode == "area":
 		for e in world.enemies_in_radius(target.x, target.y, radius_fx, targets == "both"):
-			e.take_damage(world, dmg, owner_id)   # Schaden ist kommutativ; Kill-Gold geht pro Kill an owner_id
+			e.take_damage(world, dmg, owner_id, damage_type == "magic")   # Schaden ist kommutativ; Kill-Gold geht pro Kill an owner_id
 	else:
-		target.take_damage(world, dmg, owner_id)
+		target.take_damage(world, dmg, owner_id, damage_type == "magic")
 		if target.alive:
 			if mode == "slow":
 				target.apply_slow(slow_permille, slow_ticks)
@@ -69,6 +75,7 @@ func identity_strings() -> Array[String]:
 	var a := super.identity_strings()
 	a.append(mode)
 	a.append(targets)
+	a.append(damage_type)
 	return a
 
 func to_dict() -> Dictionary:

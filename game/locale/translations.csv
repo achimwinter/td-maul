@@ -273,3 +273,5 @@ Ziele: nur Boden,Ziele: nur Boden,Targets: ground only
 Flieger: ignoriert Mauern; nur Türme mit Luftziel treffen ihn.,Flieger: ignoriert Mauern; nur Türme mit Luftziel treffen ihn.,Flyer: ignores walls; only towers that can target air hit it.
 Fremder Bereich: hier baut ein anderer Spieler.,Fremder Bereich: hier baut ein anderer Spieler.,Foreign area: another player builds here.
 Dein Bereich,Dein Bereich,Your area
+Schadensart: magisch (ignoriert Rüstung),Schadensart: magisch (ignoriert Rüstung),Damage type: magic (ignores armor)
+Schadensart: physisch (Rüstung wirkt),Schadensart: physisch (Rüstung wirkt),Damage type: physical (armor applies)

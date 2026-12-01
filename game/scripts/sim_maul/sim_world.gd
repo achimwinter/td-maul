@@ -127,6 +127,9 @@ const _TYPE_INTS := {"hp_permille": [1, Fx.SAT], "speed": [1, 1 << 20], "gold": 
 	"armor_permille": [0, 999], "count": [1, 100000]}
 const _SHOP_INTS := ["cost", "cooldown"]
 const _SHOP_TARGETS := ["ground", "both"]
+const _SHOP_DAMAGE_TYPES := ["physical", "magic"]
+const _SHOP_CATEGORIES := ["single", "splash", "slow", "special"]
+const _SHOP_FACTIONS := ["", "elves", "humans", "orcs", "undead"]   ## Fraktionen kommen spaeter (Paket E)
 const _SHOP_MODES := ["single", "area", "slow", "poison", "stone"]
 ## Optionale Turm-Effektwerte mit Bereich (Verlangsamung, Gift).
 const _SHOP_OPT_INTS := {"slow_permille": [0, 900], "slow_ticks": [0, 1 << 16], "poison_dmg": [0, Fx.SAT], "poison_ticks": [0, 1 << 16]}
@@ -239,6 +242,9 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 			return "shop.%s: type/tier/buyable fehlen" % id
 		if sd.has("targets") and not (sd["targets"] is String and sd["targets"] in _SHOP_TARGETS):
 			return "shop.%s.targets ungueltig (ground|both)" % id
+		for fk in [["damage_type", _SHOP_DAMAGE_TYPES], ["category", _SHOP_CATEGORIES], ["faction", _SHOP_FACTIONS]]:
+			if sd.has(fk[0]) and not (sd[fk[0]] is String and sd[fk[0]] in fk[1]):
+				return "shop.%s.%s ungueltig" % [id, fk[0]]
 		for k in _SHOP_OPT_INTS:
 			if sd.has(k) and not (sd[k] is int and sd[k] >= _SHOP_OPT_INTS[k][0] and sd[k] <= _SHOP_OPT_INTS[k][1]):
 				return "shop.%s.%s ungueltig" % [id, k]

@@ -1,1 +1,1 @@
-{"id": "slow_2", "name": "Frostturm II", "order": 31, "kind": "tower", "mode": "slow", "type": "slow", "tier": 2, "buyable": false, "cost": 75, "damage": 5, "range": 3500, "radius": 0, "cooldown": 14, "slow_permille": 450, "slow_ticks": 50, "targets": "both"}
+{"id": "slow_2", "name": "Frostturm II", "order": 31, "kind": "tower", "mode": "slow", "type": "slow", "tier": 2, "buyable": false, "cost": 75, "damage": 5, "range": 3500, "radius": 0, "cooldown": 14, "slow_permille": 450, "slow_ticks": 50, "targets": "both", "damage_type": "magic", "category": "slow", "faction": ""}

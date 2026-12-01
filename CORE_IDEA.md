@@ -26,6 +26,9 @@ Offene Bauflaeche, Gegner laufen von einem Spawn ueber feste Checkpoints zum Zie
 - Kombinieren: 2 gleiche Tuerme gleicher Stufe -> Tier+1. Typen: Einzelziel, Flaechen, Verlangsamung, Gift (DoT), Gold-Bonus. **Zielart je Turm (PO-Wunsch, Daten `targets`):** `ground` (nur Boden, Standard) oder `both` (Boden und Luft); keine reinen Luft-Tuerme. Einzelziel und Verlangsamung treffen beide, Flaeche und Gift nur Boden.
 - Verkaufen mit Teilerstattung (Maze umbauen erlaubt, solange ein Weg bleibt).
 
+## Wintermaul-Abgleich (PO, Annahmen (A))
+Gegnertypen inkl. `heavy`; Schadensart physisch/magisch, Ruestung nur auf physisch; Turm-Metadaten (Kategorie, Fraktionsfeld, Zielart); Sieg bei Welle 50. Details und bewusste Abweichungen (gemeinsames Maze statt eigener Felder, kein Holz): `docs/design/wintermaul_annahmen.md`.
+
 ## Roguelike-Meta
 Nach jeder 10. Welle waehlt das Team 1 aus 3 Relikten (z.B. +Reichweite, +Gold je Kill, Start-Stein-Rabatt). Zufall immer ueber `RngStreams`.
 

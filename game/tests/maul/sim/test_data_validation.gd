@@ -68,7 +68,7 @@ func test_enemy_types() -> void:
 		assert_true(t["speed"] > 0 and t["count"] > 0 and t["hp_permille"] > 0 and t["gold"] >= 0, t["id"])
 		assert_true(t["armor_permille"] >= 0 and t["armor_permille"] < 1000, t["id"])
 		assert_true(t["damage"] >= 1, t["id"])
-	for need in ["normal", "fast", "armored", "swarm", "boss"]:
+	for need in ["normal", "fast", "heavy", "armored", "swarm", "air", "boss"]:
 		assert_true(ids.has(need), "Typ %s fehlt" % need)
 	for c in r["wave"]["cycle"]:
 		assert_true(ids.has(c), "cycle: %s" % c)

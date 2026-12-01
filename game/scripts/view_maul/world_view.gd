@@ -63,7 +63,7 @@ static var _N_HEAD_AREA: PackedStringArray
 ## Aussehen je Gegnertyp (Tönung, Größe): Typ-Id aus rules.enemy_types -> [Color, Skalierung]
 const ENEMY_LOOK := {
 	"normal": [Color(1, 1, 1), 1.0], "fast": [Color(0.6, 0.85, 1.25), 0.9], "armored": [Color(0.72, 0.72, 0.85), 1.15],
-	"swarm": [Color(1.1, 0.92, 0.5), 0.7], "boss": [Color(1.25, 0.5, 0.5), 1.9],
+	"swarm": [Color(1.1, 0.92, 0.5), 0.7], "heavy": [Color(0.8, 0.6, 0.45), 1.35], "boss": [Color(1.25, 0.5, 0.5), 1.9],
 }
 
 static func _init_names() -> void:
