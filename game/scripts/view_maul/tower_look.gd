@@ -56,19 +56,51 @@ static func tint(def: Dictionary) -> Color:
 		return Color.html(t)
 	return TINT.get(type_of(def), Color.WHITE)
 
-## Stufe (1..3): Toenung wird heller/saettigter, Groesse waechst (nur Anzeige, ohne neue Assets).
+## Stufe (1..8): Toenung wird heller/saettigter, Groesse waechst (nur Anzeige); Meisterstufen (6-8) leuchten golden.
 static func tier_tint(def: Dictionary, tier: int) -> Color:
 	var c := body_mod(def)
-	return c.lerp(Color(1.25, 1.2, 1.0), 0.0 if tier <= 1 else (0.12 if tier == 2 else (0.25 if tier == 3 else (0.32 if tier == 4 else 0.4))))
+	var k := 0.0
+	match tier:
+		1: k = 0.0
+		2: k = 0.12
+		3: k = 0.25
+		4: k = 0.32
+		5: k = 0.4
+		6: k = 0.46
+		7: k = 0.52
+		_: k = 0.58
+	return c.lerp(Color(1.25, 1.2, 1.0), k)
 
 static func tier_scale(tier: int) -> float:
-	return 1.0 if tier <= 1 else (1.08 if tier == 2 else (1.18 if tier == 3 else (1.22 if tier == 4 else 1.26)))
+	match tier:
+		1: return 1.0
+		2: return 1.08
+		3: return 1.18
+		4: return 1.22
+		5: return 1.26
+		6: return 1.30
+		7: return 1.34
+		_: return 1.38
+
+## Meisterstufe (Stufe 6-8, ADR-0024): eigene Sprite-Aufbauten, Leuchten, Edelsteine statt Sterne.
+static func is_master(tier: int) -> bool:
+	return tier >= SimWorld.MASTER_TIER
+
+## Leuchtfarbe der Meisterstufen je Fraktion (passt zu `ACCENT` in tools/art/gen_towers.py).
+static func master_color(def: Dictionary) -> Color:
+	match String(def.get("faction", "")):
+		"elves": return Color("9bff7a")
+		"humans": return Color("86d0ff")
+		"orcs": return Color("ff7050")
+		"undead": return Color("c890ff")
+	return Color("ffe27a")
 
 static func type_of(def: Dictionary) -> String:
 	return def.get("type", def.get("id", ""))
 
 static func tier_index(tier: int) -> int:
-	return clampi(tier - 1, 0, 2)   # Sprite-Varianten 0..2; Stufe 4/5 (ADR-0023) nutzen die Stufe-3-Optik
+	# Sprite-Varianten 0..2 = Stufe 1-3 (Stufe 4/5 nutzen die Stufe-3-Optik, ADR-0023); 3..5 = Meisterstufen 6-8 (ADR-0024)
+	return clampi(tier - 1, 0, 2) if tier < SimWorld.MASTER_TIER else clampi(tier - 3, 3, 5)
 
 ## Icon fuer Buttons (Stein: gezeichnet, sonst Atlas-Sprite).
 static func icon(def: Dictionary) -> Texture2D:

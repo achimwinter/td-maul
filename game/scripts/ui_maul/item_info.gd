@@ -70,7 +70,37 @@ static func effect_line(def: Dictionary) -> String:
 		s += "\n" + tr_("Kettenschaden: %d weitere Ziele mit %d %% Schaden") % [int(def["chain"]), int(def["chain_permille"]) / 10]
 	if int(def.get("kill_bonus", 0)) > 0:
 		s += "\n" + tr_("Kopfgeld: +%d Gold je Kill") % int(def["kill_bonus"])
+	if int(def.get("multi", 0)) > 0:
+		s += "\n" + tr_("Mehrfachschuss: %d weitere Ziele mit vollem Schaden") % int(def["multi"])
+	if int(def.get("aura_slow_permille", 0)) > 0:
+		s += "\n" + tr_("Aura: verlangsamt alle Gegner in Reichweite um %d %%") % (int(def["aura_slow_permille"]) / 10)
+	if int(def.get("kill_bonus_permille", 0)) > 0:
+		s += "\n" + tr_("Seelen-Ernte: +%d %% des Kill-Golds je Kill") % (int(def["kill_bonus_permille"]) / 10)
 	return s
+
+## Freischaltbedingungen als Text, z. B. "Freischaltung: Welle 26 + 30 Kills mit diesem Turm". `reqs`: [{kind, need}] (SimWorld.unlock_requirements).
+static func unlock_text(reqs: Array) -> String:
+	var parts: PackedStringArray = []
+	for r in reqs:
+		parts.append(tr_("Welle %d") % int(r["need"]) if r["kind"] == "wave" else tr_("%d Kills mit diesem Turm") % int(r["need"]))
+	return tr_("Freischaltung: %s") % " + ".join(parts) if not parts.is_empty() else ""
+
+## Warum eine Meisterstufe gesperrt ist: "Gesperrt: Welle 26 (jetzt 12), 30 Kills mit diesem Turm (jetzt 4)". `unmet`: SimWorld.unlock_unmet.
+static func locked_text(unmet: Array) -> String:
+	var parts: PackedStringArray = []
+	for r in unmet:
+		if r["kind"] == "wave":
+			parts.append(tr_("Welle %d (jetzt %d)") % [int(r["need"]), int(r["have"])])
+		else:
+			parts.append(tr_("%d Kills mit diesem Turm (jetzt %d)") % [int(r["need"]), int(r["have"])])
+	return tr_("Gesperrt: %s") % ", ".join(parts) if not parts.is_empty() else ""
+
+## Kurzform fuer den Knopf: "Gesperrt: Welle 26 · 30 Kills".
+static func locked_short(unmet: Array) -> String:
+	var parts: PackedStringArray = []
+	for r in unmet:
+		parts.append(tr_("Welle %d") % int(r["need"]) if r["kind"] == "wave" else tr_("%d Kills") % int(r["need"]))
+	return tr_("Gesperrt: %s") % " · ".join(parts) if not parts.is_empty() else ""
 
 ## Mehrzeiliger Tooltip fuer einen Shop-Button.
 ## `upgrades`: Preise der Verbesserungen (Stufe 2, 3) fuer die Zeile "Verbesserungen".
@@ -110,6 +140,8 @@ static func path_overview(w: SimWorld, id: String) -> String:
 	var base_targets: String = w.shop_defs[id].get("targets", "ground")
 	for p in w.upgrade_paths(t2):
 		var costs: Array = []
+		var master: Array = []
+		var master_wave := 0
 		var cur := w.next_tier_id(t2, p)
 		var air_from := 0
 		var first_name := ""
@@ -117,7 +149,11 @@ static func path_overview(w: SimWorld, id: String) -> String:
 			var d: Dictionary = w.shop_defs[cur]
 			if first_name == "":
 				first_name = String(d["name"]).rsplit(" ", true, 1)[0]
-			costs.append(str(int(d["cost"])))
+			if TowerLook.is_master(int(d["tier"])):
+				master.append(str(int(d["cost"])))
+				master_wave = master_wave if master_wave > 0 else int(d.get("unlock_wave", 0))
+			else:
+				costs.append(str(int(d["cost"])))
 			if air_from == 0 and base_targets != "both" and d.get("targets", "ground") == "both":
 				air_from = int(d["tier"])
 			cur = w.next_tier_id(cur)
@@ -129,6 +165,8 @@ static func path_overview(w: SimWorld, id: String) -> String:
 		else:
 			line += " · " + tr_("Nur Boden")
 		s += "\n" + line
+		if not master.is_empty():
+			s += "\n  " + tr_("Meisterstufen 6-8: %s Gold (ab Welle %d)") % [" / ".join(master), master_wave]
 	return s
 
 static func building_stats(b: Building) -> String:
@@ -139,8 +177,11 @@ static func building_stats(b: Building) -> String:
 	s += effect_line({"slow_permille": t.slow_permille, "slow_ticks": t.slow_ticks, "poison_dmg": t.poison_dmg,
 		"poison_ticks": t.poison_ticks, "armor_pierce_permille": t.armor_pierce, "air_bonus_permille": t.air_bonus,
 		"execute_below_permille": t.execute_below, "execute_bonus_permille": t.execute_bonus, "chain": t.chain,
-		"chain_permille": t.chain_permille, "kill_bonus": t.kill_bonus})
+		"chain_permille": t.chain_permille, "kill_bonus": t.kill_bonus, "multi": t.multi, "aura_slow_permille": t.aura_slow,
+		"kill_bonus_permille": t.kill_bonus_permille})
 	var stage := tr_("Stufe %d") % t.tier if t.path == "" else tr_("Stufe %d · Pfad %s") % [t.tier, t.path.to_upper()]
+	if t.tier >= SimWorld.MASTER_TIER - 1:   # ab Stufe 5: Kill-Zaehler fuer die Freischaltung der Meisterstufen
+		stage += "\n" + tr_("Kills mit diesem Turm: %d") % t.kills
 	return s + "\n" + damage_type_text(t.damage_type) + "\n" + targets_text(t.targets) + "\n" + stage
 
 static func enemy_stats(e: Enemy) -> String:

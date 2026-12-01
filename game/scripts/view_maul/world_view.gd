@@ -206,7 +206,7 @@ func _consume_shots(w: SimWorld, vis: Rect2) -> void:
 		Audio.play(SoundMap.for_shot(tw.mode), from)
 		var look: Dictionary = sim_world.shop_defs.get(tw.def_id, {})
 		var col := TowerLook.tint(look).lerp(Color.WHITE, 0.35)
-		var tier := tw.tier
+		var tier := mini(tw.tier, 5)   # Strahlbreite/Projektilgroesse enden bei Stufe 5 (Meisterstufen leuchten stattdessen)
 		var ttl := minf(BOLT_TTL, 0.9 * float(maxi(tw.cooldown, 1)) / float(SimWorld.TICKS_PER_SECOND))   # kurze Blitze bei hoher Feuerrate
 		if tw.mode == "area":
 			var r := fx_to_px(tw.radius_fx)
@@ -524,7 +524,7 @@ func _add_glow(pos: Vector2, color: Color, sc: float) -> void:
 static func _building_name(def_id: String, tier: int) -> String:
 	if not _N_BUILDING.has(def_id):
 		var a := PackedStringArray()
-		for t in 4:
+		for t in 6:
 			a.append("building/%s/%d" % [def_id, t])
 		_N_BUILDING[def_id] = a
 	return _N_BUILDING[def_id][tier]
@@ -564,7 +564,11 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 		sprite_center += Vector2(0, -(ts - 1.0) * 14.0)
 		var accent := TowerLook.tint(look)   # Effektfarbe (Glut, Treffer); Sprites mit eigener Farbwelt werden nicht getoent
 		if tw != null and tw.tier >= 2:
-			_add_glow(p + Vector2(0, -4), Color(accent.r, accent.g, accent.b, 0.07 * float(tw.tier)), 0.8 + 0.25 * float(tw.tier))
+			_add_glow(p + Vector2(0, -4), Color(accent.r, accent.g, accent.b, 0.07 * float(mini(tw.tier, 5))), 0.8 + 0.25 * float(mini(tw.tier, 5)))
+		if tw != null and TowerLook.is_master(tw.tier):   # Meisterstufe: pulsierende Aura in der Fraktionsfarbe
+			var mc := TowerLook.master_color(look)
+			var pulse_m := 0.5 + 0.5 * sin(_t * 2.2 + b.id)
+			_add_glow(p + Vector2(0, -6), Color(mc.r, mc.g, mc.b, 0.16 + 0.12 * pulse_m), 2.0 + 0.3 * float(tw.tier - 5))
 		_spr(_building_name(TowerLook.sprite_base(look), tier), sprite_center, Vector2(sx, sy), tint)
 		var head := TowerLook.head_sprite(look)
 		if tw != null and head != "":
@@ -586,7 +590,12 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 		for poly in AirIcon.polys(ac, 4.6):
 			draw_colored_polygon(poly, AirIcon.COLOR)
 			draw_polyline(poly + PackedVector2Array([poly[0]]), AirIcon.OUTLINE, 0.8, true)
-	if tw != null and tw.mode != "stone" and tw.tier >= 2:   # Stufenpunkte: Sterne unter dem Turm
+	if tw != null and tw.mode != "stone" and TowerLook.is_master(tw.tier):   # Meisterstufe: Edelsteine (1-3) in Fraktionsfarbe statt Sterne
+		var mc2 := TowerLook.master_color(sim_world.shop_defs.get(b.def_id, {}))
+		var gems := tw.tier - 5
+		for si in gems:
+			_draw_gem(p + Vector2((float(si) - float(gems - 1) * 0.5) * 11.0, 14.0), 5.0, mc2)
+	elif tw != null and tw.mode != "stone" and tw.tier >= 2:   # Stufenpunkte: Sterne unter dem Turm
 		for si in tw.tier - 1:
 			_draw_star(p + Vector2((float(si) - float(tw.tier - 2) * 0.5) * 9.0, 13.0), 4.2, Color(1.0, 0.86, 0.3))
 	if selected:
@@ -606,6 +615,13 @@ func _draw_star(c: Vector2, r: float, col: Color) -> void:
 		pts.append(c + Vector2(cos(a), sin(a)) * rr)
 	draw_colored_polygon(pts, col)
 	draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.2, 0.12, 0.05, 0.9), 1.0, true)
+
+## Edelstein (Meisterstufe): Raute in Fraktionsfarbe mit goldenem Rand.
+func _draw_gem(c: Vector2, r: float, col: Color) -> void:
+	var pts := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.8, 0), c + Vector2(0, r), c + Vector2(-r * 0.8, 0)])
+	draw_colored_polygon(pts, col)
+	draw_polyline(pts + PackedVector2Array([pts[0]]), Color(1.0, 0.86, 0.3), 1.4, true)
+	draw_circle(c + Vector2(-r * 0.25, -r * 0.3), r * 0.22, Color(1, 1, 1, 0.9))
 
 ## Stein: grauer Brocken (reiner Wegblocker).
 func _draw_stone(p: Vector2, sx: float, sy: float) -> void:
