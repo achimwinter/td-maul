@@ -19,6 +19,7 @@
 | **B Maze-UI/View** ✅ | Feld/Zonen/Checkpoints zeichnen, Bauen mit Geisterbild + Ablehnungsgrund, Verkaufen, Pfad-Overlay, Bereit-Command, HUD, Sieg/Game Over, Tutorial neu (ADR-0017) | gemergt |
 | **C Roguelike-Türme** | Zug-Mechanik (5 Türme, 1 behalten, Rest Steine), Kombinieren, Turmtypen (ADR-0018) ✅; Relikte offen | Zug-Mechanik gemergt, Relikte offen |
 | **D Koop-Feinschliff, Luft, Balancing** | Ökonomie (Kill-Gold wächst, Rundenbonus; #32), kleine Karte 26x26 mit Felsen (#33), Flieger/Zielart (#34), Koop-Bauzonen (#41), Wintermaul-Abgleich (#43) ✅; Balancing mit dem PO offen | gemergt, Balancing offen |
+| **E Fraktionen** ✅ | Elfen/Menschen/Orks/Untote: eigene Turmarten + Spezialeffekte, Gold-Faktoren, Zug-Pool je Fraktion, Wahl Solo (Menü) und Koop (Lobby/Handshake), Balancing-Kurzlauf (ADR-0020, #46-#48) | gemergt, Feintuning mit dem PO offen |
 
 ## Migration: zwei Spielmodi (ADR-0019, `docs/MIGRATION_ZWEI_MODI.md`)
 | PR | Inhalt | Stand |

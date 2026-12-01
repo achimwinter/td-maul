@@ -30,3 +30,5 @@ Elfen, Menschen, Orks, Untote (PO-Vorgabe). Jede Fraktion hat vier Turmarten (si
 | Menschen | Armbrustschuetze (both, Durchschlag) | Kanone | Netzwerfer | Soeldnerlager (Kopfgeld) | Kill-Gold 115 %, Rundengold 110 % |
 | Orks | Axtschleuderer (Durchschlag) | Katapult | Kriegstrommel (both) | Berserkertotem (Hinrichtung) | Rundengold 90 %, Startgold +30 |
 | Untote | Klagender Geist (both, magisch) | Seuchenkessel (Gift-Flaeche) | Totenfrost | Seelenernter (Gift + Hinrichtung) | Kill-Gold 90 %, Rundengold 125 % |
+
+Balancing-Kurzlauf je Fraktion (Bot, 32 Spiele): `docs/design/BALANCE_FRAKTIONEN.md`. Alle Fraktionen im selben Band (Welle 31-37 in 30 Min); Orks bekamen eine staerkere Kriegstrommel (Luftabwehr).
