@@ -80,3 +80,9 @@ Node >= 22, Chrome aus dem Playwright-Cache (oder `CHROME_BIN`). Nicht Teil der 
 - Koop: WebRTC mit Google-STUN, kein TURN; hinter symmetrischem NAT kann der Aufbau scheitern. Copy/Paste-Signaling statt Relay.
 - Kein Brotli auf Pages. Keine COOP/COEP-Header, daher keine Threads/SharedArrayBuffer.
 - Safari/iOS und Firefox: bisher nur Chrome headless getestet.
+
+## Test-Browser stumm halten (WSLg)
+WSLg leitet Audio aus WSL per PulseAudio (`/mnt/wslg/PulseServer`) an den Windows-Ausgang. Headless Chrome (`--headless=new`) nutzt echte Audioausgabe,
+Testlaeufe waren so am Rechner des PO hoerbar. Regeln: Chrome nur ueber `tools/web/chrome.mjs` starten (`--mute-audio`, `PULSE_SERVER=/dev/null`,
+`SDL_AUDIODRIVER=dummy`); Godot nur mit `--headless` oder `--audio-driver Dummy`. `tools/web/audio_probe.mjs` misst weiterhin (Analyser im Audio-Graph, geprueft
+mit Sanity-Oszillator und Spielmusik: -6,8 dBFS trotz Mute). Test: `game/tests/core/test_tooling_mute.gd`.

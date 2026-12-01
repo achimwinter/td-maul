@@ -3,7 +3,7 @@
 // Aufruf: python3 -m http.server -d build 8000 &  GAME_URL=http://localhost:8000/index.html node tools/web/smoke.mjs
 // Solo-Lauf je Modus: SOLO=8 MODE=maul|rogue node tools/web/smoke.mjs   (SHOT=/pfad.png speichert einen Screenshot)
 // Node >= 22, Chrome (CHROME_BIN, Standard: Playwright-Cache). Exit 1 bei Fehlern.
-import { spawn } from 'node:child_process';
+import { spawnChrome } from './chrome.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,7 +12,7 @@ const URL = process.env.GAME_URL || 'http://localhost:8000/index.html';
 const PORT = 9351;
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'td-smoke-'));
-const p = spawn(CHROME, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
+const p = spawnChrome(CHROME, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
   '--remote-debugging-port=' + PORT, '--user-data-dir=' + dir, '--window-size=1280,720', ...(process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(' ') : []), 'about:blank'], { stdio: 'ignore' });
 let targets;
 for (let i = 0; i < 50; i++) {

@@ -5,7 +5,7 @@
 // (128 Frames) mit exakt 0.0 am Ausgang, nachdem die Musik lief. Die Musik hat keine digitale Stille => jeder
 // Nullblock ist ein Puffer-Unterlauf. SwiftShader (Software-GL) macht die absoluten ms groesser als auf echter GPU;
 // belastbar sind die Verhaeltnisse zwischen Phasen/Staenden und die Unterlaufzahl.
-import { spawn } from 'node:child_process';
+import { spawnChrome } from './chrome.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,7 +15,7 @@ const URL = (process.env.GAME_URL || 'http://localhost:8011/index.html') + q;
 const PORT = 9363;
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'td-perf-'));
-const p = spawn(CHROME, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
+const p = spawnChrome(CHROME, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
   '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=' + PORT, '--user-data-dir=' + dir, `--window-size=${process.env.W || 1280},${process.env.H || 720}`, 'about:blank'], { stdio: 'ignore' });
 let targets;
 for (let i = 0; i < 50; i++) {

@@ -1,7 +1,7 @@
 // Audio-Probe (headless Chrome via CDP): misst AudioContext-Zustand und Ausgangspegel des Web-Exports.
 // Aufruf: python3 -m http.server -d build 8123 &  GAME_URL=http://localhost:8123/index.html node tools/web/audio_probe.mjs
 // AUTOPLAY=1 setzt --autoplay-policy=no-user-gesture-required. Exit 1, wenn nach dem Klick kein Pegel > -60 dBFS gemessen wird.
-import { spawn } from 'node:child_process';
+import { spawnChrome } from './chrome.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +13,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'td-audio-'));
 const args = ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
   '--remote-debugging-port=' + PORT, '--user-data-dir=' + dir, '--window-size=1280,720'];
 if (process.env.AUTOPLAY) args.push('--autoplay-policy=no-user-gesture-required');
-const p = spawn(CHROME, [...args, 'about:blank'], { stdio: 'ignore' });
+const p = spawnChrome(CHROME, [...args, 'about:blank'], { stdio: 'ignore' });
 let targets;
 for (let i = 0; i < 50; i++) {
   try { targets = await (await fetch(`http://localhost:${PORT}/json`)).json(); if (targets.find(t => t.type === 'page')) break; } catch {}

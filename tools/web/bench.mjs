@@ -2,7 +2,7 @@
 // mittleren Mikrosekunden je Bau-Probe (Schnellpfad / volle BFS) aus window.__result aus.
 // Aufruf: tools/web/build.sh debug; python3 -m http.server -d build-debug 8011 &
 //         GAME_URL=http://localhost:8011/index.html node tools/web/bench.mjs   (Node >= 22, Chrome via CHROME_BIN)
-import { spawn } from 'node:child_process';
+import { spawnChrome } from './chrome.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,7 +11,7 @@ const URL = (process.env.GAME_URL || 'http://localhost:8011/index.html') + '?net
 const PORT = 9361;
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'td-bench-'));
-const p = spawn(CHROME, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
+const p = spawnChrome(CHROME, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
   '--remote-debugging-port=' + PORT, '--user-data-dir=' + dir, '--window-size=800,600', URL], { stdio: 'ignore' });
 let targets;
 for (let i = 0; i < 50; i++) {
