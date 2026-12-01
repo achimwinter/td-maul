@@ -197,7 +197,7 @@ func building_at(cell: Vector2i) -> Building:
 	return get_entity(_building_cells.get(cell, 0)) as Building
 
 func damage_permille(mode: String) -> int:
-	return 1000 + dmg_bonus.get(mode, 0)
+	return 1000 + mini(DMG_BONUS_MAX, dmg_bonus.get(mode, 0))
 
 func upgrade_price(b: Building) -> int:
 	var table: Array = _upgrade_prices.get(b.def_id, [])
@@ -216,9 +216,10 @@ func choose_levelup(index: int) -> bool:
 	var opt: String = pending_choices.pop_front()[index]
 	var o: Dictionary = _levelup_by_id[opt]
 	match o["effect"]:
-		"exp_per_sec": exp_per_sec += o["amount"]
-		"gold_per_sec": gold_per_sec += o["amount"]
-		"damage": dmg_bonus[o["mode"]] = dmg_bonus.get(o["mode"], 0) + o["amount"]
+		"exp_per_sec": exp_per_sec = mini(Fx.SAT, exp_per_sec + o["amount"])
+		"gold_per_sec": gold_per_sec = mini(Fx.SAT, gold_per_sec + o["amount"])
+		# saturiert bei DMG_BONUS_MAX: 1000 + Bonus bleibt unter der mulpermille-Grenze 2^23 (#144)
+		"damage": dmg_bonus[o["mode"]] = mini(DMG_BONUS_MAX, dmg_bonus.get(o["mode"], 0) + o["amount"])
 		_: push_error("Unbekannter Level-up-Effekt: %s" % o["effect"])
 	return true
 

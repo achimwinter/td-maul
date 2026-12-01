@@ -181,3 +181,42 @@ func test_next_wave_tick() -> void:
 	assert_eq(w.next_wave_tick(), first)
 	w.director.wave = 3
 	assert_eq(w.next_wave_tick(), first + 3 * int(w.rules["wave"]["interval_ticks"]))
+
+func test_damage_bonus_saturates_with_extreme_levelup_values() -> void:
+	# Regression #144: amount 4 Mio (laut data_error gueltig) darf mulpermille nicht ueberlaufen lassen.
+	var r: Dictionary = Registry.load_json("res://data/rules.json")
+	r["map"]["width"] = 40
+	r["map"]["height"] = 40
+	r["map"]["margin"] = 6
+	r["wave"]["first_tick"] = 100000
+	for o in r["levelup"]["options"]:
+		if o["id"] == "dmg_single":
+			o["amount"] = 4000000
+	var shop: Dictionary = Registry.load_dir("res://data/shop")
+	assert_eq(SimWorld.data_error(r, shop), "")
+	var w := SimWorld.new(1)
+	w.setup(r, shop)
+	for i in 5:
+		w.pending_choices.append(["dmg_single", "dmg_area", "exp_per_sec"])
+		assert_true(w.choose_levelup(0))
+	assert_eq(w.dmg_bonus["single"], SimWorld.DMG_BONUS_MAX)
+	assert_true(w.damage_permille("single") < (1 << 23))
+	var spot := Vector2i(-1, -1)
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if w.can_build_at(w.map.roads[0][6] + d):
+			spot = w.map.roads[0][6] + d
+			break
+	var t := _tower(w, "single", spot) as Tower
+	t.damage = Fx.SAT   # maximaler Turmschaden
+	var e := w.spawn_enemy(0, Fx.SAT)
+	e.set_road_index(6)
+	w.step()
+	assert_true(e.hp < Fx.SAT, "Gegner nimmt Schaden statt zu heilen: hp=%d" % e.hp)
+	assert_true(e.hp <= 0 or not e.alive)
+
+func test_levelup_income_saturates() -> void:
+	var w := _world()
+	w.gold_per_sec = Fx.SAT - 1
+	w.pending_choices.append(["gold_per_sec", "exp_per_sec", "dmg_single"])
+	w.choose_levelup(0)
+	assert_eq(w.gold_per_sec, Fx.SAT)
