@@ -23,6 +23,11 @@ var _result := {}
 var _last_us := 0
 var _stall_ms := 0.0   ## Audio-Modus: kuenstliche Hauptthread-Last je Frame (busy-wait)
 var _audio_mode := false
+var _music_bus := -1
+var _spam := false   ## Dauer-SFX: jeden Frame alle Welt-Sounds anfordern (Audio-Limits/Budget greifen wie im Spiel)
+var _lvl_sec := -1
+var _lvl_max := -200.0
+var _lvl: Array = []    ## je volle Sekunde der Phase: Spitzenpegel (dB) des Musik-Busses (ohne SFX)
 
 static func param(key: String, def: String) -> String:
 	var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % key)
@@ -38,9 +43,16 @@ func start(p_runner: LevelRunner, p_ctl: ModeController) -> void:
 	runner = p_runner
 	ctl = p_ctl
 	_secs = float(param("secs", "8"))
+	_spam = param("spam", "0") == "1"
+	_music_bus = AudioServer.get_bus_index("Music")
+	var only := param("only", "")
+	if only != "":
+		_phases = _phases.filter(func(p): return p[0] == only)
 	_audio_mode = param("audio", "0") == "1"
-	if _audio_mode:   # Phasen = Hauptthread-Last 0/10/20/40 ms je Frame (Ansicht/HUD aus, Pause): isoliert die Audio-Pipeline
-		_phases = [["stall_0", false, false, 0], ["stall_10", false, false, 0], ["stall_20", false, false, 0], ["stall_40", false, false, 0]]
+	if _audio_mode:   # Phasen = Hauptthread-Last (?stalls=0,10,..., Standard 0/10/20/40 ms) je Frame (Ansicht/HUD aus, Pause): isoliert die Audio-Pipeline
+		_phases = []
+		for st in param("stalls", "0,10,20,40").split(","):
+			_phases.append(["stall_" + st, false, false, 0])
 	_towers = int(param("towers", "120"))
 	_enemies = int(param("enemies", "150"))
 	if param("reduce", "0") == "1":
@@ -78,6 +90,8 @@ func _next_phase() -> void:
 	if _audio_mode:
 		_stall_ms = float(String(ph[0]).substr(6))
 	JavaScriptBridge.eval("window.__mark && window.__mark('%s')" % ph[0])
+	_lvl.clear()
+	_lvl_sec = -1
 	_t_phase = -1.0   # erste Sekunde einschwingen (Aufwaermen)
 	_frames.clear()
 	_steps.clear()
@@ -90,6 +104,9 @@ func _process(_d: float) -> void:
 		var t_end := Time.get_ticks_usec() + int(_stall_ms * 1000.0)
 		while Time.get_ticks_usec() < t_end:
 			pass
+	if _spam:
+		for snd in ["shot_single", "shot_area", "hit", "enemy_die", "place"]:
+			Audio.play(snd)
 	var now := Time.get_ticks_usec()
 	var dt := float(now - _last_us) / 1000.0
 	_last_us = now
@@ -97,6 +114,14 @@ func _process(_d: float) -> void:
 	if _t_phase < 0.0:
 		_draws.clear()
 		return
+	var sec := int(_t_phase)
+	var pk := maxf(AudioServer.get_bus_peak_volume_left_db(_music_bus, 0), AudioServer.get_bus_peak_volume_right_db(_music_bus, 0))
+	if sec != _lvl_sec:
+		if _lvl_sec >= 0:
+			_lvl.append(snappedf(_lvl_max, 0.1))
+		_lvl_sec = sec
+		_lvl_max = -200.0
+	_lvl_max = maxf(_lvl_max, pk)
 	_frames.append(dt)
 	_steps.append(float(runner.step_usec) / 1000.0)
 	_calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
@@ -109,6 +134,7 @@ func _process(_d: float) -> void:
 			"frame_ms_max": snappedf(s[s.size() - 1], 0.01), "sim_ms_avg": snappedf(_avg(_steps), 0.01),
 			"draw_ms_avg": snappedf(_avg(_draws), 0.01), "draw_calls": int(_avg(_calls)),
 			"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+			"music_db_by_s": _lvl.duplicate(),
 			"process_ms": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.01),
 		}
 		_next_phase()
