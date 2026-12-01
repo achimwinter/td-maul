@@ -24,8 +24,8 @@
 |---|---|
 | `scripts/core/` | `EventBus`, `RngStreams`, `Registry` (lädt data/), `SaveService` (user://), `Settings`, `Log` |
 | `scripts/sim/` (gemeinsam: `Command`, `StateHash`, `SimBase`), `scripts/sim_maul/` (inkl. `SimEntity`) und `scripts/sim_rogue/` (`Rogue*`, eigene Sim) | `SimWorld` (Tick-Loop, zweiphasig: Gegner/Director, dann Gebäude; Snapshot/State-Hash, Raster-Zielsuche), `Command` + `commands/` (Build, Sell, Ready, Keep, Combine; Katalog `CommandCatalog`; Bau-Prüfung `SimWorld.try_build`, rein lesend `preview_build`; Bereit-Abstimmung `roster`/`ready_flags`, ADR-0017; Zug-Mechanik `hands`/`drawn`, ADR-0018), `StateHash`, `SimEntity` |
-| `scripts/sim_maul/map/` | `MapDef` (40x40-Feld, Spawn/Checkpoints/Ziel, Zonen, Hindernisse, Flowfields, Fingerprint), `MapGen` (seedbasierte Checkpoint-Platzierung), `Pathing` (Integer-BFS-Flowfield, fester Tie-Break; ADR-0016) |
-| `scripts/sim_maul/enemies/` | `Enemy` (folgt dem Flowfield, Typ aus `rules.enemy_types`), `WaveDirector` (Bau-/Wellenphase, Typ-Plan, HP-Wachstum) |
+| `scripts/sim_maul/map/` | `MapDef` (26x26-Feld laut `rules.map`, Spawn/Checkpoints/Ziel, Sperrzonen, Felsen, Koop-Bauzonen `assign_areas`/`areas_hash`, Hindernisse, Flowfields, Fingerprint), `MapGen` (seedbasierte Checkpoint-Platzierung, natürliche Felsen `rocks`), `Pathing` (Integer-BFS-Flowfield, fester Tie-Break; ADR-0016) |
+| `scripts/sim_maul/enemies/` | `Enemy` (folgt dem Flowfield, Typ aus `rules.enemy_types`; Flieger `flying` fliegen die Luftlinie über Felsen/Türme), `WaveDirector` (Bau-/Wellenphase, Typ-Plan, HP-Wachstum) |
 | `scripts/sim_maul/buildings/` | `Building`, `Tower` (1x1, single/area/slow/poison/stone, Hitscan, Besitzer bekommt Kill-Gold) |
 | `scripts/net/` | `Transport` (WebRTC), `Signaling` (Copy/Paste, später Relay), `Lobby`, `LockstepSession`, `ResyncService` |
 | `scripts/view/` | Sim->Node-Brücke: Sprites, Animationen, Partikel, Kamera, Lichter, Treffer-Feedback („Juice“) |
@@ -46,10 +46,13 @@ Layout (ADR-0019, umgesetzt): gemeinsam `core/`, `net/`, `audio/`, `sim/{command
 - Run-Ablauf: derzeit `level_runner.gd` (startet `SimWorld`, treibt Ticks); ein eigenes `roguelike/`-Modul ist für spätere Meta-Progression geplant.
 
 ## Spieler-Flow
-Hauptmenü -> (Solo | Koop) -> Maze-Feld (40x40, Checkpoints aus Seed) -> Bauphase/Welle im Wechsel, Bauen/Verkaufen -> Leben 0 (Niederlage) oder Welle 50 (Sieg). Bereit-Command beendet die Bauphase vorzeitig (ADR-0017). Siehe `CORE_IDEA.md`, ADR-0016.
+Hauptmenü -> (Solo | Koop) -> Maze-Feld (26x26, Felsen und Checkpoints aus Seed; im Koop eigene Bauzonen je Spieler) -> Bauphase/Welle im Wechsel, Bauen/Verkaufen -> Leben 0 (Niederlage) oder Welle 50 (Sieg). Bereit-Command beendet die Bauphase vorzeitig (ADR-0017). Siehe `CORE_IDEA.md`, ADR-0016.
 
 ## Wichtige Entscheidungen
 - **Lockstep statt Snapshot-Replikation:** TD hat viele Gegner; Commands sind winzig, Browser-WebRTC-Bandbreite spielt keine Rolle. Preis: strikte Determinismus-Disziplin (Tests von Anfang an).
 - **Floats:** GDScript-Floats sind auf derselben Engine/Plattform meist stabil, aber nicht garantiert zwischen Browsern. Sim rechnet daher mit Integer (z.B. 1/1000 Einheiten) oder Fixed-Point.
 - **Max. Spieler:** 2 zuerst, Architektur für 4.
 - **Saturation:** wachsende Werte saturieren bei `Fx.SAT` (2^40), Promille-Faktoren in Daten < 2^22; Details und Tick-Reihenfolge: ADR-0015.
+
+## Zwei Content-Hashes (bewusst)
+`SimWorld.content_hash` (Regeln + Shop, Teil des State-Hashs; erkennt abweichende Daten im laufenden Spiel) und `GameMode.content_hash` (Modus + Regeln + Shop + Command-Typen, im Handshake; erkennt fremden Modus/Protokollstand vor dem Start) sind absichtlich getrennt: der Handshake-Hash muss vor dem Erzeugen einer Welt vergleichbar sein, der State-Hash braucht keine Modus-/Command-Typen.

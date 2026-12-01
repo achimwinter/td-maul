@@ -15,10 +15,10 @@
 ## Fork TD Maul (Maze-TD, `CORE_IDEA.md`)
 | Meilenstein | Inhalt | Stand |
 |---|---|---|
-| **A Maze-Sim** ✅ | 40x40-Feld, Checkpoints, Flowfield-Wegsuche, Build/Sell-Commands, Gold je Spieler, gemeinsame Leben, Wellen-Typen, Bot, Tests (ADR-0016) | gemergt |
+| **A Maze-Sim** ✅ | Maze-Feld (anfangs 40x40, seit D2 26x26), Checkpoints, Flowfield-Wegsuche, Build/Sell-Commands, Gold je Spieler, gemeinsame Leben, Wellen-Typen, Bot, Tests (ADR-0016) | gemergt |
 | **B Maze-UI/View** ✅ | Feld/Zonen/Checkpoints zeichnen, Bauen mit Geisterbild + Ablehnungsgrund, Verkaufen, Pfad-Overlay, Bereit-Command, HUD, Sieg/Game Over, Tutorial neu (ADR-0017) | gemergt |
 | **C Roguelike-Türme** | Zug-Mechanik (5 Türme, 1 behalten, Rest Steine), Kombinieren, Turmtypen (ADR-0018) ✅; Relikte offen | Zug-Mechanik gemergt, Relikte offen |
-| **D Koop-Feinschliff, Luft, Balancing** | Baubereiche je Spieler, Luft-Gegner, Balancing (Bereit-Knopf ist seit B da) | offen |
+| **D Koop-Feinschliff, Luft, Balancing** | Ökonomie (Kill-Gold wächst, Rundenbonus; #32), kleine Karte 26x26 mit Felsen (#33), Flieger/Zielart (#34), Koop-Bauzonen (#41), Wintermaul-Abgleich (#43) ✅; Balancing mit dem PO offen | gemergt, Balancing offen |
 
 ## Migration: zwei Spielmodi (ADR-0019, `docs/MIGRATION_ZWEI_MODI.md`)
 | PR | Inhalt | Stand |
@@ -30,7 +30,7 @@
 | (Fix) | Review #21/#22: Registry-Isolation, modus-neutraler Runner/Main (`ModeController`) | gemergt (#27) |
 | 5 | Rogue restauriert (`sim_rogue/` ... `tests/rogue/`), `RogueMode`, `--mode` im Testrunner | gemergt (#28) |
 | 6 | Moduswahl im Menü, Modus in Codes/Lobby, Prefs je Modus | gemergt (#29) |
-| 7 | CI je Modus (Tests + Spielstart-Smoke), Browser-Smoke je Modus, Bundle-Messung, `balance.yml` je Modus | in Review |
+| 7 | CI je Modus (Tests + Spielstart-Smoke), Browser-Smoke je Modus, Bundle-Messung, `balance.yml` je Modus | gemergt (#30) |
 | 8 | Repo-Name/Pages-URL (nur mit PO-Freigabe) | offen |
 
 ## Reihenfolge-Prinzip
