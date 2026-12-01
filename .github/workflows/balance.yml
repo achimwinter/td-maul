@@ -24,12 +24,18 @@ jobs:
         run: cd game && godot --headless --import || true
       - name: Bot-Laeufe
         shell: bash
+        env:
+          # Dispatch-Inputs nie direkt ins Skript interpolieren (Shell-Injection), sondern ueber env.
+          SEEDS: ${{ github.event.inputs.seeds || '3' }}
+          STRATEGY: ${{ github.event.inputs.strategy || 'all' }}
         run: |
+          [[ "$SEEDS" =~ ^[0-9]{1,3}$ ]] || { echo "Ungueltige seeds: nur Ziffern"; exit 1; }
+          [[ "$STRATEGY" =~ ^[A-Za-z0-9_,]+$ ]] || { echo "Ungueltige strategy: nur Buchstaben, Ziffern, _ und ,"; exit 1; }
           cd game
           mkdir -p ../balance-out
           godot --headless --path . -s tools/bot_runner.gd -- \
-            --seeds=${{ github.event.inputs.seeds || '3' }} \
-            --strategy=${{ github.event.inputs.strategy || 'all' }} \
+            --seeds="$SEEDS" \
+            --strategy="$STRATEGY" \
             --csv=../balance-out/runs.csv --md=../balance-out/summary.md 2>&1 | tee ../balance-out/log.txt
           if grep -q 'SCRIPT ERROR' ../balance-out/log.txt; then echo 'Skriptfehler'; exit 1; fi
           cat ../balance-out/summary.md >> "$GITHUB_STEP_SUMMARY"
