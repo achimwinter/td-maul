@@ -8,7 +8,8 @@ var value := true
 func type_name() -> String:
 	return "ready"
 
-func apply(world: SimWorld) -> void:
+func apply(sim: SimBase) -> void:
+	var world := sim as SimWorld
 	world.try_ready(player_id, value)
 
 func _to_payload() -> Dictionary:

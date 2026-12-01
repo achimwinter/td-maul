@@ -9,7 +9,8 @@ var other: Vector2i = Vector2i.ZERO
 func type_name() -> String:
 	return "combine"
 
-func apply(world: SimWorld) -> void:
+func apply(sim: SimBase) -> void:
+	var world := sim as SimWorld
 	world.try_combine(player_id, cell, other, true)
 
 func _to_payload() -> Dictionary:

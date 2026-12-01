@@ -1,19 +1,17 @@
 class_name SimWorld
-extends RefCounted
+extends SimBase
 ## Deterministische Simulation (ADR-0004/0005/0008/0016). Kennt keine Nodes.
 ## Ablauf pro Tick: Commands dieses Ticks (sortiert) -> Phase 1: alle Nicht-Gebäude (Director, Gegner)
 ## in id-Reihenfolge -> Gegner-Raster bauen -> Phase 2: Türme in id-Reihenfolge (zielen auf das
 ## Raster, d.h. auf die Positionen NACH der Bewegung) -> Aufräumen (nur wenn etwas gestorben ist) -> tick++.
 ## Maze-TD: Türme sind Hindernisse, Gegner folgen dem kürzesten freien Weg (Flowfield).
 
-const TICKS_PER_SECOND := 20   ## 1 Kachel/s = exakt 50/1000 Kachel pro Tick
+## TICKS_PER_SECOND (20; 1 Kachel/s = exakt 50/1000 Kachel pro Tick) erbt SimWorld von SimBase.
 const MAX_PLAYERS := 16
 ## Budget je Spieler und Tick fuer Aktionen, die Wegfelder neu rechnen (Bau-Versuche inkl. abgelehnter, Verkauf), nur fuer
 ## Commands (#4). Schuetzt alle Peers im Lockstep vor Ablehnungs-Fluten; deterministisch (gleiche Commands -> gleiche Wirkung).
 const MAX_FIELD_OPS_PER_TICK := 2
 
-var tick: int = 0
-var run_seed: int = 0
 var rng: RngStreams
 var entities: Array[SimEntity] = []   ## alle Entities, id aufsteigend (Hash/Snapshot/Darstellung)
 var enemies: Array[Enemy] = []        ## Teilmenge: Gegner, id aufsteigend
@@ -29,11 +27,10 @@ var rules: Dictionary = {}
 var map: MapDef
 var director: WaveDirector
 var shop_defs: Dictionary = {}     ## id -> Turmdefinition (data/shop)
-var fired: Array[int] = []         ## Turm-ids, die diesen Tick gefeuert haben (nur Darstellung)
 ## Nur Darstellung (wie `fired`): Ereignisse dieses Ticks als Dictionaries {"type": "enemy_died"|"enemy_reached_goal"|
 ## "wave_started"|"wave_cleared"|"build_rejected"|"tower_built"|"tower_sold", ...}. Wird zu Beginn von step() geleert,
 ## nicht im Hash, nicht im Snapshot.
-var events: Array[Dictionary] = []
+## (`tick`, `run_seed`, `fired`, `events` kommen aus SimBase; events = enemy_died|enemy_reached_goal|wave_started|... )
 
 var data_err := ""                    ## Grund, falls setup() die Daten abgelehnt hat (dann ist die Welt unbrauchbar)
 var _tier_index: Dictionary = {}      ## "typ|stufe" -> Shop-id (Kombinieren)

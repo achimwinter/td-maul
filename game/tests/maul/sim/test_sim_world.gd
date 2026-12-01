@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 class AddGold extends Command:
 	var amount := 0
 	func type_name() -> String: return "test_add_gold"
-	func apply(w: SimWorld) -> void: w.golds[0] += amount
+	func apply(w: SimBase) -> void: (w as SimWorld).golds[0] += amount
 	func _to_payload() -> Dictionary: return {"a": amount}
 	func _from_payload(d: Dictionary) -> void: amount = d["a"]
 

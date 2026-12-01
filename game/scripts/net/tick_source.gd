@@ -3,7 +3,7 @@ extends RefCounted
 ## Quelle der Sim-Ticks fuer den LevelRunner (ADR-0014): entweder Solo (sofort) oder Lockstep
 ## (erst wenn alle Peers geliefert haben). Der Runner ruft nie world.step()/submit() selbst.
 
-var world: SimWorld
+var world: SimBase
 var input_delay := 2          ## Ticks zwischen Eingabe und Ausfuehrung
 
 func is_networked() -> bool:
