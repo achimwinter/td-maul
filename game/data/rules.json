@@ -18,7 +18,7 @@
     "hp_growth_permille": 1140
   },
   "enemy": {
-    "gold": 2,
+    "gold": 4,
     "exp": 1,
     "damage": 1,
     "speed": 1000
@@ -31,14 +31,14 @@
   },
   "levels": {
     "exp_base": 10,
-    "exp_growth_permille": 1300
+    "exp_growth_permille": 1400
   },
   "levelup": {
     "options": [
-      { "id": "exp_per_sec", "effect": "exp_per_sec", "amount": 3, "divisor": 1, "text": "+{v} EXP pro Sekunde" },
-      { "id": "gold_per_sec", "effect": "gold_per_sec", "amount": 4, "divisor": 1, "text": "+{v} Gold pro Sekunde" },
-      { "id": "dmg_single", "effect": "damage", "mode": "single", "amount": 200, "divisor": 10, "text": "+{v} % Schaden\nEinzelturm" },
-      { "id": "dmg_area", "effect": "damage", "mode": "area", "amount": 200, "divisor": 10, "text": "+{v} % Schaden\nFlächenturm" }
+      { "id": "exp_per_sec", "effect": "exp_per_sec", "amount": 4, "divisor": 1, "text": "+{v} EXP pro Sekunde" },
+      { "id": "gold_per_sec", "effect": "gold_per_sec", "amount": 3, "divisor": 1, "text": "+{v} Gold pro Sekunde" },
+      { "id": "dmg_single", "effect": "damage", "mode": "single", "amount": 120, "divisor": 10, "text": "+{v} % Schaden\nEinzelturm" },
+      { "id": "dmg_area", "effect": "damage", "mode": "area", "amount": 120, "divisor": 10, "text": "+{v} % Schaden\nFlächenturm" }
     ]
   }
 }

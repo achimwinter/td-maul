@@ -52,8 +52,8 @@ func test_kill_rewards_constant() -> void:
 	var g := w.gold
 	var e := w.spawn_enemy(0, 999)
 	e.take_damage(w, 999)
-	assert_eq(w.gold, g + 2)
-	assert_eq(w.exp, 1)
+	assert_eq(w.gold, g + int(w.rules["enemy"]["gold"]))
+	assert_eq(w.exp, int(w.rules["enemy"]["exp"]))
 	assert_eq(w.kills, 1)
 
 func test_game_over_when_base_falls() -> void:

@@ -104,8 +104,8 @@ func test_tower_kills_and_pays() -> void:
 	var g := w.gold
 	w.run(60)
 	assert_true(not e.alive)
-	assert_eq(w.gold, g + 2)
-	assert_eq(w.exp, 1)
+	assert_eq(w.gold, g + int(w.rules["enemy"]["gold"]))
+	assert_eq(w.exp, int(w.rules["enemy"]["exp"]))
 
 func test_utilities_generate_after_cooldown() -> void:
 	var w := _world()

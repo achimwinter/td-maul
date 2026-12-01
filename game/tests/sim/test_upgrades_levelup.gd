@@ -76,11 +76,16 @@ func test_level_up_creates_three_distinct_options() -> void:
 	w.step()
 	assert_eq(w.level, 2)
 	assert_eq(w.exp, 0)
-	assert_eq(w.exp_needed, 13)
+	var lv: Dictionary = w.rules["levels"]
+	assert_eq(w.exp_needed, int(lv["exp_base"]) * int(lv["exp_growth_permille"]) / 1000)
 	assert_eq(w.pending_choices.size(), 1)
 	var opts: Array = w.pending_choices[0]
 	assert_eq(opts.size(), 3)
 	assert_eq(opts.size(), {opts[0]: 1, opts[1]: 1, opts[2]: 1}.size())
+
+## Schadensbonus (Promille) der Option aus den Daten (amount ist bei divisor 10 in Promille)
+func _dmg_amount(w: SimWorld, id: String) -> int:
+	return int(w.levelup_option(id)["amount"])
 
 func test_choose_each_option_effect() -> void:
 	var w := _world()
@@ -91,7 +96,7 @@ func test_choose_each_option_effect() -> void:
 	assert_eq(w.exp_per_sec, w.rules["levelup"]["options"][0]["amount"])
 	w.submit(ChooseLevelUpCommand.make(0, w.tick, 0, 0))
 	w.step()
-	assert_eq(w.damage_permille("area"), 1200)
+	assert_eq(w.damage_permille("area"), 1000 + _dmg_amount(w, "dmg_area"))
 	assert_eq(w.pending_choices.size(), 0)
 	w.submit(ChooseLevelUpCommand.make(0, w.tick, 0, 0))  # nichts offen => ignoriert
 	w.step()
@@ -169,11 +174,11 @@ func test_data_driven_shop_and_levelup() -> void:
 	var w := _world()
 	assert_eq(w.shop_order(), ["single", "area", "gold_gen", "exp_gen"] as Array[String])
 	assert_eq(w.shop_name("single"), "Einzelturm")
-	assert_eq(w.levelup_value("dmg_single"), 20)
+	assert_eq(w.levelup_value("dmg_single"), _dmg_amount(w, "dmg_single") / 10)
 	assert_eq(w.levelup_option("gold_per_sec")["effect"], "gold_per_sec")
 	w.pending_choices = [["dmg_area", "gold_per_sec", "exp_per_sec"]]
 	assert_true(w.choose_levelup(0))
-	assert_eq(w.damage_permille("area"), 1200)
+	assert_eq(w.damage_permille("area"), 1000 + _dmg_amount(w, "dmg_area"))
 
 func test_next_wave_tick() -> void:
 	var w := _world()
