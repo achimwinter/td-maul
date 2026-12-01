@@ -16,7 +16,7 @@ extends RefCounted
 
 const DECISION_EVERY := 10   ## Ticks zwischen Entscheidungsrunden (0,5 s)
 const STRATEGIES := {
-	"maze": {"row_gap": 4, "first_row": 7, "gap_width": 2, "towers_base": 4, "stone_share_permille": 400},
+	"maze": {"row_gap": 4, "first_row": 7, "gap_width": 2, "towers_base": 4, "towers_min": 3, "stone_share_permille": 400},
 	"random": {},
 	"idle": {},
 }
@@ -88,13 +88,13 @@ func _act_maze(p: int) -> void:
 				return
 	# 2. Wand (Steine) mit einem Anteil des Goldes
 	var share: int = strategy["stone_share_permille"]
-	if spent_stone * 1000 <= spent_tower * share + 40000 and _plan_next < _plan.size():
+	if towers.size() >= int(strategy["towers_min"]) and spent_stone * 1000 <= spent_tower * share + 40000 and _plan_next < _plan.size():
 		if gold >= world.price_of(stone_id()):
 			var c := _pick_cell_maze()
 			if c.x >= 0:
 				_buy(p, stone_id(), c)
 		return
-	# 3. Tuerme kaufen oder verbessern
+	# 3. Tuerme kaufen oder verbessern (die ersten `towers_min` Tuerme vor jeder Wand)
 	if towers.size() < int(strategy["towers_base"]) + wave:
 		var id: String = pool[_buy_k % pool.size()]
 		if gold >= world.price_of(id):
@@ -216,10 +216,26 @@ static func play(rules: Dictionary, shop: Dictionary, run_seed: int, strategy_na
 	var bot := TdBot.new(w, strategy_name, run_seed * 31 + 7, overrides)
 	var first_leak := -1
 	var start_lives := w.lives
+	var wave_gold: Array[int] = []   ## mittlerer Gold-Bestand der Slots beim Start jeder Welle (ungenutztes Gold)
+	var air_waves := 0
+	var air_leaks := 0               ## in Flieger-Wellen verlorene Leben
+	var prev_lives := w.lives
+	var cur_air := false
 	while w.tick < max_ticks and not w.is_over():
 		if w.tick % DECISION_EVERY == 0:
 			bot.decide()
 		w.step()
+		for ev in w.events:
+			if ev["type"] == "wave_started":
+				var sum := 0
+				for g in w.golds:
+					sum += g
+				wave_gold.append(sum / maxi(w.golds.size(), 1))
+				cur_air = bool(w.rules["enemy_types"][w.director.type_for_wave(int(ev["wave"]) - 1)].get("flying", false))
+				air_waves += 1 if cur_air else 0
+		if w.lives < prev_lives and cur_air:
+			air_leaks += prev_lives - w.lives
+		prev_lives = w.lives
 		if first_leak < 0 and w.lives < start_lives:
 			first_leak = w.wave_number()
 	var towers := 0
@@ -230,5 +246,14 @@ static func play(rules: Dictionary, shop: Dictionary, run_seed: int, strategy_na
 		"strategy": strategy_name, "faction": faction, "seed": run_seed, "wave": w.wave_number(), "kills": w.kills, "ticks": w.tick,
 		"capped": not w.is_over(), "won": w.is_won(), "lost": w.is_lost(), "lives": w.lives, "towers": towers,
 		"gold": w.golds.duplicate(), "spent": bot.spent, "path_len": w.map.path_length(), "first_leak": first_leak,
+		"gold_med": _median_int(wave_gold), "gold_late": _median_int(wave_gold.slice(wave_gold.size() * 2 / 3)),
+		"air_waves": air_waves, "air_leaks": air_leaks, "spent_stone": bot.spent_stone, "spent_tower": bot.spent_tower,
 		"hash": w.state_hash(),
 	}
+
+static func _median_int(a: Array) -> int:
+	if a.is_empty():
+		return 0
+	var b := a.duplicate()
+	b.sort()
+	return b[b.size() / 2]

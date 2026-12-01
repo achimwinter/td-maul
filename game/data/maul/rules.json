@@ -15,7 +15,7 @@
     "areas": { "layout": "stripes", "min_cells": 20 },
     "rocks": { "walls": 4, "wall_min": 6, "wall_max": 12, "gap": 2, "blobs": 6, "blob_max": 3 }
   },
-  "start_gold": 100,
+  "start_gold": 120,
   "lives": 30,
   "sell_permille": 500,
   "economy": { "kill_gold_growth_permille": 60, "round_bonus_base": 10, "round_bonus_per_wave": 2 },
@@ -39,7 +39,7 @@
     "build_ticks": 600,
     "spawn_gap_ticks": 20,
     "hp0": 10,
-    "hp_growth_permille": 1120,
+    "hp_growth_permille": 1140,
     "cycle": ["normal", "fast", "heavy", "armored", "swarm", "normal", "armored"],
     "boss_every": 10,
     "boss_type": "boss",
