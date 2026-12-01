@@ -275,3 +275,64 @@ Fremder Bereich: hier baut ein anderer Spieler.,Fremder Bereich: hier baut ein a
 Dein Bereich,Dein Bereich,Your area
 Schadensart: magisch (ignoriert Rüstung),Schadensart: magisch (ignoriert Rüstung),Damage type: magic (ignores armor)
 Schadensart: physisch (Rüstung wirkt),Schadensart: physisch (Rüstung wirkt),Damage type: physical (armor applies)
+Elfenwaldläufer,Elfenwaldläufer,Elven ranger
+Elfenwaldläufer II,Elfenwaldläufer II,Elven ranger II
+Elfenwaldläufer III,Elfenwaldläufer III,Elven ranger III
+Sternenregen,Sternenregen,Starfall
+Sternenregen II,Sternenregen II,Starfall II
+Sternenregen III,Sternenregen III,Starfall III
+Wurzelfessel,Wurzelfessel,Entangling roots
+Wurzelfessel II,Wurzelfessel II,Entangling roots II
+Wurzelfessel III,Wurzelfessel III,Entangling roots III
+Mondlichtprisma,Mondlichtprisma,Moonlight prism
+Mondlichtprisma II,Mondlichtprisma II,Moonlight prism II
+Mondlichtprisma III,Mondlichtprisma III,Moonlight prism III
+Armbrustschütze,Armbrustschütze,Crossbowman
+Armbrustschütze II,Armbrustschütze II,Crossbowman II
+Armbrustschütze III,Armbrustschütze III,Crossbowman III
+Kanone,Kanone,Cannon
+Kanone II,Kanone II,Cannon II
+Kanone III,Kanone III,Cannon III
+Netzwerfer,Netzwerfer,Net thrower
+Netzwerfer II,Netzwerfer II,Net thrower II
+Netzwerfer III,Netzwerfer III,Net thrower III
+Söldnerlager,Söldnerlager,Mercenary camp
+Söldnerlager II,Söldnerlager II,Mercenary camp II
+Söldnerlager III,Söldnerlager III,Mercenary camp III
+Axtschleuderer,Axtschleuderer,Axe thrower
+Axtschleuderer II,Axtschleuderer II,Axe thrower II
+Axtschleuderer III,Axtschleuderer III,Axe thrower III
+Katapult,Katapult,Catapult
+Katapult II,Katapult II,Catapult II
+Katapult III,Katapult III,Catapult III
+Kriegstrommel,Kriegstrommel,War drum
+Kriegstrommel II,Kriegstrommel II,War drum II
+Kriegstrommel III,Kriegstrommel III,War drum III
+Berserkertotem,Berserkertotem,Berserker totem
+Berserkertotem II,Berserkertotem II,Berserker totem II
+Berserkertotem III,Berserkertotem III,Berserker totem III
+Klagender Geist,Klagender Geist,Wailing ghost
+Klagender Geist II,Klagender Geist II,Wailing ghost II
+Klagender Geist III,Klagender Geist III,Wailing ghost III
+Seuchenkessel,Seuchenkessel,Plague cauldron
+Seuchenkessel II,Seuchenkessel II,Plague cauldron II
+Seuchenkessel III,Seuchenkessel III,Plague cauldron III
+Totenfrost,Totenfrost,Deathfrost
+Totenfrost II,Totenfrost II,Deathfrost II
+Totenfrost III,Totenfrost III,Deathfrost III
+Seelenernter,Seelenernter,Soul reaper
+Seelenernter II,Seelenernter II,Soul reaper II
+Seelenernter III,Seelenernter III,Soul reaper III
+Durchschlag: ignoriert %d %% der Rüstung,Durchschlag: ignoriert %d %% der Rüstung,Pierce: ignores %d %% of armor
+Luftbonus: +%d %% Schaden gegen Flieger,Luftbonus: +%d %% Schaden gegen Flieger,Air bonus: +%d %% damage against flyers
+Hinrichtung: +%d %% Schaden gegen Gegner unter %d %% HP,Hinrichtung: +%d %% Schaden gegen Gegner unter %d %% HP,Execute: +%d %% damage against enemies below %d %% HP
+Kettenschaden: %d weitere Ziele mit %d %% Schaden,Kettenschaden: %d weitere Ziele mit %d %% Schaden,Chain damage: %d more targets at %d %% damage
+Kopfgeld: +%d Gold je Kill,Kopfgeld: +%d Gold je Kill,Bounty: +%d gold per kill
+Elfen,Elfen,Elves
+Menschen,Menschen,Humans
+Orks,Orks,Orcs
+Untote,Untote,Undead
+"Schnelle Schützen und Magie: starke Luftabwehr, Kettenschaden.","Schnelle Schützen und Magie: starke Luftabwehr, Kettenschaden.","Fast shooters and magic: strong anti-air, chain damage."
+"Solide Technik und Gold: mehr Kill- und Rundengold, Söldner mit Kopfgeld.","Solide Technik und Gold: mehr Kill- und Rundengold, Söldner mit Kopfgeld.","Solid engineering and gold: more kill and round gold, mercenaries with bounty."
+"Rohe Kraft: durchschlagende Bodentürme, Hinrichtung, weniger Rundengold, Startbonus.","Rohe Kraft: durchschlagende Bodentürme, Hinrichtung, weniger Rundengold, Startbonus.","Raw power: armor-piercing ground towers, execution, less round gold, start bonus."
+"Gift und Seelen: Schaden über Zeit, Seuchenflächen, stetiges Rundengold.","Gift und Seelen: Schaden über Zeit, Seuchenflächen, stetiges Rundengold.","Poison and souls: damage over time, plague areas, steady round gold."

@@ -1,0 +1,1 @@
+{"id": "elves_starfall", "name": "Sternenregen", "order": 110, "kind": "tower", "mode": "area", "type": "elves_starfall", "tier": 1, "buyable": false, "cost": 40, "damage": 4, "range": 3800, "radius": 1800, "cooldown": 22, "targets": "ground", "damage_type": "magic", "category": "splash", "faction": "elves", "look_sprite": "area", "look_head": "area", "look_tint": "#b9e8ff"}

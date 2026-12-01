@@ -21,6 +21,7 @@ var roster: Array[int] = []           ## aktive Spieler-ids (Bereit-Abstimmung);
 var ready_flags: Array[int] = []      ## je Slot 0/1: bereit zum Wellenstart (nur Bauphase), wird mit Wellenstart geleert
 var hands: Array = []                 ## je Slot: Handkarten (Tuerm-ids, noch nicht platziert) dieser Bauphase (ADR-0018)
 var drawn: Array = []                 ## je Slot: Entity-ids der aus der Hand platzierten, noch nicht entschiedenen Tuerme
+var factions: Array[String] = []      ## je Slot: gewaehlte Fraktion ("" = neutral/Standardpool, sonst rules.factions[].id), Paket E
 var kills: int = 0
 var lives: int = 30                   ## gemeinsame Leben; 0 => Niederlage
 var rules: Dictionary = {}
@@ -33,6 +34,7 @@ var shop_defs: Dictionary = {}     ## id -> Turmdefinition (data/shop)
 ## (`tick`, `run_seed`, `fired`, `events` kommen aus SimBase; events = enemy_died|enemy_reached_goal|wave_started|... )
 
 var data_err := ""                    ## Grund, falls setup() die Daten abgelehnt hat (dann ist die Welt unbrauchbar)
+var _fac_by_id: Dictionary = {}       ## Fraktions-id -> Definition (rules.factions), aus den Regeln abgeleitet (nicht im Hash)
 var _tier_index: Dictionary = {}      ## "typ|stufe" -> Shop-id (Kombinieren)
 var _field_ops: Dictionary = {}       ## Spieler -> Anzahl wegrechnender Aktionen in diesem Tick (nicht im Hash/Snapshot)
 var _next_id: int = 1
@@ -68,6 +70,10 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> bool:
 	ready_flags.clear()
 	hands.clear()
 	drawn.clear()
+	factions.clear()
+	_fac_by_id.clear()
+	for fd in rules.get("factions", []):
+		_fac_by_id[fd["id"]] = fd
 	_tier_index.clear()
 	for id in shop_defs:
 		_tier_index["%s|%d" % [shop_defs[id]["type"], shop_defs[id]["tier"]]] = id
@@ -77,6 +83,7 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> bool:
 		ready_flags.append(0)
 		hands.append([])
 		drawn.append([])
+		factions.append("")
 	lives = rules["lives"]
 	director = add_entity(WaveDirector.new(rules["wave"], rules["enemy_types"])) as WaveDirector
 	deal_hands()
@@ -129,10 +136,18 @@ const _SHOP_INTS := ["cost", "cooldown"]
 const _SHOP_TARGETS := ["ground", "both"]
 const _SHOP_DAMAGE_TYPES := ["physical", "magic"]
 const _SHOP_CATEGORIES := ["single", "splash", "slow", "special"]
-const _SHOP_FACTIONS := ["", "elves", "humans", "orcs", "undead"]   ## Fraktionen kommen spaeter (Paket E)
+const _SHOP_FACTIONS := ["", "elves", "humans", "orcs", "undead"]   ## "" = neutral (Standardpool), sonst Fraktion (Paket E)
 const _SHOP_MODES := ["single", "area", "slow", "poison", "stone"]
 ## Optionale Turm-Effektwerte mit Bereich (Verlangsamung, Gift).
-const _SHOP_OPT_INTS := {"slow_permille": [0, 900], "slow_ticks": [0, 1 << 16], "poison_dmg": [0, Fx.SAT], "poison_ticks": [0, 1 << 16]}
+const _SHOP_OPT_INTS := {"slow_permille": [0, 900], "slow_ticks": [0, 1 << 16], "poison_dmg": [0, Fx.SAT], "poison_ticks": [0, 1 << 16],
+	# Fraktions-Spezialeffekte (Paket E): Ruestungsdurchschlag, Luftbonus, Hinrichtung, Kettenschaden, Kopfgeld
+	"armor_pierce_permille": [0, 1000], "air_bonus_permille": [0, 100000], "execute_below_permille": [0, 1000],
+	"execute_bonus_permille": [0, 100000], "chain": [0, 8], "chain_range": [0, 1000000], "chain_permille": [0, 1000],
+	"kill_bonus": [0, Fx.SAT]}
+const _SHOP_SPRITES := ["single", "area", "gold_gen", "exp_gen"]   ## vorhandene Turm-Sprites (Look, nur Anzeige)
+const _SHOP_HEADS := ["single", "area"]
+## Fraktions-Gold (Paket E): Faktoren in Promille und Startbonus.
+const _FACTION_INTS := {"kill_gold_permille": [0, 10000], "round_bonus_permille": [0, 10000], "start_gold_bonus": [0, 1 << 30]}
 ## Oekonomie (PO-Wunsch): Kill-Gold waechst linear mit der Welle (Promille des Basiswerts je Welle), Rundenbonus je Spieler.
 const _ECONOMY_INTS := {"kill_gold_growth_permille": [0, 100000], "round_bonus_base": [0, 1 << 30], "round_bonus_per_wave": [0, 1 << 30]}
 const _TOP_RULE_INTS := {"players": [1, MAX_PLAYERS], "start_gold": [0, Fx.SAT], "lives": [1, Fx.SAT], "sell_permille": [0, 1000]}
@@ -248,6 +263,17 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 		for k in _SHOP_OPT_INTS:
 			if sd.has(k) and not (sd[k] is int and sd[k] >= _SHOP_OPT_INTS[k][0] and sd[k] <= _SHOP_OPT_INTS[k][1]):
 				return "shop.%s.%s ungueltig" % [id, k]
+		if sd.get("chain", 0) > 0 and not (sd.get("chain_range", 0) > 0 and sd.get("chain_permille", 0) > 0):
+			return "shop.%s: chain braucht chain_range/chain_permille" % id
+		if sd.get("execute_below_permille", 0) > 0 and sd.get("execute_bonus_permille", 0) <= 0:
+			return "shop.%s: execute_below_permille braucht execute_bonus_permille" % id
+		if sd.has("look_sprite") and not (sd["look_sprite"] is String and sd["look_sprite"] in _SHOP_SPRITES):
+			return "shop.%s.look_sprite ungueltig" % id
+		if sd.has("look_head") and not (sd["look_head"] is String and sd["look_head"] in _SHOP_HEADS):
+			return "shop.%s.look_head ungueltig" % id
+		if sd.has("look_tint") and not (sd["look_tint"] is String and sd["look_tint"].length() == 7 and sd["look_tint"][0] == "#"
+				and sd["look_tint"].substr(1).is_valid_hex_number()):
+			return "shop.%s.look_tint ungueltig (#rrggbb)" % id
 		if sd["mode"] == "slow" and not (sd.get("slow_permille") is int and sd.get("slow_ticks") is int):
 			return "shop.%s: slow_permille/slow_ticks fehlen" % id
 		if sd["mode"] == "poison" and not (sd.get("poison_dmg") is int and sd.get("poison_ticks") is int):
@@ -256,6 +282,9 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 		if kinds.has(tk):
 			return "shop.%s: Typ/Stufe doppelt" % id
 		kinds[tk] = true
+	var ferr := _factions_error(p_rules, p_shop)
+	if ferr != "":
+		return ferr
 	var dr = p_rules.get("draw")   # Zug-Mechanik: Anzahl, Pool (Stufe-1-Tuerme) und Steindefinition
 	if not (dr is Dictionary and dr.get("count") is int and dr["count"] >= 1 and dr["count"] <= 16
 			and dr.get("pool") is Array and dr["pool"].size() >= 1 and dr["pool"].size() <= 16 and dr.get("stone") is String):
@@ -266,6 +295,46 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 	if not (p_shop.has(dr["stone"]) and p_shop[dr["stone"]]["mode"] == "stone" and p_shop[dr["stone"]]["buyable"]):
 		return "rules.draw.stone: keine kaufbare Steindefinition"
 	return ""
+
+## Fraktionen (rules.factions, optional): eindeutige id, Gold-Faktoren, Pool aus Stufe-1-Tuerme der eigenen Fraktion.
+static func _factions_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
+	var fcs = p_rules.get("factions")
+	if fcs == null:
+		return ""
+	if not (fcs is Array and fcs.size() <= 8):
+		return "rules.factions ungueltig"
+	var seen := {}
+	for f in fcs:
+		if not (f is Dictionary and f.get("id") is String and f["id"] != "" and f["id"] in _SHOP_FACTIONS and not seen.has(f["id"])):
+			return "rules.factions: ungueltige/doppelte id"
+		seen[f["id"]] = true
+		if not (f.get("name") is String and f.get("text", "") is String):
+			return "rules.factions.%s: name/text fehlen" % f["id"]
+		for k in _FACTION_INTS:
+			if not (f.get(k) is int and f[k] >= _FACTION_INTS[k][0] and f[k] <= _FACTION_INTS[k][1]):
+				return "rules.factions.%s.%s fehlt/ausserhalb" % [f["id"], k]
+		var pool = f.get("pool")
+		if not (pool is Array and pool.size() >= 1 and pool.size() <= 16):
+			return "rules.factions.%s.pool ungueltig" % f["id"]
+		var in_pool := {}
+		for pid in pool:
+			if not (pid is String and p_shop.has(pid) and not in_pool.has(pid) and p_shop[pid]["tier"] == 1
+					and p_shop[pid]["mode"] != "stone" and p_shop[pid].get("faction", "") == f["id"]):
+				return "rules.factions.%s.pool: unbekannter Turm, nicht Stufe 1 oder falsche Fraktion" % f["id"]
+			in_pool[pid] = true
+	return ""
+
+## Fraktions-Id -> Definition aus rules ("" = neutral/unbekannt: leeres Dictionary).
+static func faction_in(p_rules: Dictionary, fid: String) -> Dictionary:
+	for f in p_rules.get("factions", []):
+		if f["id"] == fid:
+			return f
+	return {}
+
+## Ziehpool einer Fraktion (Fallback und neutral: rules.draw.pool).
+static func pool_in(p_rules: Dictionary, fid: String) -> Array:
+	var f := faction_in(p_rules, fid)
+	return f["pool"] if not f.is_empty() else p_rules["draw"]["pool"]
 
 static func _is_cell(v: Variant, w: int, h: int) -> bool:
 	return v is Array and v.size() == 2 and v[0] is int and v[1] is int and v[0] >= 0 and v[1] >= 0 and v[0] < w and v[1] < h
@@ -394,13 +463,49 @@ func try_sell(player: int, cell: Vector2i, from_command := false) -> bool:
 ## bei jedem Beginn einer Bauphase.
 func deal_hands() -> void:
 	var dr: Dictionary = rules["draw"]
-	var pool: Array = dr["pool"]
 	for p in golds.size():
+		var pool: Array = pool_of(p)
 		var h := []
 		for i in int(dr["count"]):
 			h.append(pool[rng.range_int("draw_%d" % p, pool.size())])
 		hands[p] = h
 		drawn[p] = []
+
+## Fraktion eines Slots ("" = neutral).
+func faction_of(player: int) -> String:
+	return factions[player] if player >= 0 and player < factions.size() else ""
+
+## Ziehpool des Spielers (Stufe-1-Tuerme seiner Fraktion, sonst `rules.draw.pool`).
+func pool_of(player: int) -> Array:
+	var f: Dictionary = _fac_by_id.get(faction_of(player), {})
+	return f["pool"] if not f.is_empty() else rules["draw"]["pool"]
+
+## Fraktionswahl der Spieler `ids` setzen (`facs[i]` gehoert zu `ids[i]`), nur vor dem ersten Tick, alles oder nichts.
+## Unbekannte Fraktionen (nicht "" und nicht in rules.factions) lehnen die ganze Wahl ab (false). Danach werden alle
+## Haende aus dem Pool der Fraktion neu gezogen; der Startgold-Bonus der Fraktion wird gutgeschrieben.
+func set_factions(ids: Array, facs: Array) -> bool:
+	if tick != 0 or ids.size() != facs.size():
+		return false
+	var seen := {}
+	for i in ids.size():
+		var p = ids[i]
+		var f = facs[i]
+		if not (p is int and p >= 0 and p < golds.size() and not seen.has(p) and f is String and (f == "" or _fac_by_id.has(f))):
+			return false
+		seen[p] = true
+	for i in ids.size():
+		var p: int = ids[i]
+		var old: Dictionary = _fac_by_id.get(factions[p], {})
+		var nw: Dictionary = _fac_by_id.get(facs[i], {})
+		golds[p] = clampi(golds[p] - int(old.get("start_gold_bonus", 0)) + int(nw.get("start_gold_bonus", 0)), 0, Fx.SAT)
+		factions[p] = facs[i]
+	deal_hands()
+	return true
+
+## Gold gutschreiben (Kopfgeld u.a.), gedeckelt.
+func grant_gold(player: int, amount: int) -> void:
+	if player >= 0 and player < golds.size():
+		golds[player] = mini(Fx.SAT, golds[player] + amount)
 
 ## Behalte den Turm auf `cell` (muss aus der aktuellen Ziehung stammen), alle anderen Tuerme dieser Ziehung werden zu
 ## Steinen, uebrige Handkarten verfallen. Nur in der Bauphase.
@@ -620,13 +725,15 @@ func pay_round_bonus(wave: int) -> void:
 	if b <= 0:
 		return
 	for p in roster:
-		golds[p] = mini(Fx.SAT, golds[p] + b)
+		var f: Dictionary = _fac_by_id.get(factions[p], {})
+		golds[p] = mini(Fx.SAT, golds[p] + (Fx.mulpermille(b, int(f["round_bonus_permille"])) if not f.is_empty() else b))
 	events.append({"type": "round_bonus", "wave": wave, "gold": b})
 
 ## Gold geht an den Besitzer des toetenden Turms (killer_owner), bei unbekanntem Besitzer an niemanden.
 func on_enemy_killed(e: Enemy, killer_owner: int) -> void:
 	if killer_owner >= 0 and killer_owner < golds.size():
-		golds[killer_owner] = mini(Fx.SAT, golds[killer_owner] + e.gold)
+		var f: Dictionary = _fac_by_id.get(factions[killer_owner], {})   # Fraktionsfaktor auf das Kill-Gold (Promille)
+		golds[killer_owner] = mini(Fx.SAT, golds[killer_owner] + (Fx.mulpermille(e.gold, int(f["kill_gold_permille"])) if not f.is_empty() else e.gold))
 	kills += 1
 
 func wave_number() -> int:
@@ -827,6 +934,7 @@ func state_hash() -> int:
 	h.add_all(ready_flags)
 	for p in golds.size():
 		h.add_all([hands[p].size(), drawn[p].size()])
+		h.add_string(factions[p])
 		for it in hands[p]:
 			h.add_string(it)
 		h.add_all(drawn[p])
@@ -879,11 +987,11 @@ func to_dict() -> Dictionary:
 		"seed": run_seed, "tick": tick, "golds": golds.duplicate(), "kills": kills, "lives": lives,
 		"next_id": _next_id, "rng": rng.get_state(), "entities": ents, "pending": pend,
 		"roster": roster.duplicate(), "ready": ready_flags.duplicate(),
-		"hands": hands.map(func(h): return h.duplicate()), "drawn": drawn.map(func(d): return d.duplicate()),
+		"factions": factions.map(func(f): return f), "hands": hands.map(func(h): return h.duplicate()), "drawn": drawn.map(func(d): return d.duplicate()),
 	}
 
 const _TOP_INTS := ["seed", "tick", "kills", "lives", "next_id"]
-const _TOP_ARRAYS := ["golds", "entities", "hands", "drawn"]
+const _TOP_ARRAYS := ["golds", "entities", "hands", "drawn", "factions"]
 const _TOP_DICTS := ["rng", "pending"]
 ## Pflicht-Integerfelder je Entity-Art (zusaetzlich "id" int, "alive" bool).
 const _ENTITY_INTS := {
@@ -938,11 +1046,16 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 				return "ready: Wert ausserhalb des Wertebereichs"
 	if d["hands"].size() != slots or d["drawn"].size() != slots:
 		return "hands/drawn: falsche Spielerzahl"
-	var pool: Array = p_rules.get("draw", {}).get("pool", [])
+	if d["factions"].size() != slots:
+		return "factions: falsche Spielerzahl"
+	for f in d["factions"]:
+		if not (f is String and (f == "" or f in _SHOP_FACTIONS) and (f == "" or p_rules.is_empty() or not faction_in(p_rules, f).is_empty())):
+			return "factions: unbekannte Fraktion"
 	var max_hand: int = int(p_rules.get("draw", {}).get("count", 16))
 	for p in slots:
 		if not (d["hands"][p] is Array and d["hands"][p].size() <= max_hand and d["drawn"][p] is Array and d["drawn"][p].size() <= max_hand):
 			return "hands/drawn: ungueltig"
+		var pool: Array = pool_in(p_rules, d["factions"][p]) if not p_rules.is_empty() else []
 		for it in d["hands"][p]:
 			if not (it is String and p_shop.has(it) and (pool.is_empty() or pool.has(it))):
 				return "hands: unbekannte Karte"
@@ -1101,6 +1214,7 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 	if d.has("roster"):
 		w.set_roster(d["roster"])
 	for p in w.golds.size():
+		w.factions[p] = d["factions"][p]
 		w.hands[p] = d["hands"][p].duplicate()
 		w.drawn[p] = d["drawn"][p].duplicate()
 	if d.has("ready"):

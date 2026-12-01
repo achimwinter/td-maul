@@ -492,16 +492,16 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 		p += Vector2(0, -14.0 * bt * bt)
 	var sprite_center := p + Vector2(0, -8 + 8 * (1.0 - sy))
 	var tw := b as Tower
-	var tid: String = tw.type_id if tw != null else b.def_id
 	if tw != null and tw.mode == "stone":
 		_draw_stone(p, sx, sy)
 	else:
 		tier = TowerLook.tier_index(tw.tier if tw != null else 1)   # Stufe bestimmt die Sprite-Variante
-		var tint := TowerLook.tint(tid)
-		_spr(_building_name(TowerLook.sprite_base(tid), tier), sprite_center, Vector2(sx, sy), tint)
+		var look: Dictionary = sim_world.shop_defs.get(b.def_id, {})
+		var tint := TowerLook.tint(look)
+		_spr(_building_name(TowerLook.sprite_base(look), tier), sprite_center, Vector2(sx, sy), tint)
 		if tw != null:
 			var rc: float = _recoil.get(b.id, 0.0)
-			if TowerLook.head_kind(tid) == "single":
+			if TowerLook.head_kind(look) == "single":
 				var ang: float = _aim.get(b.id, -PI * 0.5)
 				var hp := p + Vector2(0, -17) - Vector2.from_angle(ang) * (2.5 * rc)
 				_spr(_N_HEAD_SINGLE[tier], hp, Vector2.ONE, tint, ang)
@@ -700,11 +700,11 @@ func _draw_ghost(w: SimWorld) -> void:
 	draw_rect(r, Color(col.r, col.g, col.b, 0.9), false, 2.0)
 	var c := r.get_center()
 	var gtype: String = def.get("type", ghost_item)
-	var gcol := TowerLook.tint(gtype) * (Color(1, 1, 1, 0.7) if ok else Color(1, 0.6, 0.6, 0.7))
+	var gcol := TowerLook.tint(def) * (Color(1, 1, 1, 0.7) if ok else Color(1, 0.6, 0.6, 0.7))
 	if gtype == "stone":
 		draw_colored_polygon(TowerLook.stone_polygon(c + Vector2(0, 2), TILE * 0.46), Color(0.55, 0.56, 0.6, 0.75 if ok else 0.5))
 	else:
-		_spr("building/%s/%d" % [TowerLook.sprite_base(gtype), TowerLook.tier_index(int(def.get("tier", 1)))], c + Vector2(0, -8), Vector2.ONE, gcol)
+		_spr("building/%s/%d" % [TowerLook.sprite_base(def), TowerLook.tier_index(int(def.get("tier", 1)))], c + Vector2(0, -8), Vector2.ONE, gcol)
 	if def["kind"] == "tower" and int(def["range"]) > 0:
 		draw_circle(c, fx_to_px(def["range"]), Color(1, 1, 1, 0.06))
 		draw_arc(c, fx_to_px(def["range"]), 0.0, TAU, 72, Color(1, 1, 1, 0.65), 2.0, true)
