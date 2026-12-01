@@ -43,3 +43,57 @@ Doppelausgabe, Bauen auf Straße/Basis/belegt/außerhalb, Preise strikt steigend
 
 ## Risiken
 Bots platzieren simpel (keine Chokepoints); nach jeder Änderung Runner neu laufen lassen (nightly `balance.yml`). Lange Läufe (HP 1,10) 1-2 Min/Spiel. `export_presets.cfg`: `tools/` und `tests/` im Web-Export (devops-release). Flächenturm-Balance schwer prüfbar (Gegner auf 4 Straßen verteilt).
+
+
+---
+# Baseline 2 (qa-engineer, nach Bot-Überarbeitung #121/#138/#139, Balancing v1 + konstante Gegnerzahl)
+20 Seeds (1000-1019), Limit 60 Min Sim-Zeit. Neue Runner-Schalter: `--bot=k=v`, `--set=levelup.<option_id>.amount=N` (Level-up-Ablation).
+
+## Frühverluste waren ein Bot-Bug
+Seed 1003 hat eine Straße mit nur 23 Kacheln; der alte Bot setzte alle Türme an die langen Straßen -> Todesspirale (Welle 8). Mit Straßenabdeckung je Straße: 0 von 120 Läufen strukturierter Strategien verlieren vor Welle 48. **Kein Design-Issue.**
+
+## Messung
+| Strategie | Welle med | min/max | Dauer med | Level | Gebäude | Erstes Leck (Welle) |
+|---|---|---|---|---|---|---|
+| balanced | 67 | 60/70 | 33,5 Min | 32 | 107 | 60 |
+| eco_then_defense | 67 | 60/72 | 33,6 Min | 34 | 104 | 61 |
+| area_heavy | 66 | 61/69 | 33,2 Min | 31 | 99 | 60 |
+| economy_first | 62 | 57/65 | 31,2 Min | 37 | 134 | 56 |
+| upgrade_heavy | 55 | 50/58 | 27,8 Min | 14 | 56 | 49 |
+| towers_first | 54 | 48/58 | 27,3 Min | 14 | 53 | 48 |
+| random | 50 | 6/62 | 25,2 Min | 33 | 99 | 3 |
+
+## Bewertung gegen die Ziele
+1. **Run-Länge 25-35 Min:** erfüllt (balanced 33,5, schwächste 27). Oberes Ende knapp; ein guter Mensch liegt wohl darüber.
+2. **Druckphase:** Erstes Leck bis Game Over 6-8 Wellen (3-4 Min), vorher 2-3.
+3. **Strategien:** balanced/eco_then_defense/area_heavy 98-100 %, economy_first 93 %; reine Turmstrategien (towers_first, upgrade_heavy) 81-82 % (Ziel >= 85 %). Flächenturm konkurrenzfähig.
+4. **random klar schlechter:** 50 vs 67; 9 von 20 random-Läufen enden vor Welle 12; Überlebende 57-62 (85-90 %). Spätspiel-Entscheidungen differenzieren wenig, weil Eco dominiert.
+5. **Ökonomie:** balanced gibt 215k Gold aus, economy_first 596k; Kill-Gold nur ~1 % (towers_first ~8 %).
+
+## Level-up-Ablation (balanced, 20 Seeds, Option jeweils zuerst)
+| Option zuerst | Welle med |
+|---|---|
+| Gold/s (+4) | 66 |
+| Schaden Einzel (+20 %) | 62 |
+| Schaden Fläche (+20 %) | 62 |
+| EXP/s (+3) | 54 |
+Basis-Mix: 67. Optionen weit außerhalb der Zielspanne (3 Wellen). **EXP/s ist praktisch eine Falle**, höherer Betrag hilft nicht (+6 -> 55, +10 -> 55). Gold +3 -> 65, Gold +2 -> 63, Schaden +30 % -> 65.
+
+## hp_growth_permille (Limit 90 Min)
+| Wert | balanced | towers_first | economy_first |
+|---|---|---|---|
+| 1130 | 73 | 59 | 67 |
+| 1140 | 67 | 54 | 62 |
+| 1150 | 61 | 49 | 57 |
+Bei 1150: balanced 30,8 Min, schwächste Strategie 24,6 Min.
+
+## Datenvorschläge an den game-designer (nicht umgesetzt)
+1. EXP/s-Option aufwerten: Betrag allein hilft nicht -> (a) Level-up-Picks insgesamt stärker (Schaden +25-30 %), (b) `levels.exp_growth_permille` 1300 -> 1250, (c) Eco-Picks mit der Welle skalieren (S2, Kernidee-Erweiterung, PO). Ziel: EXP-Pick innerhalb ~4 Wellen von Gold.
+2. Gold/s +4 -> +3, sobald Schadensoptionen stärker sind.
+3. `hp_growth_permille` 1140 -> 1150, falls gute Menschen deutlich über den Bots liegen (wahrscheinlich).
+4. Lücke der reinen Turmstrategien: entweder `cost_growth_permille` single/area 1150 -> 1130 ODER Mine-`upgrade_growth_permille` 1300 -> 1330; nur eine Änderung, vorher messen.
+5. Utility-Upgrades als Exploit-Kandidat (Einkommen exponentiell); S5 (Stufendeckel/prozentuale Mindestwirkung) im Auge behalten.
+6. PO-Frage Kill-Gold: konstant 2, ~1 % der Ausgaben, praktisch irrelevant. Gewollt?
+
+## Offen
+Bots sind keine Menschen; ein Playtest mit echten Spielern fehlt (Absolutwerte = untere Schranke).
