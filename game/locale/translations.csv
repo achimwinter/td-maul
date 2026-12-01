@@ -336,3 +336,7 @@ Untote,Untote,Undead
 "Solide Technik und Gold: mehr Kill- und Rundengold, Söldner mit Kopfgeld.","Solide Technik und Gold: mehr Kill- und Rundengold, Söldner mit Kopfgeld.","Solid engineering and gold: more kill and round gold, mercenaries with bounty."
 "Rohe Kraft: durchschlagende Bodentürme, Hinrichtung, weniger Rundengold, Startbonus.","Rohe Kraft: durchschlagende Bodentürme, Hinrichtung, weniger Rundengold, Startbonus.","Raw power: armor-piercing ground towers, execution, less round gold, start bonus."
 "Gift und Seelen: Schaden über Zeit, Seuchenflächen, stetiges Rundengold.","Gift und Seelen: Schaden über Zeit, Seuchenflächen, stetiges Rundengold.","Poison and souls: damage over time, plague areas, steady round gold."
+Fraktion,Fraktion,Faction
+Türme: %s,Türme: %s,Towers: %s
+Spieler %d: %s,Spieler %d: %s,Player %d: %s
+(noch keine Wahl),(noch keine Wahl),(no choice yet)

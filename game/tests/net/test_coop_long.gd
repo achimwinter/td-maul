@@ -119,9 +119,11 @@ func test_two_players_long_game_with_resync() -> void:
 	_start(r)
 	var tampered := [false]
 	var enemies_at_tamper := [0]
+	var tamper_tick := [0]
 	var hook := func(i: int, s: LockstepSession):
-		if i == 1 and s.world.tick == 3000 and not tampered[0]:
+		if i == 1 and s.world.tick >= 3000 and not tampered[0] and s.world.enemy_count() > 0:   # erst mit Gegnern auf dem Feld
 			tampered[0] = true
+			tamper_tick[0] = s.world.tick
 			enemies_at_tamper[0] = s.world.enemy_count()
 			s.world.golds[0] += 5   # simulierte Abweichung auf dem Client mitten im Spiel (mit Gegnern)
 	var t0 := Time.get_ticks_msec()
@@ -132,7 +134,7 @@ func test_two_players_long_game_with_resync() -> void:
 	assert_true("resynced" in kinds, "Resync erfolgt")
 	assert_true(not ("failed" in kinds), str(r.events))
 	var resync: Array = r.events.filter(func(e): return e[0] == "resynced")[0]
-	assert_true(resync[2] >= 3000 and resync[2] < 3200, "Resync kurz nach der Manipulation: %s" % str(resync))
+	assert_true(resync[2] >= tamper_tick[0] and resync[2] < tamper_tick[0] + 200, "Resync kurz nach der Manipulation: %s" % str(resync))
 	assert_true(enemies_at_tamper[0] > 0, "Snapshot enthaelt Gegner (%d)" % enemies_at_tamper[0])
 	_same(r, 6500)
 	# Das Spiel war wirklich "voll": Kills, Tuerme, beide Spieler haben gebaut.

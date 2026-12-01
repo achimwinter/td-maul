@@ -23,6 +23,39 @@ func world_from_dict(d: Dictionary, rules: Dictionary, shop: Dictionary) -> SimB
 func data_error(rules: Dictionary, shop: Dictionary) -> String:
 	return SimWorld.data_error(rules, shop)
 
+func faction_options(rules: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var fcs = rules.get("factions")
+	if fcs is Array:
+		for f in fcs:
+			if f is Dictionary and f.get("id") is String:
+				out.append({"id": f["id"], "name": str(f.get("name", f["id"])), "text": str(f.get("text", ""))})
+	return out
+
+func resolve_factions(players: Array, chosen: Dictionary, rules: Dictionary) -> Array:
+	var opts := faction_options(rules)
+	var out := []
+	if opts.is_empty():
+		return out
+	for p in players:
+		var c = chosen.get(p)
+		out.append(c if c is String and faction_valid(rules, c) else opts[0]["id"])
+	return out
+
+## Mit Fraktionen in den Regeln braucht der Start genau eine gueltige Fraktion je Spieler (ausgerichtet an `players`),
+## ohne Fraktionen darf `factions` fehlen/leer sein.
+func start_info_error(info: Dictionary) -> String:
+	var rules: Dictionary = info["rules"]
+	var facs = info.get("factions", [])
+	if faction_options(rules).is_empty():
+		return "" if facs is Array and facs.is_empty() else "factions ohne Fraktionsdaten"
+	if not (facs is Array and facs.size() == info["players"].size()):
+		return "factions: Laenge passt nicht zu players"
+	for f in facs:
+		if not (f is String and faction_valid(rules, f)):
+			return "factions: unbekannte Fraktion"
+	return ""
+
 func create_controller() -> ModeController:
 	return _make("res://scripts/ui_maul/maul_controller.gd") as ModeController
 

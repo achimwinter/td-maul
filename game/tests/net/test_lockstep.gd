@@ -192,6 +192,7 @@ func test_commands_roundtrip_matches_solo_execution() -> void:
 	var w := SimWorld.new(1234)
 	w.setup(_rules.duplicate(true), _shop)
 	w.set_roster([0, 1])   # wie LockstepSession.build_world (Teilnehmer aus dem Handshake)
+	w.set_factions([0, 1], ["elves", "elves"])   # Standardfraktion ohne Wahl in der Lobby
 	w.submit(BuildCommand.make(0, 30 + host.input_delay, 0, "single", log[0]))
 	w.run(200)
 	assert_eq(w.state_hash(), host.world.state_hash())

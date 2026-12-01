@@ -279,7 +279,7 @@ func test_local_queue_is_bounded() -> void:
 # --- Start-Handshake: Client prueft gegen eigene Daten und validiert die Regeln (#143) ---
 
 func _start_msg(rules: Dictionary, shop: Dictionary) -> Dictionary:
-	return {"k": "start", "info": {"seed": 1, "rules": rules, "shop": shop, "delay": 4, "players": [0, 1], "mode": "maul",
+	return {"k": "start", "info": {"seed": 1, "rules": rules, "shop": shop, "delay": 4, "players": [0, 1], "mode": "maul", "factions": ["elves", "elves"],
 		"content": ModeRegistry.default_mode().content_hash(rules, shop)}}
 
 func test_client_rejects_start_with_foreign_content() -> void:

@@ -13,6 +13,7 @@ const DEFAULTS := {
 }
 const MODE_DEFAULTS := {
 	"tutorial_done": false,
+	"faction": "",   ## zuletzt gewaehlte Fraktion ("" = Standard, erste Fraktion des Modus)
 }
 const LOCALES := ["de", "en"]
 const SCALES := [1.0, 1.25, 1.5]

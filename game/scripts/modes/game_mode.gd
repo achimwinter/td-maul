@@ -48,6 +48,27 @@ func content_hash(rules: Dictionary, shop: Dictionary) -> int:
 	var v := h.value()
 	return v if v != 0 else 1
 
+## Fraktionen (Paket E): waehlbare Fraktionen laut Regeldaten als [{id, name, text}] (name/text sind i18n-Schluessel).
+## Leer = der Modus hat keine Fraktionswahl (Menue und Lobby zeigen dann nichts).
+func faction_options(_rules: Dictionary) -> Array[Dictionary]:
+	return []
+
+## Gueltige Fraktionswahl `faction` laut `rules`? (Lobby-Nachrichten, Menue)
+func faction_valid(rules: Dictionary, faction: String) -> bool:
+	for o in faction_options(rules):
+		if o["id"] == faction:
+			return true
+	return false
+
+## Fraktionen aller Spieler fuer den Start: `chosen` = Lobby-Wahl (player_id -> Fraktions-id, evtl. unvollstaendig oder
+## ungueltig), Ergebnis ausgerichtet an `players` (ungueltig/fehlend = Standardfraktion). Leer, wenn es keine Fraktionen gibt.
+func resolve_factions(_players: Array, _chosen: Dictionary, _rules: Dictionary) -> Array:
+	return []
+
+## "" oder Grund, warum die Zusatzfelder des Start-Handshakes (z.B. `factions`) ungueltig sind. Pruefung auf dem Client.
+func start_info_error(_info: Dictionary) -> String:
+	return ""
+
 ## Darstellung/Eingabe des Modus (HUD, Welt-Ansicht, Tutorial, Tastatur/Klick); null = kein Modus.
 ## `Main` kennt nur `ModeController` (modes/mode_controller.gd), nie Hud/WorldView eines Modus.
 func create_controller() -> ModeController:

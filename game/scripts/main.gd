@@ -149,7 +149,8 @@ func _new_game(with_tutorial := false) -> void:
 	net_overlay.unbind()
 	await get_tree().process_frame
 	await get_tree().process_frame   # erst Hinweis zeichnen, dann die (kurze) Generierung
-	if not runner.start(randi(), _dev_rules()):
+	var dev_faction := _arg("--faction=")   # Dev: --faction=elves|humans|orcs|undead
+	if not runner.start(randi(), _dev_rules(), dev_faction if dev_faction != "" else menu.selected_faction()):
 		_loading.visible = false
 		_back_to_menu()   # Spieldaten ungueltig (Fehler steht im Log): kein Spiel starten
 		return
