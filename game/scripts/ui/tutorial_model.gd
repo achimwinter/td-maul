@@ -5,7 +5,7 @@ extends RefCounted
 ## Sonderregeln in der Sim. Texte sind tr()-Schluessel (siehe locale/translations.csv).
 ##
 ## Beobachtung (`obs`): cam_moved, cam_zoomed (bool), selected_item (String), tower_item (String),
-## selected_is_tower (bool), towers (int).
+## selected_is_tower (bool), towers (int), ready (bool: Bereit gedrueckt oder Welle schon gestartet).
 
 enum Pace { PAUSE, RUN, FAST }   ## Zeitlauf waehrend des Schritts (nur ueber runner.speed, Solo)
 
@@ -16,7 +16,8 @@ const STEPS := [
 	{"id": "camera", "kind": "action", "target": "", "pace": Pace.PAUSE},
 	{"id": "select_tower", "kind": "action", "target": "shop:tower", "pace": Pace.PAUSE},
 	{"id": "place_tower", "kind": "action", "target": "world:build_spot", "pace": Pace.RUN},
-	{"id": "wave", "kind": "info", "target": "ui:wave", "pace": Pace.PAUSE},
+	{"id": "maze", "kind": "info", "target": "ui:path", "pace": Pace.PAUSE},
+	{"id": "ready", "kind": "action", "target": "ui:ready", "pace": Pace.RUN},
 	{"id": "finish", "kind": "info", "target": "", "pace": Pace.PAUSE},
 ]
 
@@ -59,6 +60,8 @@ static func is_done(step_id: String, obs: Dictionary) -> bool:
 			return obs.get("selected_item", "") == obs.get("tower_item", "#") or int(obs.get("towers", 0)) >= 1
 		"place_tower":
 			return int(obs.get("towers", 0)) >= 1
+		"ready":
+			return bool(obs.get("ready", false))
 	return false
 
 static func tr_(s: String) -> String:
@@ -67,11 +70,12 @@ static func tr_(s: String) -> String:
 ## Anzeigetext (lokalisiert) eines Schritts.
 static func step_text(id: String) -> String:
 	match id:
-		"welcome": return tr_("Willkommen! Gegner marschieren über die Straße zu deiner Basis. Verteidige sie mit Türmen, bevor deine Lebenspunkte aufgebraucht sind. Während Erklärungen läuft das Spiel nicht.")
-		"base": return tr_("Das ist deine Basis. Erreicht ein Gegner sie, verlierst du Lebenspunkte (Herz oben). Die braune Straße ist der Weg der Gegner.")
+		"welcome": return tr_("Willkommen bei TD Maul! Gegner laufen vom Start (grün) über drei Checkpoints zum Ziel (Schloss). Es gibt keine feste Straße: Du baust sie selbst mit deinen Türmen. Während Erklärungen läuft das Spiel nicht.")
+		"base": return tr_("Das ist dein Ziel. Erreicht ein Gegner es, verlierst du Leben (Herz oben). Die goldene Linie zeigt den kürzesten Weg, den alle Gegner nehmen.")
 		"camera": return tr_("Verschiebe die Karte: WASD/Pfeiltasten, mittlere Maustaste ziehen oder mit einem Finger wischen. Zoom: Mausrad oder zwei Finger.")
 		"select_tower": return tr_("Wähle im Shop unten den Einzelturm (Taste 1). Türme kosten Gold; dein Gold steht oben links.")
-		"place_tower": return tr_("Klicke auf die markierte Kachel neben der Straße, um den Turm zu bauen. Der Kreis zeigt seine Reichweite.")
-		"wave": return tr_("Oben läuft der Countdown bis zur nächsten Welle. Jede Welle bringt mehr und stärkere Gegner. Baue und rüste rechtzeitig auf.")
-		"finish": return tr_("Geschafft! Baue Türme, rüste auf, sammle Gold und Erfahrung. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!")
+		"place_tower": return tr_("Klicke auf die markierte Kachel, um zu bauen (Touch: zweimal antippen). Grün heißt erlaubt, rot nicht möglich; der Grund steht dabei. Der Kreis zeigt die Reichweite.")
+		"maze": return tr_("Türme sind auch Mauern: Die Gegner weichen aus und nehmen immer den kürzesten freien Weg. Baue Wände, damit der Weg länger wird (Anzeige Weg oben), dann stehen sie länger im Feuer. Ein Weg muss immer frei bleiben. Verkaufen: Turm anklicken.")
+		"ready": return tr_("Die Bauphase endet nach dem Countdown oder sobald alle Bereit drücken. Drücke jetzt Bereit (Taste B), um die erste Welle zu starten.")
+		"finish": return tr_("Geschafft! Baue ein Labyrinth, verlängere den Weg und halte bis zur letzten Welle durch. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!")
 	return ""

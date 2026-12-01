@@ -16,6 +16,8 @@ var entities: Array[SimEntity] = []   ## alle Entities, id aufsteigend (Hash/Sna
 var enemies: Array[Enemy] = []        ## Teilmenge: Gegner, id aufsteigend
 var buildings: Array[Building] = []   ## Teilmenge: Türme, id aufsteigend
 var golds: Array[int] = []            ## Gold je Spieler (Index = player_id)
+var roster: Array[int] = []           ## aktive Spieler-ids (Bereit-Abstimmung); Standard: alle Slots, im Koop die Teilnehmer
+var ready_flags: Array[int] = []      ## je Slot 0/1: bereit zum Wellenstart (nur Bauphase), wird mit Wellenstart geleert
 var kills: int = 0
 var lives: int = 30                   ## gemeinsame Leben; 0 => Niederlage
 var rules: Dictionary = {}
@@ -56,8 +58,12 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> void:
 	shop_defs = p_shop
 	map = MapDef.generate(rng, rules["map"])
 	golds.clear()
+	roster.clear()
+	ready_flags.clear()
 	for p in int(rules["players"]):
 		golds.append(rules["start_gold"])
+		roster.append(p)
+		ready_flags.append(0)
 	lives = rules["lives"]
 	director = add_entity(WaveDirector.new(rules["wave"], rules["enemy_types"])) as WaveDirector
 
@@ -200,7 +206,12 @@ func try_build(player: int, item_id: String, cell: Vector2i) -> String:
 	events.append({"type": "build_rejected", "player": player, "cell": cell, "item": item_id, "reason": reason})
 	return reason
 
-func _build_check(player: int, item_id: String, cell: Vector2i) -> String:
+## Wie try_build, aber rein lesend (keine Aenderung, kein Event): gibt "" zurueck, wenn der Bau jetzt gelingen wuerde,
+## sonst den Ablehnungsgrund. Fuer Geisterbild/Vorschau der UI.
+func preview_build(player: int, item_id: String, cell: Vector2i) -> String:
+	return _build_check(player, item_id, cell, true)
+
+func _build_check(player: int, item_id: String, cell: Vector2i, dry := false) -> String:
 	var def: Dictionary = shop_defs.get(item_id, {})
 	if def.is_empty() or player < 0 or player >= golds.size() or not map.in_bounds(cell) or map.is_zone(cell):
 		return "invalid"
@@ -211,6 +222,8 @@ func _build_check(player: int, item_id: String, cell: Vector2i) -> String:
 	for e in enemies:
 		if e.alive and (e.cur == cell or e.nxt == cell):
 			return "enemy"
+	if dry:
+		return "" if map.can_block(cell, _fields_ok) else "blocked"
 	if not map.try_block(cell, _fields_ok):
 		return "blocked"
 	return ""
@@ -241,8 +254,46 @@ func try_sell(player: int, cell: Vector2i) -> bool:
 	note_death()
 	_building_cells.erase(cell)
 	map.clear_solid(cell)
-	events.append({"type": "tower_sold", "player": player, "cell": cell})
+	events.append({"type": "tower_sold", "player": player, "cell": cell, "refund": Fx.mulpermille(b.paid, rules["sell_permille"])})
 	return true
+
+## Spieler-Liste der Bereit-Abstimmung (z.B. Koop-Teilnehmer aus dem Start-Handshake). Ungueltige ids werden verworfen;
+## ohne gueltige id bleibt es bei allen Slots.
+func set_roster(ids: Array) -> void:
+	var out: Array[int] = []
+	for p in ids:
+		if p is int and p >= 0 and p < golds.size() and not out.has(p):
+			out.append(p)
+	if out.is_empty():
+		for p in golds.size():
+			out.append(p)
+	out.sort()
+	roster = out
+	ready_flags.fill(0)
+
+## "Bereit" setzen/zuruecknehmen (nur Bauphase, nur Spieler der Liste). Sind alle bereit, startet der
+## WaveDirector die Welle noch in diesem Tick.
+func try_ready(player: int, value: bool) -> bool:
+	if director == null or not director.in_build_phase() or director.is_finished() or not roster.has(player):
+		return false
+	ready_flags[player] = 1 if value else 0
+	events.append({"type": "ready", "player": player, "value": value})
+	return true
+
+func is_ready(player: int) -> bool:
+	return player >= 0 and player < ready_flags.size() and ready_flags[player] == 1
+
+func ready_count() -> int:
+	var n := 0
+	for p in roster:
+		n += ready_flags[p]
+	return n
+
+func all_ready() -> bool:
+	return not roster.is_empty() and ready_count() == roster.size()
+
+func clear_ready() -> void:
+	ready_flags.fill(0)
 
 func building_at(cell: Vector2i) -> Building:
 	return get_entity(_building_cells.get(cell, 0)) as Building
@@ -470,6 +521,8 @@ func state_hash() -> int:
 	var h := StateHash.new()
 	h.add_all([tick, kills, lives, _next_id, entities.size(), golds.size()])
 	h.add_all(golds)
+	h.add_all(roster)
+	h.add_all(ready_flags)
 	for e in entities:
 		h.add_all(e.state_ints())
 	h.add(content_hash())
@@ -518,6 +571,7 @@ func to_dict() -> Dictionary:
 	return {
 		"seed": run_seed, "tick": tick, "golds": golds.duplicate(), "kills": kills, "lives": lives,
 		"next_id": _next_id, "rng": rng.get_state(), "entities": ents, "pending": pend,
+		"roster": roster.duplicate(), "ready": ready_flags.duplicate(),
 	}
 
 const _TOP_INTS := ["seed", "tick", "kills", "lives", "next_id"]
@@ -560,6 +614,19 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 	for g in d["golds"]:
 		if not _in(g, 0, Fx.SAT):
 			return "golds: ausserhalb [0, 2^40]"
+	var slots: int = d["golds"].size()
+	if d.has("roster"):   # optional (aeltere Staende); wenn vorhanden, dann gueltig
+		if not (d["roster"] is Array and not d["roster"].is_empty() and d["roster"].size() <= slots):
+			return "roster: ungueltig"
+		for v in d["roster"]:
+			if not _in(v, 0, slots - 1):
+				return "roster: Spieler ausserhalb des Wertebereichs"
+	if d.has("ready"):
+		if not (d["ready"] is Array and d["ready"].size() == slots):
+			return "ready: ungueltig"
+		for v in d["ready"]:
+			if not _in(v, 0, 1):
+				return "ready: Wert ausserhalb des Wertebereichs"
 	var rs: Dictionary = d["rng"]
 	if not (rs.get("seed") is int and rs.get("state") is Dictionary):
 		return "rng: ungueltig"
@@ -689,6 +756,12 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 		w.golds.append(g)
 	w.kills = d["kills"]
 	w.lives = d["lives"]
+	if d.has("roster"):
+		w.set_roster(d["roster"])
+	if d.has("ready"):
+		w.ready_flags.clear()
+		for v in d["ready"]:
+			w.ready_flags.append(v)
 	w._next_id = d["next_id"]
 	w.rng.set_state(d["rng"])
 	for ed in d["entities"]:

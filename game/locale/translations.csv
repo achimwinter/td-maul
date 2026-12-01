@@ -21,25 +21,9 @@ DataChannel konnte nicht erzeugt werden.,DataChannel konnte nicht erzeugt werden
 Schließen,Schließen,Close
 Die Basis ist gefallen,Die Basis ist gefallen,The base has fallen
 Neues Spiel,Neues Spiel,New game
-(+%d/s),(+%d/s),(+%d/s)
-Level %d   EXP %d / %d,Level %d   EXP %d / %d,Level %d   EXP %d / %d
-Welle %d,Welle %d,Wave %d
 Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen,Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen,Click a tile to build  ·  Right-click/Esc: cancel
 Erreichte Welle: %d   ·   Gegner besiegt: %d,Erreichte Welle: %d   ·   Gegner besiegt: %d,Wave reached: %d   ·   Enemies defeated: %d
-%s  (Stufe %d),%s  (Stufe %d),%s  (tier %d)
 Schaden %d · Reichweite %.1f · Cooldown %.2f s,Schaden %d · Reichweite %.1f · Cooldown %.2f s,Damage %d · Range %.1f · Cooldown %.2f s
-Schaden  %d → %d,Schaden  %d → %d,Damage  %d → %d
-Reichweite  %.1f → %.1f,Reichweite  %.1f → %.1f,Range  %.1f → %.1f
-+%d %s alle %.1f s,+%d %s alle %.1f s,+%d %s every %.1f s
-Gold,Gold,Gold
-EXP,EXP,EXP
-Ertrag  %d → %d,Ertrag  %d → %d,Yield  %d → %d
-Cooldown  %.2f → %.2f s,Cooldown  %.2f → %.2f s,Cooldown  %.2f → %.2f s
-Cooldown  (Minimum),Cooldown  (Minimum),Cooldown  (minimum)
-%s   [%d Gold],%s   [%d Gold],%s   [%d gold]
-Level %d erreicht – wähle eine Belohnung%s,Level %d erreicht – wähle eine Belohnung%s,Level %d reached – choose a reward%s
-(+%d weitere),(+%d weitere),(+%d more)
-TD Rogue,TD Rogue,TD Rogue
 Solo,Solo,Solo
 Koop hosten,Koop hosten,Host co-op
 Koop beitreten,Koop beitreten,Join co-op
@@ -85,20 +69,8 @@ Host,Host,Host
 Spieler %d,Spieler %d,Player %d
 Synchronisiere mit dem Host ...,Synchronisiere mit dem Host ...,Synchronizing with the host ...
 Warte auf %s ...,Warte auf %s ...,Waiting for %s ...
-+{v} EXP pro Sekunde,+{v} EXP pro Sekunde,+{v} EXP per second
-+{v} Gold pro Sekunde,+{v} Gold pro Sekunde,+{v} gold per second
-"+{v} % Schaden
-Einzelturm","+{v} % Schaden
-Einzelturm","+{v} % damage
-Single tower"
-"+{v} % Schaden
-Flächenturm","+{v} % Schaden
-Flächenturm","+{v} % damage
-Area tower"
 Einzelturm,Einzelturm,Single tower
 Flächenturm,Flächenturm,Area tower
-Goldmine,Goldmine,Gold mine
-Erfahrungsquelle,Erfahrungsquelle,Experience source
 "[%d] %s
 %d Gold","[%d] %s
 %d Gold","[%d] %s
@@ -119,20 +91,6 @@ Vollbild,Vollbild,Fullscreen
 Sprache,Sprache,Language
 UI-Größe,UI-Größe,UI size
 Hilfe und Steuerung,Hilfe und Steuerung,Help and controls
-"Gegner laufen auf der Straße zur Basis. Baue Türme an die Straße, damit sie unterwegs fallen. Mit Gold kaufst du Türme und Hilfsgebäude, mit Erfahrung steigst du auf und wählst Belohnungen. Fällt die Basis, ist das Spiel vorbei.","Gegner laufen auf der Straße zur Basis. Baue Türme an die Straße, damit sie unterwegs fallen. Mit Gold kaufst du Türme und Hilfsgebäude, mit Erfahrung steigst du auf und wählst Belohnungen. Fällt die Basis, ist das Spiel vorbei.","Enemies walk along the road to your base. Build towers next to the road so they fall on the way. Gold buys towers and utility buildings; experience levels you up and lets you pick rewards. If the base falls, the game is over."
-"Steuerung
-1-4: Gebäude wählen · Linksklick auf Kachel: bauen · Linksklick auf Gebäude: Upgrades
-Rechtsklick oder Esc: Auswahl abbrechen · Leertaste: Pause (nur Solo)
-Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
-Touch: Antippen = Klick, ein Finger ziehen = verschieben, zwei Finger = Zoom","Steuerung
-1-4: Gebäude wählen · Linksklick auf Kachel: bauen · Linksklick auf Gebäude: Upgrades
-Rechtsklick oder Esc: Auswahl abbrechen · Leertaste: Pause (nur Solo)
-Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
-Touch: Antippen = Klick, ein Finger ziehen = verschieben, zwei Finger = Zoom","Controls
-1-4: pick building · Left-click a tile: build · Left-click a building: upgrades
-Right-click or Esc: cancel selection · Space: pause (solo only)
-Mouse wheel: zoom · Middle mouse or WASD/arrow keys: pan the map
-Touch: tap = click, one finger drag = pan, two fingers = zoom"
 Pause,Pause,Paused
 Im Koop läuft das Spiel weiter.,Im Koop läuft das Spiel weiter.,In co-op the game keeps running.
 Fortsetzen,Fortsetzen,Resume
@@ -141,38 +99,65 @@ Tutorial wiederholen,Tutorial wiederholen,Repeat tutorial
 Hauptmenü,Hauptmenü,Main menu
 Trifft den nächsten Gegner im Radius.,Trifft den nächsten Gegner im Radius.,Hits the nearest enemy in range.
 Trifft alle Gegner rund um das Ziel (Flächenschaden).,Trifft alle Gegner rund um das Ziel (Flächenschaden).,Hits all enemies around the target (area damage).
-Erzeugt regelmäßig Gold. Kein Angriff.,Erzeugt regelmäßig Gold. Kein Angriff.,Produces gold regularly. Does not attack.
-Erzeugt regelmäßig Erfahrung. Kein Angriff.,Erzeugt regelmäßig Erfahrung. Kein Angriff.,Produces experience regularly. Does not attack.
 Explosionsradius %.1f,Explosionsradius %.1f,Blast radius %.1f
 Preis: %d Gold,Preis: %d Gold,Price: %d gold
 HP %d / %d · Schaden an der Basis %d · Tempo %.1f,HP %d / %d · Schaden an der Basis %d · Tempo %.1f,HP %d / %d · Base damage %d · Speed %.1f
 Gegner,Gegner,Enemy
-Das Spiel läuft weiter – wähle bald!,Das Spiel läuft weiter – wähle bald!,The game keeps running – choose soon!
 Basis in Gefahr! Nur noch %d Lebenspunkte,Basis in Gefahr! Nur noch %d Lebenspunkte,Base in danger! Only %d health left
-Belohnung wählen!,Belohnung wählen!,Choose a reward!
-Erhöht Schaden bzw. Ertrag dauerhaft. Jedes Upgrade macht das nächste teurer.,Erhöht Schaden bzw. Ertrag dauerhaft. Jedes Upgrade macht das nächste teurer.,Permanently raises damage or yield. Every upgrade makes the next one more expensive.
-Verkürzt die Pause zwischen zwei Aktionen.,Verkürzt die Pause zwischen zwei Aktionen.,Shortens the pause between two actions.
-Vergrößert die Reichweite des Turms.,Vergrößert die Reichweite des Turms.,Increases the tower's range.
 Tutorial,Tutorial,Tutorial
 Weiter,Weiter,Next
 Schritt überspringen,Schritt überspringen,Skip step
 Tutorial beenden,Tutorial beenden,End tutorial
 Tutorial %d/%d,Tutorial %d/%d,Tutorial %d/%d
 Los geht's!,Los geht's!,Let's go!
-"Willkommen! Gegner marschieren über die Straße zu deiner Basis. Verteidige sie mit Türmen, bevor deine Lebenspunkte aufgebraucht sind. Während Erklärungen läuft das Spiel nicht.","Willkommen! Gegner marschieren über die Straße zu deiner Basis. Verteidige sie mit Türmen, bevor deine Lebenspunkte aufgebraucht sind. Während Erklärungen läuft das Spiel nicht.",Welcome! Enemies march along the road to your base. Defend it with towers before your health runs out. The game is paused while things are explained.
-"Das ist deine Basis. Erreicht ein Gegner sie, verlierst du Lebenspunkte (Herz oben). Die braune Straße ist der Weg der Gegner.","Das ist deine Basis. Erreicht ein Gegner sie, verlierst du Lebenspunkte (Herz oben). Die braune Straße ist der Weg der Gegner.","This is your base. If an enemy reaches it, you lose health (heart at the top). The brown road is the enemies' path."
 "Verschiebe die Karte: WASD/Pfeiltasten, mittlere Maustaste ziehen oder mit einem Finger wischen. Zoom: Mausrad oder zwei Finger.","Verschiebe die Karte: WASD/Pfeiltasten, mittlere Maustaste ziehen oder mit einem Finger wischen. Zoom: Mausrad oder zwei Finger.","Move the map: WASD/arrow keys, drag with the middle mouse button, or swipe with one finger. Zoom: mouse wheel or two fingers."
 Wähle im Shop unten den Einzelturm (Taste 1). Türme kosten Gold; dein Gold steht oben links.,Wähle im Shop unten den Einzelturm (Taste 1). Türme kosten Gold; dein Gold steht oben links.,Pick the single tower in the shop below (key 1). Towers cost gold; your gold is shown at the top left.
-"Klicke auf die markierte Kachel neben der Straße, um den Turm zu bauen. Der Kreis zeigt seine Reichweite.","Klicke auf die markierte Kachel neben der Straße, um den Turm zu bauen. Der Kreis zeigt seine Reichweite.",Click the highlighted tile next to the road to build the tower. The circle shows its range.
-Klicke deinen Turm an. Rechts öffnet sich das Upgrade-Fenster.,Klicke deinen Turm an. Rechts öffnet sich das Upgrade-Fenster.,Click your tower. The upgrade window opens on the right.
-"Kaufe ein Upgrade: mehr Schaden, kürzerer Cooldown oder mehr Reichweite. Jede Stufe macht das nächste Upgrade teurer.","Kaufe ein Upgrade: mehr Schaden, kürzerer Cooldown oder mehr Reichweite. Jede Stufe macht das nächste Upgrade teurer.","Buy an upgrade: more damage, shorter cooldown or more range. Every tier makes the next upgrade more expensive."
-"Hilfsgebäude greifen nicht an, liefern aber Gold oder Erfahrung. Wähle die Goldmine (Taste 3) und baue sie auf eine freie Kachel.","Hilfsgebäude greifen nicht an, liefern aber Gold oder Erfahrung. Wähle die Goldmine (Taste 3) und baue sie auf eine freie Kachel.",Utility buildings do not attack but provide gold or experience. Pick the gold mine (key 3) and build it on a free tile.
-Oben läuft der Countdown bis zur nächsten Welle. Jede Welle bringt mehr und stärkere Gegner. Baue und rüste rechtzeitig auf.,Oben läuft der Countdown bis zur nächsten Welle. Jede Welle bringt mehr und stärkere Gegner. Baue und rüste rechtzeitig auf.,The countdown to the next wave runs at the top. Every wave brings more and stronger enemies. Build and upgrade in time.
-"Besiegte Gegner geben Erfahrung (violette Leiste). Ist sie voll, steigst du auf. Die Zeit läuft jetzt schneller; baue währenddessen weiter aus.","Besiegte Gegner geben Erfahrung (violette Leiste). Ist sie voll, steigst du auf. Die Zeit läuft jetzt schneller; baue währenddessen weiter aus.","Defeated enemies give experience (purple bar). When it is full, you level up. Time runs faster now; keep building meanwhile."
-Stufe aufgestiegen! Wähle eine von drei Belohnungen. Sie wirkt sofort und dauerhaft.,Stufe aufgestiegen! Wähle eine von drei Belohnungen. Sie wirkt sofort und dauerhaft.,Level up! Choose one of three rewards. It takes effect immediately and permanently.
-"Geschafft! Baue Türme, rüste auf, sammle Gold und Erfahrung. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!","Geschafft! Baue Türme, rüste auf, sammle Gold und Erfahrung. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!","Done! Build towers, upgrade, collect gold and experience. You can repeat the tutorial any time from the menu. Good luck!"
 "Dir fehlen noch %d Gold – das Spiel läuft, gleich reicht es.","Dir fehlen noch %d Gold – das Spiel läuft, gleich reicht es.","You still need %d gold – the game is running, it will be enough soon."
 Der Turm ist nicht ausgewählt: wähle ihn zuerst im Shop (Taste 1).,Der Turm ist nicht ausgewählt: wähle ihn zuerst im Shop (Taste 1).,The tower is not selected: pick it in the shop first (key 1).
 Bauphase: %d s,Bauphase: %d s,Build phase: %d s
-Welle läuft,Welle läuft,Wave in progress
 Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben,Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben,Mouse wheel: zoom  ·  Middle mouse/WASD: pan
+Sperrzone: hier darf nicht gebaut werden.,Sperrzone: hier darf nicht gebaut werden.,Restricted zone: you cannot build here.
+Hier kann nicht gebaut werden.,Hier kann nicht gebaut werden.,You cannot build here.
+Die Kachel ist schon belegt.,Die Kachel ist schon belegt.,This tile is already occupied.
+Zu teuer: es fehlen %d Gold.,Zu teuer: es fehlen %d Gold.,Too expensive: %d gold missing.
+Ein Gegner steht im Weg.,Ein Gegner steht im Weg.,An enemy is in the way.
+Der Weg darf nicht komplett versperrt werden.,Der Weg darf nicht komplett versperrt werden.,The path must not be blocked completely.
+Weg bleibt gleich lang (%d Felder).,Weg bleibt gleich lang (%d Felder).,Path length unchanged (%d tiles).
+Weg: %d Felder (%+d).,Weg: %d Felder (%+d).,Path: %d tiles (%+d).
+Welle läuft: %d Gegner,Welle läuft: %d Gegner,Wave in progress: %d enemies
+Welle %d / %d,Welle %d / %d,Wave %d / %d
+Weg: %d Felder,Weg: %d Felder,Path: %d tiles
+S%d: %d,S%d: %d,P%d: %d
+Bereit,Bereit,Ready
+Bereit (%d/%d),Bereit (%d/%d),Ready (%d/%d)
+Dein Turm,Dein Turm,Your tower
+Turm von Spieler %d,Turm von Spieler %d,Tower of player %d
+Verkaufen (+%d Gold),Verkaufen (+%d Gold),Sell (+%d gold)
+Sieg! Alle Wellen überstanden,Sieg! Alle Wellen überstanden,Victory! All waves survived
+"Bauphase beenden, sobald alle bereit sind (B)","Bauphase beenden, sobald alle bereit sind (B)",End the build phase once everyone is ready (B)
+Weg,Weg,Path
+Kürzesten Weg der Gegner ein-/ausblenden (P),Kürzesten Weg der Gegner ein-/ausblenden (P),Show/hide the enemies' shortest path (P)
+Start,Start,Start
+Checkpoint,Checkpoint,Checkpoint
+Ziel,Ziel,Goal
+TD Maul,TD Maul,TD Maul
+"Gegner laufen vom Start der Reihe nach über drei Checkpoints zum Ziel. Es gibt keine feste Straße: Deine Türme sind zugleich Mauern, und die Gegner nehmen immer den kürzesten freien Weg. Baue ein Labyrinth, damit sie lange im Feuer laufen; ein Weg muss aber immer frei bleiben. Mit Bereit beendest du die Bauphase früher (im Koop müssen alle bereit sein). Erreichen Gegner das Ziel, verlierst du Leben; bei 0 ist das Spiel verloren, nach der letzten Welle gewonnen.","Gegner laufen vom Start der Reihe nach über drei Checkpoints zum Ziel. Es gibt keine feste Straße: Deine Türme sind zugleich Mauern, und die Gegner nehmen immer den kürzesten freien Weg. Baue ein Labyrinth, damit sie lange im Feuer laufen; ein Weg muss aber immer frei bleiben. Mit Bereit beendest du die Bauphase früher (im Koop müssen alle bereit sein). Erreichen Gegner das Ziel, verlierst du Leben; bei 0 ist das Spiel verloren, nach der letzten Welle gewonnen.","Enemies walk from the start through three checkpoints, in order, to the goal. There is no fixed road: your towers are also walls, and enemies always take the shortest open path. Build a maze so they stay in your fire for long; one path must always stay open. Ready ends the build phase early (in co-op everyone must be ready). If enemies reach the goal you lose lives; at 0 the game is lost, after the last wave it is won."
+"Steuerung
+1-2: Turm wählen · Linksklick auf Kachel: bauen · Linksklick auf Turm: auswählen, X: verkaufen
+B: Bereit · P: Weg ein/aus · Rechtsklick oder Esc: Auswahl abbrechen · Leertaste: Pause (nur Solo)
+Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
+Touch: Antippen = Vorschau, nochmal antippen = bauen, ein Finger ziehen = verschieben, zwei Finger = Zoom","Steuerung
+1-2: Turm wählen · Linksklick auf Kachel: bauen · Linksklick auf Turm: auswählen, X: verkaufen
+B: Bereit · P: Weg ein/aus · Rechtsklick oder Esc: Auswahl abbrechen · Leertaste: Pause (nur Solo)
+Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
+Touch: Antippen = Vorschau, nochmal antippen = bauen, ein Finger ziehen = verschieben, zwei Finger = Zoom","Controls
+1-2: pick tower · Left-click a tile: build · Left-click a tower: select, X: sell
+B: ready · P: path on/off · Right-click or Esc: cancel selection · Space: pause (solo only)
+Mouse wheel: zoom · Middle mouse or WASD/arrow keys: pan the map
+Touch: tap = preview, tap again = build, one finger drag = pan, two fingers = zoom"
+Willkommen bei TD Maul! Gegner laufen vom Start (grün) über drei Checkpoints zum Ziel (Schloss). Es gibt keine feste Straße: Du baust sie selbst mit deinen Türmen. Während Erklärungen läuft das Spiel nicht.,Willkommen bei TD Maul! Gegner laufen vom Start (grün) über drei Checkpoints zum Ziel (Schloss). Es gibt keine feste Straße: Du baust sie selbst mit deinen Türmen. Während Erklärungen läuft das Spiel nicht.,Welcome to TD Maul! Enemies walk from the start (green) through three checkpoints to the goal (castle). There is no fixed road: you build it yourself with your towers. The game is paused while explanations are shown.
+"Das ist dein Ziel. Erreicht ein Gegner es, verlierst du Leben (Herz oben). Die goldene Linie zeigt den kürzesten Weg, den alle Gegner nehmen.","Das ist dein Ziel. Erreicht ein Gegner es, verlierst du Leben (Herz oben). Die goldene Linie zeigt den kürzesten Weg, den alle Gegner nehmen.","This is your goal. If an enemy reaches it, you lose lives (heart at the top). The golden line shows the shortest path all enemies take."
+"Klicke auf die markierte Kachel, um zu bauen (Touch: zweimal antippen). Grün heißt erlaubt, rot nicht möglich; der Grund steht dabei. Der Kreis zeigt die Reichweite.","Klicke auf die markierte Kachel, um zu bauen (Touch: zweimal antippen). Grün heißt erlaubt, rot nicht möglich; der Grund steht dabei. Der Kreis zeigt die Reichweite.","Click the highlighted tile to build (touch: tap twice). Green means allowed, red means not possible; the reason is shown. The circle shows the range."
+"Türme sind auch Mauern: Die Gegner weichen aus und nehmen immer den kürzesten freien Weg. Baue Wände, damit der Weg länger wird (Anzeige Weg oben), dann stehen sie länger im Feuer. Ein Weg muss immer frei bleiben. Verkaufen: Turm anklicken.","Türme sind auch Mauern: Die Gegner weichen aus und nehmen immer den kürzesten freien Weg. Baue Wände, damit der Weg länger wird (Anzeige Weg oben), dann stehen sie länger im Feuer. Ein Weg muss immer frei bleiben. Verkaufen: Turm anklicken.",Towers are walls too: enemies detour and always take the shortest open path. Build walls to make the path longer (path display at the top) so they stay in your fire longer. One path must always stay open. To sell: click a tower.
+"Die Bauphase endet nach dem Countdown oder sobald alle Bereit drücken. Drücke jetzt Bereit (Taste B), um die erste Welle zu starten.","Die Bauphase endet nach dem Countdown oder sobald alle Bereit drücken. Drücke jetzt Bereit (Taste B), um die erste Welle zu starten.",The build phase ends after the countdown or as soon as everyone presses Ready. Press Ready now (key B) to start the first wave.
+"Geschafft! Baue ein Labyrinth, verlängere den Weg und halte bis zur letzten Welle durch. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!","Geschafft! Baue ein Labyrinth, verlängere den Weg und halte bis zur letzten Welle durch. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!","Done! Build a maze, lengthen the path and hold out until the last wave. You can repeat the tutorial from the menu at any time. Good luck!"

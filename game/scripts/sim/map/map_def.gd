@@ -89,6 +89,27 @@ func try_block(cell: Vector2i, check: Callable) -> bool:
 	fields_version += 1
 	return true
 
+## Wie try_block, aber ohne Aenderung: true, wenn `cell` blockiert werden duerfte (Weg bleibt, `check` ok).
+func can_block(cell: Vector2i, check: Callable) -> bool:
+	if not is_buildable(cell):
+		return false
+	set_solid(cell, true)
+	var f := _compute_fields()
+	set_solid(cell, false)
+	return path_exists_in(f) and check.call(f)
+
+## Kuerzester Weg (wie path_cells), wenn `cell` zusaetzlich blockiert waere; leer, wenn kein Weg bliebe. Rein lesend.
+func path_cells_if_blocked(cell: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if not is_buildable(cell):
+		return out
+	set_solid(cell, true)
+	var f := _compute_fields()
+	set_solid(cell, false)
+	if path_exists_in(f):
+		out = _trace(f)
+	return out
+
 ## Weglaenge (Schritte Spawn -> Checkpoints -> Ziel), wenn `cell` zusaetzlich blockiert waere; -1 = kein Weg.
 ## Rein lesend (fuer Bots/Vorschau); Gegner werden hier nicht beruecksichtigt.
 func path_length_if_blocked(cell: Vector2i) -> int:
@@ -148,12 +169,15 @@ func next_step(leg: int, cell: Vector2i) -> Vector2i:
 
 ## Der kuerzeste Weg (Kachelliste inkl. Start) ueber alle Teilstrecken, nur fuer Anzeige/Tests.
 func path_cells() -> Array[Vector2i]:
+	return _trace(_fields)
+
+func _trace(f: Array[PackedInt32Array]) -> Array[Vector2i]:
 	var out: Array[Vector2i] = [spawn]
 	var cur := spawn
-	for leg in _fields.size():
+	for leg in f.size():
 		var guard := width * height
 		while cur != _targets[leg] and guard > 0:
-			var n := next_step(leg, cur)
+			var n := Pathing.next_step(f[leg], width, height, cur)
 			if n == cur:
 				return out
 			cur = n

@@ -109,6 +109,7 @@ func test_every_registered_command_type_passes_the_wire() -> void:
 	var samples := [
 		BuildCommand.make(0, 0, 0, "single", Vector2i(3, 4)),
 		SellCommand.make(0, 0, 1, Vector2i(5, 5)),
+		ReadyCommand.make(0, 0, 3, true),
 	]
 	var types := {}
 	for c in samples:

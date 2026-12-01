@@ -13,6 +13,8 @@ var runner: LevelRunner
 var hover_cell := Vector2i(-1, -1)
 var ghost_item := ""            ## Shop-Gegenstand, der gerade platziert wird
 var selected_id := 0            ## ausgewähltes Gebäude
+var show_path := true           ## kürzesten Weg der Gegner einzeichnen
+var preview: BuildPreview       ## Vorschau des Bauversuchs auf `hover_cell` (null, wenn kein Geisterbild)
 
 var _terrain: TerrainView
 var _fx: Node2D                 ## additive Ebene (Blitze, Glühen)
@@ -33,7 +35,9 @@ var _lost_seen := false
 const BUILD_TIME := 0.35
 const POPUP_TTL := 0.9
 const MAX_POPUPS := 14
-var _scale_cache := {}          ## max_hp -> Groessenfaktor
+var _path_px := PackedVector2Array()   ## aktueller kürzester Weg (Pixel), neu bei geänderten Hindernissen
+var _path_ver := -1
+var _prev_key: Array = []
 var _glow_pos := PackedVector2Array()    ## pro Frame (parallele Arrays statt Dictionaries)
 var _glow_col := PackedColorArray()
 var _glow_scale := PackedFloat32Array()
@@ -53,6 +57,11 @@ static var _N_FLASH: PackedStringArray
 static var _N_FLAG: PackedStringArray
 static var _N_HEAD_SINGLE: PackedStringArray
 static var _N_HEAD_AREA: PackedStringArray
+## Aussehen je Gegnertyp (Tönung, Größe): Typ-Id aus rules.enemy_types -> [Color, Skalierung]
+const ENEMY_LOOK := {
+	"normal": [Color(1, 1, 1), 1.0], "fast": [Color(0.6, 0.85, 1.25), 0.9], "armored": [Color(0.72, 0.72, 0.85), 1.15],
+	"swarm": [Color(1.1, 0.92, 0.5), 0.7], "boss": [Color(1.25, 0.5, 0.5), 1.9],
+}
 
 static func _init_names() -> void:
 	if not _N_ENEMY.is_empty():
@@ -107,6 +116,10 @@ func setup(p_runner: LevelRunner) -> void:
 	if runner.world != null:
 		_on_world_created()
 
+## Rotes Aufblitzen einer Kachel (abgelehnter Bauversuch).
+func flash_cell(cell: Vector2i) -> void:
+	_effects.append({"type": "cellflash", "pos": _cell_rect(cell).get_center(), "age": 0.0, "ttl": 0.5})
+
 func cell_at(world_pos: Vector2) -> Vector2i:
 	return Vector2i(floori(world_pos.x / TILE), floori(world_pos.y / TILE))
 
@@ -120,7 +133,9 @@ func fx_to_px(v: int) -> float:
 func _on_world_created() -> void:
 	_effects.clear()
 	_hp_seen.clear()
-	_scale_cache.clear()
+	_path_ver = -1
+	_prev_key = []
+	preview = null
 	_scan_tick = -1
 	_bld_seen.clear()
 	_bld_baseline = false
@@ -147,6 +162,7 @@ func _process(delta: float) -> void:
 		return
 	var w := runner.world
 	var vis := _visible_rect()
+	_update_preview(w)
 	_consume_shots(w, vis)
 	_consume_events(w, vis)
 	_watch_enemies(w, delta)
@@ -231,8 +247,18 @@ func _consume_events(w: SimWorld, vis: Rect2) -> void:
 					_effects.append({"type": "spark", "pos": p, "age": 0.0, "ttl": SPARK_TTL})
 					if not _reduce:
 						_particles.burst("coin", p + Vector2(0, -8))
-						_particles.burst("exp", p + Vector2(6, -10))
 					_popup(p + Vector2(-6, -14), "+%d" % int(ev.get("gold", 0)), Color(1.0, 0.86, 0.3))
+			"build_rejected":
+				if ev["player"] == runner.local_player:
+					flash_cell(ev["cell"])
+			"tower_sold":
+				var cp := _cell_rect(ev["cell"]).get_center()
+				if ev["player"] == runner.local_player:
+					Audio.play("buy")
+				if vis.has_point(cp):
+					if not _reduce:
+						_particles.burst("smoke", cp, Color(1, 1, 1, 0.7))
+					_popup(cp + Vector2(-8, -14), "+%d" % int(ev.get("refund", 0)), Color(1.0, 0.86, 0.3))
 			"enemy_reached_goal":
 				_hp_seen.erase(ev["id"])
 				_flash.erase(ev["id"])
@@ -286,15 +312,6 @@ func _watch_buildings(delta: float) -> void:
 	for id in _recoil.keys():
 		_recoil[id] = maxf(0.0, _recoil[id] - delta * 7.0)
 
-## Größenfaktor nach HP relativ zur Start-HP der Welle (aus rules.json, nicht hartkodiert).
-func _enemy_scale(max_hp: int) -> float:
-	if _scale_cache.has(max_hp):
-		return _scale_cache[max_hp]
-	var hp0 := float(maxi(1, int(runner.world.rules["wave"]["hp0"])))
-	var f := clampf(1.0 + 0.09 * log(maxf(float(max_hp) / hp0, 1.0)) / log(2.0), 1.0, 1.7)
-	_scale_cache[max_hp] = f
-	return f
-
 func _visible_rect() -> Rect2:
 	var cam := get_viewport().get_camera_2d()
 	if cam == null:
@@ -320,6 +337,9 @@ func _draw() -> void:
 	_glow_col.resize(0)
 	_glow_scale.resize(0)
 	_draw_grid_hint(vis)
+	_draw_zones(w)
+	_draw_path(w)
+	_draw_markers(w)
 	_draw_base(w)
 	_vis_ents.clear()
 	_vis_pos.resize(0)
@@ -343,6 +363,7 @@ func _draw() -> void:
 		else:
 			_draw_enemy(ent, _vis_pos[slot])
 	_draw_popups()
+	_draw_flashes()
 	_draw_ghost(w)
 
 func _draw_popups() -> void:
@@ -400,18 +421,20 @@ func _draw_bar(center: Vector2, width: float, ratio: float, col: Color, h := 5.0
 	draw_rect(Rect2(r.position, Vector2(r.size.x * ratio, r.size.y * 0.4)), Color(1, 1, 1, 0.25))
 
 func _draw_enemy(e: Enemy, p: Vector2) -> void:
-	var sc := _enemy_scale(e.max_hp)
+	var look: Array = ENEMY_LOOK.get(e.type_id, ENEMY_LOOK["normal"])
+	var sc: float = look[1]
+	var tint: Color = look[0]
 	var frame := int(_t * 9.0 + e.id) % 4
 	var hopping := absf(sin(_t * 9.0 * PI * 0.25 * 2.0 + e.id))
 	var flipped := false
 	flipped = e.nxt.x < e.cur.x
-	var variant := e.id % 3
+	var variant := e.type_index % 3
 	_spr("fx/shadow", p + Vector2(0, 7 * sc), Vector2(0.55 * sc, 0.55 * sc))
 	var name: String = _N_FLASH[frame] if _flash.has(e.id) else _N_ENEMY[variant][frame]
 	var body := p + Vector2(0, -3 * sc - hopping * 0.8)
-	_spr(name, body, Vector2((-1.0 if flipped else 1.0) * sc, sc))
+	_spr(name, body, Vector2((-1.0 if flipped else 1.0) * sc, sc), Color.WHITE if _flash.has(e.id) else tint)
 	if e.hp < e.max_hp:
-		_draw_bar(p + Vector2(0, -17 * sc), 18.0, clampf(float(e.hp) / float(maxi(e.max_hp, 1)), 0.0, 1.0),
+		_draw_bar(p + Vector2(0, -17 * sc), 18.0 * maxf(sc, 0.9), clampf(float(e.hp) / float(maxi(e.max_hp, 1)), 0.0, 1.0),
 			Color(0.45, 0.9, 0.45), 3.0)
 
 func _add_glow(pos: Vector2, color: Color, sc: float) -> void:
@@ -464,11 +487,105 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 			draw_circle(p, r, Color(1, 1, 1, 0.06))
 			draw_arc(p, r, 0.0, TAU, 72, Color(1, 1, 1, 0.5), 2.0, true)
 
-func _draw_ghost(w: SimWorld) -> void:
+## Vorschau neu berechnen, wenn sich Kachel/Auswahl/Hindernisse/Gold ändern (und alle 0,5 s wegen Gegnern).
+func _update_preview(w: SimWorld) -> void:
 	if ghost_item == "" or not w.shop_defs.has(ghost_item) or not w.map.in_bounds(hover_cell):
+		preview = null
+		_prev_key = []
+		return
+	var key := [hover_cell, ghost_item, w.map.fields_version, w.gold_of(runner.local_player), w.tick / 10]
+	if key != _prev_key:
+		_prev_key = key
+		preview = BuildPreview.evaluate(w, runner.local_player, ghost_item, hover_cell)
+
+## Maßstab für Beschriftungen/Linien, damit sie auch bei kleinem Zoom lesbar bleiben.
+func _ui_scale() -> float:
+	var cam := get_viewport().get_camera_2d()
+	return clampf(1.0 / cam.zoom.x, 1.0, 2.6) if cam != null else 1.0
+
+func _text_at(pos: Vector2, text: String, color: Color, base_size := 16) -> void:
+	var font := ThemeDB.fallback_font
+	var size := int(base_size * _ui_scale())
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var at := pos - Vector2(w * 0.5, 0.0)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0.08, 0.06, 0.1, 0.9))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+func _zone_rect(c: Vector2i, r: int) -> Rect2:
+	return Rect2(Vector2(c - Vector2i(r, r)) * TILE, Vector2.ONE * float(2 * r + 1) * TILE)
+
+## Sperrzonen um Spawn, Checkpoints und Ziel: dezenter Rahmen, beim Bauen rot getönt.
+func _draw_zones(w: SimWorld) -> void:
+	var m := w.map
+	var centers: Array[Vector2i] = [m.spawn]
+	centers.append_array(m.targets())
+	var tint := Color(1.0, 0.25, 0.25, 0.16 if ghost_item != "" else 0.0)
+	for c in centers:
+		var r := _zone_rect(c, m.zone_radius).intersection(map_rect())
+		if tint.a > 0.0:
+			draw_rect(r, tint)
+		draw_rect(r, Color(1, 1, 1, 0.3), false, 2.0 * _ui_scale())
+
+func _path_points(cells: Array[Vector2i]) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for c in cells:
+		pts.append(_cell_rect(c).get_center())
+	return pts
+
+func _draw_polyline_path(pts: PackedVector2Array, col: Color, width: float) -> void:
+	if pts.size() < 2:
+		return
+	draw_polyline(pts, col, width, true)
+	var step := 6   # Richtungspfeile
+	for i in range(3, pts.size() - 1, step):
+		var d := (pts[i + 1] - pts[i]).normalized()
+		var n := d.orthogonal()
+		var k := width * 1.6
+		draw_colored_polygon(PackedVector2Array([pts[i] + d * k, pts[i] - d * k * 0.6 + n * k * 0.8, pts[i] - d * k * 0.6 - n * k * 0.8]), col)
+
+## Kürzester Weg (Gold); mit gültigem Geisterbild stattdessen der Weg NACH dem Bau (Türkis).
+func _draw_path(w: SimWorld) -> void:
+	if not show_path:
+		return
+	var width := 3.0 * _ui_scale()
+	if preview != null and preview.ok and preview.path.size() >= 2:
+		_draw_polyline_path(_path_points(preview.path), Color(0.35, 1.0, 0.85, 0.85), width)
+		return
+	if _path_ver != w.map.fields_version:
+		_path_ver = w.map.fields_version
+		_path_px = _path_points(w.map.path_cells())
+	_draw_polyline_path(_path_px, Color(1.0, 0.82, 0.25, 0.75), width)
+
+## Spawn (grün), nummerierte Checkpoints (Reihenfolge Pflicht), Ziel-Beschriftung.
+func _draw_markers(w: SimWorld) -> void:
+	var m := w.map
+	var k := _ui_scale()
+	var sc := _cell_rect(m.spawn).get_center()
+	draw_circle(sc, 13.0 * k, Color(0.25, 0.85, 0.4, 0.9))
+	draw_arc(sc, 13.0 * k, 0.0, TAU, 32, Color(1, 1, 1, 0.9), 2.0 * k, true)
+	_text_at(sc + Vector2(0, 5.5 * k), "S", Color(0.05, 0.2, 0.08), 18)
+	_text_at(sc + Vector2(0, -20.0 * k), tr("Start"), Color(0.7, 1.0, 0.75), 14)
+	for i in m.checkpoints.size():
+		var c := _cell_rect(m.checkpoints[i]).get_center()
+		draw_circle(c, 13.0 * k, Color(1.0, 0.8, 0.2, 0.95))
+		draw_arc(c, 13.0 * k, 0.0, TAU, 32, Color(1, 1, 1, 0.9), 2.0 * k, true)
+		_text_at(c + Vector2(0, 6.5 * k), str(i + 1), Color(0.25, 0.15, 0.02), 20)
+		_text_at(c + Vector2(0, -20.0 * k), tr("Checkpoint"), Color(1.0, 0.9, 0.5), 14)
+	_text_at(_cell_rect(m.goal).get_center() + Vector2(0, 30.0 * k), tr("Ziel"), Color(1.0, 0.8, 0.8), 14)
+
+func _draw_flashes() -> void:
+	for fx in _effects:
+		if fx["type"] == "cellflash":
+			var a: float = 1.0 - float(fx["age"]) / float(fx["ttl"])
+			var r := Rect2(fx["pos"] - Vector2(TILE, TILE) * 0.5, Vector2(TILE, TILE))
+			draw_rect(r, Color(1.0, 0.2, 0.2, 0.5 * a))
+			draw_rect(r, Color(1.0, 0.4, 0.4, a), false, 3.0)
+
+func _draw_ghost(w: SimWorld) -> void:
+	if preview == null or ghost_item == "" or not w.shop_defs.has(ghost_item) or not w.map.in_bounds(hover_cell):
 		return
 	var def: Dictionary = w.shop_defs[ghost_item]
-	var ok := w.can_build_at(hover_cell) and w.gold_of(runner.local_player) >= w.price_of(ghost_item)
+	var ok := preview.ok
 	var r := _cell_rect(hover_cell)
 	var col := Color(0.35, 1.0, 0.45) if ok else Color(1.0, 0.3, 0.3)
 	draw_rect(r, Color(col.r, col.g, col.b, 0.32))
@@ -478,6 +595,7 @@ func _draw_ghost(w: SimWorld) -> void:
 	if def["kind"] == "tower":
 		draw_circle(c, fx_to_px(def["range"]), Color(1, 1, 1, 0.06))
 		draw_arc(c, fx_to_px(def["range"]), 0.0, TAU, 72, Color(1, 1, 1, 0.65), 2.0, true)
+	_text_at(c + Vector2(0, -26.0 * _ui_scale()), preview.summary(), Color(0.7, 1.0, 0.8) if ok else Color(1.0, 0.55, 0.5), 14)
 
 ## Additive Ebene: Blitze, Glühen, Explosionskern.
 func _draw_fx() -> void:

@@ -29,6 +29,14 @@ func focus(world_pos: Vector2, z: float) -> void:
 	zoom = Vector2.ONE * z
 	position = world_pos
 
+## Zeigt `rect` ganz im Bild, abzüglich Rand oben/unten (HUD-Leisten); Karte zentriert im freien Bereich.
+func fit(rect: Rect2, top := 0.0, bottom := 0.0) -> void:
+	var vp := get_viewport_rect().size
+	var avail := Vector2(maxf(vp.x, 100.0), maxf(vp.y - top - bottom, 100.0))
+	var z := clampf(minf(avail.x / rect.size.x, avail.y / rect.size.y) * 0.96, MIN_ZOOM, MAX_ZOOM)
+	zoom = Vector2.ONE * z
+	position = rect.get_center() + Vector2(0.0, (bottom - top) * 0.5 / z)
+
 func _process(delta: float) -> void:
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 2.5)

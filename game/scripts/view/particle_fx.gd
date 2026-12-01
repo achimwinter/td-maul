@@ -1,13 +1,11 @@
 class_name ParticleFx
 extends Node2D
-## Gepoolte CPUParticles2D-Bursts (Münzen, EXP, Funken, Rauch). CPUParticles2D, weil GPUParticles2D im Web
+## Gepoolte CPUParticles2D-Bursts (Münzen, Funken, Rauch). CPUParticles2D, weil GPUParticles2D im Web
 ## (GL Compatibility) unnötig riskant ist. Nur Darstellung.
 
 const KINDS := {
 	"coin":  {"tex": "res://assets/particles/coin.png", "pool": 32, "amount": 5, "life": 0.95, "vel": [70.0, 120.0], "spread": 38.0,
 			"dir": Vector2(0, -1), "grav": Vector2(0, 300), "scale": [0.5, 0.75], "add": false},
-	"exp":   {"tex": "res://assets/particles/exp.png", "pool": 32, "amount": 5, "life": 1.1, "vel": [20.0, 55.0], "spread": 180.0,
-			"dir": Vector2(0, -1), "grav": Vector2(0, -35), "scale": [0.5, 0.8], "add": true},
 	"spark": {"tex": "res://assets/particles/spark.png", "pool": 24, "amount": 10, "life": 0.45, "vel": [60.0, 150.0], "spread": 180.0,
 			"dir": Vector2(0, -1), "grav": Vector2(0, 220), "scale": [0.5, 1.0], "add": true},
 	"smoke": {"tex": "res://assets/particles/smoke.png", "pool": 16, "amount": 6, "life": 0.8, "vel": [8.0, 28.0], "spread": 180.0,

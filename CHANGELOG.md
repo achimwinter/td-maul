@@ -3,6 +3,7 @@
 Alle spielerrelevanten Änderungen. Format: Keep a Changelog.
 
 ## [Unreleased]
+- TD Maul (Meilenstein B): Maze-UI im Browser spielbar. 40x40-Feld mit Start, nummerierten Checkpoints, Ziel und Sperrzonen; Bauen mit Geisterbild (rot mit Grund, grün mit Vorschau des neuen Wegs), Verkaufen per Auswahl, Pfad-Overlay (P), Weglänge im HUD, Bereit-Knopf (B, Bauphase endet, wenn alle bereit sind), Gold je Spieler, Sieg-Anzeige, Tutorial/Hilfe auf Mazing umgeschrieben. Rogue-Reste (Upgrade-/Level-up-/EXP-Texte und -Sounds) entfernt.
 
 ## [0.4.0] - 2026-12-01
 - Projektgerüst, Pages-Deploy

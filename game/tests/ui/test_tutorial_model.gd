@@ -29,8 +29,11 @@ func test_full_walkthrough() -> void:
 	m.update({"selected_item": "single", "tower_item": "single"})
 	assert_eq(String(m.current()["id"]), "place_tower")
 	m.update({"towers": 1})
-	assert_eq(String(m.current()["id"]), "wave")
+	assert_eq(String(m.current()["id"]), "maze")
 	m.advance()
+	assert_eq(String(m.current()["id"]), "ready")
+	assert_true(not m.update({"towers": 1}), "wartet auf Bereit")
+	assert_true(m.update({"ready": true}))
 	assert_eq(String(m.current()["id"]), "finish")
 	assert_true(not m.finished)
 	m.advance()
@@ -41,7 +44,7 @@ func test_state_already_satisfied_skips_ahead() -> void:
 	var m := TutorialModel.new()
 	_advance_to(m, "select_tower")
 	m.update({"towers": 1})
-	assert_eq(String(m.current()["id"]), "wave")
+	assert_eq(String(m.current()["id"]), "maze")
 
 func test_skip_all_and_pace() -> void:
 	var m := TutorialModel.new()
@@ -51,7 +54,7 @@ func test_skip_all_and_pace() -> void:
 	assert_true(m.finished)
 	# Aktionen, die Commands brauchen, duerfen nicht pausiert laufen (Sim muss ticken)
 	for s in TutorialModel.STEPS:
-		if s["id"] in ["place_tower"]:
+		if s["id"] in ["place_tower", "ready"]:
 			assert_ne(int(s["pace"]), int(TutorialModel.Pace.PAUSE), String(s["id"]))
 
 func test_every_step_has_text_and_translation() -> void:

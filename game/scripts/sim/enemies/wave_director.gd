@@ -61,7 +61,7 @@ func step(world: SimWorld) -> void:
 		if wave >= int(_cfg["win_wave"]):
 			return
 		timer -= 1
-		if timer <= 0:
+		if timer <= 0 or world.all_ready():   # Timer abgelaufen oder alle Spieler bereit
 			_start_wave(world)
 		return
 	while _next < _queue.size() and _queue[_next][0] <= world.tick:
@@ -86,6 +86,7 @@ func _start_wave(world: SimWorld) -> void:
 		_queue.append([world.tick + i * gap, ti, hp])
 	wave += 1
 	phase = PHASE_WAVE
+	world.clear_ready()
 	world.events.append({"type": "wave_started", "wave": wave, "enemy_type": def["id"]})
 	while _next < _queue.size() and _queue[_next][0] <= world.tick:   # erster Gegner sofort
 		world.spawn_enemy(_queue[_next][1], _queue[_next][2])
