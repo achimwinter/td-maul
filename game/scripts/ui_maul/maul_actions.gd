@@ -9,8 +9,8 @@ static func build(runner: LevelRunner, item_id: String, cell: Vector2i) -> void:
 static func sell(runner: LevelRunner, cell: Vector2i) -> void:
 	runner.send(SellCommand.make(runner.local_player, 0, 0, cell))
 
-static func upgrade(runner: LevelRunner, cell: Vector2i) -> void:
-	runner.send(UpgradeCommand.make(runner.local_player, 0, 0, cell))
+static func upgrade(runner: LevelRunner, cell: Vector2i, path := "") -> void:
+	runner.send(UpgradeCommand.make(runner.local_player, 0, 0, cell, path))
 
 static func ready(runner: LevelRunner, value := true) -> void:
 	runner.send(ReadyCommand.make(runner.local_player, 0, 0, value))

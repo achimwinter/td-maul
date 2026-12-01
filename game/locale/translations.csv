@@ -146,7 +146,7 @@ Start,Start,Start
 Checkpoint,Checkpoint,Checkpoint
 Ziel,Ziel,Goal
 TD Maul,TD Maul,TD Maul
-"Gegner laufen vom Start der Reihe nach über drei Checkpoints zum Ziel. Es gibt keine feste Straße: Deine Türme sind zugleich Mauern, und die Gegner nehmen immer den kürzesten freien Weg. Baue ein Labyrinth, damit sie lange im Feuer laufen; ein Weg muss aber immer frei bleiben. Mit Bereit beendest du die Bauphase früher (im Koop müssen alle bereit sein). Türme deiner Fraktion kaufst du mit Gold und platzierst sie frei, so viele du dir leisten kannst; jeder Turm lässt sich gegen Gold bis Stufe 3 verbessern, Steine (10 Gold) sind einfache Wegblocker. Verkaufen erstattet die Hälfte des investierten Golds. Bauen, Verbessern und Verkaufen geht nur in der Bauphase. Erreichen Gegner das Ziel, verlierst du Leben; bei 0 ist das Spiel verloren, nach der letzten Welle gewonnen.","Gegner laufen vom Start der Reihe nach über drei Checkpoints zum Ziel. Es gibt keine feste Straße: Deine Türme sind zugleich Mauern, und die Gegner nehmen immer den kürzesten freien Weg. Baue ein Labyrinth, damit sie lange im Feuer laufen; ein Weg muss aber immer frei bleiben. Mit Bereit beendest du die Bauphase früher (im Koop müssen alle bereit sein). Türme deiner Fraktion kaufst du mit Gold und platzierst sie frei, so viele du dir leisten kannst; jeder Turm lässt sich gegen Gold bis Stufe 3 verbessern, Steine (10 Gold) sind einfache Wegblocker. Verkaufen erstattet die Hälfte des investierten Golds. Bauen, Verbessern und Verkaufen geht nur in der Bauphase. Erreichen Gegner das Ziel, verlierst du Leben; bei 0 ist das Spiel verloren, nach der letzten Welle gewonnen.","Enemies walk from the start through three checkpoints, in order, to the goal. There is no fixed road: your towers are also walls, and enemies always take the shortest open path. Build a maze so they stay in your fire for long; one path must always stay open. Ready ends the build phase early (in co-op everyone must be ready). You buy your faction's towers with gold and place them freely, as many as you can afford; every tower can be upgraded with gold up to tier 3, stones (10 gold) are plain path blockers. Selling refunds half of the gold invested. Building, upgrading and selling only works during the build phase. If enemies reach the goal you lose lives; at 0 the game is lost, after the last wave it is won."
+"Gegner laufen vom Start der Reihe nach über drei Checkpoints zum Ziel. Es gibt keine feste Straße: Deine Türme sind zugleich Mauern, und die Gegner nehmen immer den kürzesten freien Weg. Baue ein Labyrinth, damit sie lange im Feuer laufen; ein Weg muss aber immer frei bleiben. Mit Bereit beendest du die Bauphase früher (im Koop müssen alle bereit sein). Türme deiner Fraktion kaufst du mit Gold und platzierst sie frei, so viele du dir leisten kannst; jeder Turm lässt sich gegen Gold bis Stufe 5 verbessern (ab Stufe 3 mit Pfadwahl A/B), Steine (10 Gold) sind einfache Wegblocker. Verkaufen erstattet die Hälfte des investierten Golds. Bauen, Verbessern und Verkaufen geht nur in der Bauphase. Erreichen Gegner das Ziel, verlierst du Leben; bei 0 ist das Spiel verloren, nach der letzten Welle gewonnen.","Gegner laufen vom Start der Reihe nach über drei Checkpoints zum Ziel. Es gibt keine feste Straße: Deine Türme sind zugleich Mauern, und die Gegner nehmen immer den kürzesten freien Weg. Baue ein Labyrinth, damit sie lange im Feuer laufen; ein Weg muss aber immer frei bleiben. Mit Bereit beendest du die Bauphase früher (im Koop müssen alle bereit sein). Türme deiner Fraktion kaufst du mit Gold und platzierst sie frei, so viele du dir leisten kannst; jeder Turm lässt sich gegen Gold bis Stufe 5 verbessern (ab Stufe 3 mit Pfadwahl A/B), Steine (10 Gold) sind einfache Wegblocker. Verkaufen erstattet die Hälfte des investierten Golds. Bauen, Verbessern und Verkaufen geht nur in der Bauphase. Erreichen Gegner das Ziel, verlierst du Leben; bei 0 ist das Spiel verloren, nach der letzten Welle gewonnen.","Enemies walk from the start through three checkpoints, in order, to the goal. There is no fixed road: your towers are also walls, and enemies always take the shortest open path. Build a maze so they stay in your fire for long; one path must always stay open. Ready ends the build phase early (in co-op everyone must be ready). You buy your faction's towers with gold and place them freely, as many as you can afford; every tower can be upgraded with gold up to tier 5 (path choice A/B from tier 3), stones (10 gold) are plain path blockers. Selling refunds half of the gold invested. Building, upgrading and selling only works during the build phase. If enemies reach the goal you lose lives; at 0 the game is lost, after the last wave it is won."
 "Steuerung
 1-5: Turm kaufen/wählen · Linksklick auf Kachel: platzieren · Linksklick auf Turm: auswählen, U: verbessern, X: verkaufen
 B: Bereit · P: Weg ein/aus · Rechtsklick oder Esc: Auswahl abbrechen · Leertaste: Pause (nur Solo)
@@ -283,52 +283,36 @@ Diesen Turm kann deine Fraktion nicht kaufen.,Diesen Turm kann deine Fraktion ni
 Verbessern (%d Gold),Verbessern (%d Gold),Upgrade (%d gold)
 Elfenwaldläufer,Elfenwaldläufer,Elven ranger
 Elfenjäger,Elfenjäger,Elven hunter
-Elfenscharfschütze,Elfenscharfschütze,Elven sharpshooter
 Sternenregen,Sternenregen,Starfall
 Sternenschauer,Sternenschauer,Star shower
-Sternensturm,Sternensturm,Star storm
 Wurzelfessel,Wurzelfessel,Entangling roots
 Dornenranke,Dornenranke,Thorn vine
-Würgeranke,Würgeranke,Strangler vine
 Mondlichtprisma,Mondlichtprisma,Moonlight prism
 Mondlichtkristall,Mondlichtkristall,Moonlight crystal
-Mondlichtkathedrale,Mondlichtkathedrale,Moonlight cathedral
 Armbrustschütze,Armbrustschütze,Crossbowman
 Armbrustjäger,Armbrustjäger,Crossbow hunter
-Balistenschütze,Balistenschütze,Ballista gunner
 Kanone,Kanone,Cannon
 Feldkanone,Feldkanone,Field cannon
-Belagerungskanone,Belagerungskanone,Siege cannon
 Netzwerfer,Netzwerfer,Net thrower
 Fangnetzwerfer,Fangnetzwerfer,Snare thrower
-Kettennetzwerfer,Kettennetzwerfer,Chain-net thrower
 Söldnerlager,Söldnerlager,Mercenary camp
 Söldnerfestung,Söldnerfestung,Mercenary fortress
-Söldnerkommando,Söldnerkommando,Mercenary command
 Axtschleuderer,Axtschleuderer,Axe thrower
 Beilwerfer,Beilwerfer,Cleaver thrower
-Schlächter,Schlächter,Slayer
 Katapult,Katapult,Catapult
 Felsenschleuder,Felsenschleuder,Boulder slinger
-Belagerungsturm,Belagerungsturm,Siege tower
 Kriegstrommel,Kriegstrommel,War drum
 Donnertrommel,Donnertrommel,Thunder drum
-Weltentrommel,Weltentrommel,World drum
 Berserkertotem,Berserkertotem,Berserker totem
 Kriegstotem,Kriegstotem,War totem
-Blutrausch-Totem,Blutrausch-Totem,Bloodlust totem
 Klagender Geist,Klagender Geist,Wailing ghost
 Heulender Geist,Heulender Geist,Howling ghost
-Banshee,Banshee,Banshee
 Seuchenkessel,Seuchenkessel,Plague cauldron
 Pestkessel,Pestkessel,Pestilence cauldron
-Seuchenbrunnen,Seuchenbrunnen,Plague well
 Totenfrost,Totenfrost,Deathfrost
 Leichenfrost,Leichenfrost,Corpse frost
-Ewiger Frost,Ewiger Frost,Eternal frost
 Seelenernter,Seelenernter,Soul reaper
 Seelenschnitter,Seelenschnitter,Soul harvester
-Seelenfürst,Seelenfürst,Soul lord
 Ziele: Boden + Luft,Ziele: Boden + Luft,Targets: ground + air
 Verbesserungen: %s Gold,Verbesserungen: %s Gold,Upgrades: %s gold
 Schaden %d → %d,Schaden %d → %d,Damage %d → %d
@@ -336,4 +320,103 @@ Cooldown %.2f s → %.2f s,Cooldown %.2f s → %.2f s,Cooldown %.2f s → %.2f s
 Reichweite %.1f → %.1f,Reichweite %.1f → %.1f,Range %.1f → %.1f
 Explosionsradius %.1f → %.1f,Explosionsradius %.1f → %.1f,Blast radius %.1f → %.1f
 Kosten: %d Gold,Kosten: %d Gold,Cost: %d gold
-"Gold hast du auch für Verbesserungen: Turm anklicken und Verbessern (Taste U) wählen, bis Stufe 3. Höhere Stufen schießen schneller und bekommen neue Effekte. Verkaufen erstattet die Hälfte des investierten Golds. Alles nur in der Bauphase.","Gold hast du auch für Verbesserungen: Turm anklicken und Verbessern (Taste U) wählen, bis Stufe 3. Höhere Stufen schießen schneller und bekommen neue Effekte. Verkaufen erstattet die Hälfte des investierten Golds. Alles nur in der Bauphase.","Gold is also for upgrades: click a tower and choose Upgrade (key U), up to tier 3. Higher tiers fire faster and gain new effects. Selling refunds half of the gold invested. Everything only during the build phase."
+"Gold hast du auch für Verbesserungen: Turm anklicken und Verbessern (Taste U) wählen, bis Stufe 5. Ab Stufe 3 wählst du einen Spezialisierungspfad A oder B (Taste U/I, dauerhaft) mit unterschiedlichen Effekten, teils auch gegen Flieger. Verkaufen erstattet die Hälfte des investierten Golds. Alles nur in der Bauphase.","Gold hast du auch für Verbesserungen: Turm anklicken und Verbessern (Taste U) wählen, bis Stufe 5. Ab Stufe 3 wählst du einen Spezialisierungspfad A oder B (Taste U/I, dauerhaft) mit unterschiedlichen Effekten, teils auch gegen Flieger. Verkaufen erstattet die Hälfte des investierten Golds. Alles nur in der Bauphase.","Gold is also for upgrades: click a tower and choose Upgrade (key U), up to tier 5. From tier 3 you pick a specialization path A or B (keys U/I, permanent) with different effects, sometimes also against flyers. Selling refunds half of the gold invested. Everything only during the build phase."
+Windpfeil III,Windpfeil III,Windarrow III
+Falkenauge III,Falkenauge III,Hawkeye III
+Windpfeil IV,Windpfeil IV,Windarrow IV
+Falkenauge IV,Falkenauge IV,Hawkeye IV
+Windpfeil V,Windpfeil V,Windarrow V
+Falkenauge V,Falkenauge V,Hawkeye V
+Meteorschauer III,Meteorschauer III,Meteor shower III
+Himmelsregen III,Himmelsregen III,Sky rain III
+Meteorschauer IV,Meteorschauer IV,Meteor shower IV
+Himmelsregen IV,Himmelsregen IV,Sky rain IV
+Meteorschauer V,Meteorschauer V,Meteor shower V
+Himmelsregen V,Himmelsregen V,Sky rain V
+Dornenwall III,Dornenwall III,Thorn wall III
+Giftranke III,Giftranke III,Venom vine III
+Dornenwall IV,Dornenwall IV,Thorn wall IV
+Giftranke IV,Giftranke IV,Venom vine IV
+Dornenwall V,Dornenwall V,Thorn wall V
+Giftranke V,Giftranke V,Venom vine V
+Lichtlanze III,Lichtlanze III,Light lance III
+Himmelsprisma III,Himmelsprisma III,Sky prism III
+Lichtlanze IV,Lichtlanze IV,Light lance IV
+Himmelsprisma IV,Himmelsprisma IV,Sky prism IV
+Lichtlanze V,Lichtlanze V,Light lance V
+Himmelsprisma V,Himmelsprisma V,Sky prism V
+Repetierarmbrust III,Repetierarmbrust III,Repeater crossbow III
+Balliste III,Balliste III,Ballista III
+Repetierarmbrust IV,Repetierarmbrust IV,Repeater crossbow IV
+Balliste IV,Balliste IV,Ballista IV
+Repetierarmbrust V,Repetierarmbrust V,Repeater crossbow V
+Balliste V,Balliste V,Ballista V
+Mörser III,Mörser III,Mortar III
+Flakkanone III,Flakkanone III,Flak cannon III
+Mörser IV,Mörser IV,Mortar IV
+Flakkanone IV,Flakkanone IV,Flak cannon IV
+Mörser V,Mörser V,Mortar V
+Flakkanone V,Flakkanone V,Flak cannon V
+Kettennetz III,Kettennetz III,Chain net III
+Fangnetz III,Fangnetz III,Trap net III
+Kettennetz IV,Kettennetz IV,Chain net IV
+Fangnetz IV,Fangnetz IV,Trap net IV
+Kettennetz V,Kettennetz V,Chain net V
+Fangnetz V,Fangnetz V,Trap net V
+Kopfgeldjäger III,Kopfgeldjäger III,Bounty hunter III
+Bogensöldner III,Bogensöldner III,Archer mercenaries III
+Kopfgeldjäger IV,Kopfgeldjäger IV,Bounty hunter IV
+Bogensöldner IV,Bogensöldner IV,Archer mercenaries IV
+Kopfgeldjäger V,Kopfgeldjäger V,Bounty hunter V
+Bogensöldner V,Bogensöldner V,Archer mercenaries V
+Schlächterbeil III,Schlächterbeil III,Butcher axe III
+Wurfspeere III,Wurfspeere III,Javelins III
+Schlächterbeil IV,Schlächterbeil IV,Butcher axe IV
+Wurfspeere IV,Wurfspeere IV,Javelins IV
+Schlächterbeil V,Schlächterbeil V,Butcher axe V
+Wurfspeere V,Wurfspeere V,Javelins V
+Felsbrocken III,Felsbrocken III,Boulders III
+Flammenschleuder III,Flammenschleuder III,Flame slinger III
+Felsbrocken IV,Felsbrocken IV,Boulders IV
+Flammenschleuder IV,Flammenschleuder IV,Flame slinger IV
+Felsbrocken V,Felsbrocken V,Boulders V
+Flammenschleuder V,Flammenschleuder V,Flame slinger V
+Donnerhall III,Donnerhall III,Thunder roar III
+Kriegsgesang III,Kriegsgesang III,War chant III
+Donnerhall IV,Donnerhall IV,Thunder roar IV
+Kriegsgesang IV,Kriegsgesang IV,War chant IV
+Donnerhall V,Donnerhall V,Thunder roar V
+Kriegsgesang V,Kriegsgesang V,War chant V
+Blutrausch III,Blutrausch III,Bloodlust III
+Himmelsfluch III,Himmelsfluch III,Sky curse III
+Blutrausch IV,Blutrausch IV,Bloodlust IV
+Himmelsfluch IV,Himmelsfluch IV,Sky curse IV
+Blutrausch V,Blutrausch V,Bloodlust V
+Himmelsfluch V,Himmelsfluch V,Sky curse V
+Banshee-Chor III,Banshee-Chor III,Banshee choir III
+Seelenfeuer III,Seelenfeuer III,Soulfire III
+Banshee-Chor IV,Banshee-Chor IV,Banshee choir IV
+Seelenfeuer IV,Seelenfeuer IV,Soulfire IV
+Banshee-Chor V,Banshee-Chor V,Banshee choir V
+Seelenfeuer V,Seelenfeuer V,Soulfire V
+Pestwolke III,Pestwolke III,Plague cloud III
+Geisterdampf III,Geisterdampf III,Ghost vapor III
+Pestwolke IV,Pestwolke IV,Plague cloud IV
+Geisterdampf IV,Geisterdampf IV,Ghost vapor IV
+Pestwolke V,Pestwolke V,Plague cloud V
+Geisterdampf V,Geisterdampf V,Ghost vapor V
+Ewiges Eis III,Ewiges Eis III,Eternal ice III
+Frostbrand III,Frostbrand III,Frostbrand III
+Ewiges Eis IV,Ewiges Eis IV,Eternal ice IV
+Frostbrand IV,Frostbrand IV,Frostbrand IV
+Ewiges Eis V,Ewiges Eis V,Eternal ice V
+Frostbrand V,Frostbrand V,Frostbrand V
+Sensenmann III,Sensenmann III,Grim reaper III
+Seelenjäger III,Seelenjäger III,Soul hunter III
+Sensenmann IV,Sensenmann IV,Grim reaper IV
+Seelenjäger IV,Seelenjäger IV,Soul hunter IV
+Sensenmann V,Sensenmann V,Grim reaper V
+Seelenjäger V,Seelenjäger V,Soul hunter V
+Wähle einen Spezialisierungspfad (A oder B).,Wähle einen Spezialisierungspfad (A oder B).,Choose a specialization path (A or B).
+Pfad %s: %s (%d Gold),Pfad %s: %s (%d Gold),Path %s: %s (%d gold)
+Pfadwahl ist dauerhaft.,Pfadwahl ist dauerhaft.,The path choice is permanent.

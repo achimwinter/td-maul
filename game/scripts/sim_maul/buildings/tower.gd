@@ -14,7 +14,8 @@ var category := ""                 ## single | splash | slow | special (nur Anze
 var faction := ""                  ## Fraktion (Paket E): elves | humans | orcs | undead; "" = neutral
 var targets := "ground"            ## Zielart (Daten): "ground" = nur Bodeneinheiten, "both" = Boden und Luft
 var type_id := ""                  ## Turmtyp (single/area/slow/poison/stone), aus den Daten
-var tier := 1                      ## Stufe 1..3 (Upgrade in place)
+var tier := 1                      ## Stufe 1..5 (Upgrade in place)
+var path := ""                     ## Spezialisierungspfad ab Stufe 3: "a" | "b" ("" = keiner), aus den Daten
 var slow_permille := 0
 var slow_ticks := 0
 var poison_dmg := 0
@@ -44,6 +45,7 @@ func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
 	faction = def.get("faction", "")
 	type_id = def.get("type", def["id"])
 	tier = def.get("tier", 1)
+	path = def.get("path", "")
 	slow_permille = def.get("slow_permille", 0)
 	slow_ticks = def.get("slow_ticks", 0)
 	poison_dmg = def.get("poison_dmg", 0)

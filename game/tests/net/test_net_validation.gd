@@ -116,6 +116,7 @@ func test_every_registered_command_type_passes_the_wire() -> void:
 		SellCommand.make(0, 0, 1, Vector2i(5, 5)),
 		ReadyCommand.make(0, 0, 3, true),
 		UpgradeCommand.make(0, 0, 4, Vector2i(6, 6)),
+		UpgradeCommand.make(0, 0, 5, Vector2i(6, 6), "b"),
 	]
 	var types := {}
 	for c in samples:

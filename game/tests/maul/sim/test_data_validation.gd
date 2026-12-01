@@ -167,26 +167,36 @@ func test_every_faction_has_two_anti_air_types() -> void:
 				if keep == "":
 					keep = id
 				else:
-					for t in [1, 2, 3]:
-						bad[id if t == 1 else "%s_%d" % [id, t]]["targets"] = "ground"
+					for o in bad.values():
+						if o["type"] == bad[id]["type"]:
+							o["targets"] = "ground"
 		assert_true(SimWorld.data_error(r, bad) != "", "%s: nur ein Luftziel-Typ" % f["id"])
+
+func _def_of(shop: Dictionary, type_id: String, tier: int, path: String) -> Dictionary:
+	for o in shop.values():
+		if o["type"] == type_id and o["tier"] == tier and o.get("path", "") == path:
+			return o
+	return {}
 
 func test_upgrade_chain_data() -> void:
 	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 	for id in shop:
 		var d: Dictionary = shop[id]
 		assert_eq(d["buyable"], d["tier"] == 1, "%s: nur Stufe 1 kaufbar" % id)
+		assert_true(d["tier"] <= SimWorld.MAX_TIER, id)
 		if d["tier"] > 1:
-			var prev: Dictionary = {}
-			for o in shop.values():
-				if o["type"] == d["type"] and o["tier"] == d["tier"] - 1:
-					prev = o
+			var path: String = d.get("path", "")
+			var prev := _def_of(shop, d["type"], d["tier"] - 1, path if d["tier"] > SimWorld.PATH_TIER else "")
 			assert_true(not prev.is_empty(), "%s: Vorstufe fehlt" % id)
 			if d["mode"] != "stone":
 				assert_true(d["cooldown"] < prev["cooldown"] or d["damage"] > prev["damage"], "%s: Upgrade muss spuerbar sein" % id)
-		if d["faction"] != "" and d["tier"] == 3:   # Stufe 3: schneller Schuss (Cooldown hoechstens 3/5 von Stufe 1)
+				if prev["targets"] == "both":
+					assert_eq(d["targets"], "both", "%s: Upgrade verengt die Zielart" % id)
+		if d["faction"] != "":
 			var t1: Dictionary = shop[d["type"]]
-			assert_true(d["cooldown"] * 5 <= t1["cooldown"] * 4 or d["mode"] == "area", "%s: Stufe 3 nicht schnell genug" % id)
+			# Feuerrate hoechstens knapp verdoppeln (Cooldown >= 50 % von Stufe 1) - kein "Doppeltempo fuer wenig Gold"
+			assert_true(d["cooldown"] * 100 >= t1["cooldown"] * 50, "%s: Cooldown unter 50 %% der Stufe 1" % id)
+			assert_eq(d.get("path", "") != "", d["tier"] >= SimWorld.PATH_TIER, "%s: Pfad genau ab Stufe %d" % [id, SimWorld.PATH_TIER])
 	# Bad shop: Stufe 2 ohne Stufe 1 / kaufbare Upgrade-Stufe
 	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
 	var bad := shop.duplicate(true)

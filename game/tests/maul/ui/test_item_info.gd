@@ -47,16 +47,15 @@ func test_every_faction_tower_has_visible_tier_progression() -> void:
 	var shop := Registry.load_dir("res://data/maul/shop")
 	for id in shop:
 		var d: Dictionary = shop[id]
-		if d["tier"] == 3 and d["faction"] != "":
-			var d2: Dictionary = shop[d["type"] + "_2"]
+		if d["tier"] == 5 and d["faction"] != "":
 			var d1: Dictionary = shop[d["type"]]
-			# Stufe 3 hat mindestens einen Effekt mehr als Stufe 1 (neue Datenfelder > 0) und eine schnellere Schussfolge
+			# Stufe 5 hat mindestens einen Effekt mehr/staerker als Stufe 1 und eine schnellere Schussfolge
 			var extra := 0
 			for k in ["slow_permille", "poison_dmg", "armor_pierce_permille", "air_bonus_permille", "execute_below_permille", "chain", "kill_bonus"]:
 				if int(d.get(k, 0)) > int(d1.get(k, 0)):
 					extra += 1
-			assert_true(extra >= 1 or d["mode"] == "single" and int(d.get("armor_pierce_permille", 0)) > int(d1.get("armor_pierce_permille", 0)), "%s: keine neuen/staerkeren Effekte" % id)
-			assert_true(d["cooldown"] < d2["cooldown"] and d2["cooldown"] < d1["cooldown"], "%s: Schussfolge steigt je Stufe" % id)
+			assert_true(extra >= 1, "%s: keine neuen/staerkeren Effekte" % id)
+			assert_true(d["cooldown"] < d1["cooldown"], "%s: Schussfolge steigt" % id)
 
 func test_tier_look_changes_with_tier() -> void:
 	var shop := Registry.load_dir("res://data/maul/shop")

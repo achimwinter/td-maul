@@ -23,3 +23,4 @@ Format: Status (Proposed/Accepted/Deprecated/Superseded by ADR-xxxx), Kontext, E
 | 0020 | Fraktionen (Elfen, Menschen, Orks, Untote) |
 | 0021 | Bauen in der Pause (Solo) und Verteilung wegrechnender Commands |
 | 0022 | Kaufmodell statt Zug-Mechanik (ersetzt 0018) |
+| 0023 | Upgrade-Pfade (Stufe 1-5, Spezialisierung ab Stufe 3) und Kosten-Balance |

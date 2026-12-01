@@ -37,7 +37,7 @@ func test_stone_costs_10_and_sells_for_5() -> void:
 	assert_eq(w.gold_of(0), 95)
 	assert_true(w.building_at(CELL) == null)
 
-func test_upgrade_three_tiers_in_place() -> void:
+func test_upgrade_five_tiers_with_path_in_place() -> void:
 	var w := _world(1000)
 	w.set_factions([0], ["elves"])
 	_cmd(w, BuildCommand.make(0, w.tick, 1, "elves_ranger", CELL))
@@ -46,9 +46,13 @@ func test_upgrade_three_tiers_in_place() -> void:
 	_cmd(w, UpgradeCommand.make(0, w.tick, 2, CELL))
 	assert_eq(w.building_at(CELL).def_id, "elves_ranger_2")
 	assert_eq(w.gold_of(0), gold - w.shop_defs["elves_ranger_2"]["cost"])
-	_cmd(w, UpgradeCommand.make(0, w.tick, 3, CELL))
-	assert_eq(w.building_at(CELL).def_id, "elves_ranger_3")
-	assert_eq((w.building_at(CELL) as Tower).tier, 3)
+	_cmd(w, UpgradeCommand.make(0, w.tick, 3, CELL, "b"))
+	assert_eq(w.building_at(CELL).def_id, "elves_ranger_3b")
+	_cmd(w, UpgradeCommand.make(0, w.tick, 4, CELL))
+	_cmd(w, UpgradeCommand.make(0, w.tick, 5, CELL))
+	assert_eq(w.building_at(CELL).def_id, "elves_ranger_5b")
+	assert_eq((w.building_at(CELL) as Tower).tier, 5)
+	assert_eq((w.building_at(CELL) as Tower).path, "b")
 	assert_eq(w.map.path_length(), path_before, "Upgrade veraendert den Weg nicht")
 	assert_true(w.map.is_solid(CELL), "Kachel bleibt Hindernis")
 	var alive := 0
