@@ -15,6 +15,7 @@ var _zone := PackedByteArray()   ## 1 = nicht bebaubar
 var _solid := PackedByteArray()  ## 1 = Turm oder Fels (beides blockiert Gegner und Bau)
 var _area := PackedByteArray()   ## Koop-Bauzonen: je Kachel Spieler-id, NO_AREA = niemand (nur nach assign_areas)
 var areas_active := false
+var _areas_hash := -1   ## Cache der Zonen-Pruefsumme, -1 = ungueltig
 const NO_AREA := 255
 var _rock := PackedByteArray()   ## 1 = natuerlicher Fels (unbebaubar, unueberquerbar, bleibt immer)
 var _fields: Array[PackedInt32Array] = []   ## je Teilstrecke: Distanz zum jeweiligen Ziel
@@ -78,6 +79,7 @@ func is_zone(cell: Vector2i) -> bool:
 func assign_areas(layout: String, owners: Array[int]) -> void:
 	_area.resize(width * height)
 	_area.fill(NO_AREA)
+	_areas_hash = -1
 	areas_active = owners.size() >= 2
 	if not areas_active:
 		return
@@ -316,6 +318,17 @@ func fingerprint() -> int:
 		if _fingerprint == 0:
 			_fingerprint = 1
 	return _fingerprint
+
+## Pruefsumme der Bauzonen-Zuordnung (aktiv-Flag + Besitzer je Kachel). Gehoert in den State-Hash: gleicher Hash => gleiches Bauverhalten (#50).
+func areas_hash() -> int:
+	if _areas_hash < 0:
+		var h := StateHash.new()
+		h.add(1 if areas_active else 0)
+		if areas_active:
+			for v in _area:
+				h.add(v)
+		_areas_hash = h.value() & 0x7FFFFFFF
+	return _areas_hash
 
 ## Mittelpunkt der Kachel in Fixed-Point.
 static func cell_center(cell: Vector2i) -> Vector2i:

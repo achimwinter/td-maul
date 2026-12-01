@@ -86,6 +86,7 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> bool:
 		factions.append("")
 	lives = rules["lives"]
 	director = add_entity(WaveDirector.new(rules["wave"], rules["enemy_types"])) as WaveDirector
+	assign_areas()   # Zonen sind eine Funktion von Seed + Roster; setup() und from_dict muessen identische Zonen ergeben (#50)
 	deal_hands()
 	return true
 
@@ -942,6 +943,7 @@ func state_hash() -> int:
 		h.add_all(e.state_ints())
 	h.add(content_hash())
 	h.add(map.fingerprint() if map != null else 0)
+	h.add(map.areas_hash() if map != null else 0)
 	var ticks: Array = _pending.keys()
 	ticks.sort()
 	for t in ticks:
@@ -1032,12 +1034,15 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 		if not _in(g, 0, Fx.SAT):
 			return "golds: ausserhalb [0, 2^40]"
 	var slots: int = d["golds"].size()
-	if d.has("roster"):   # optional (aeltere Staende); wenn vorhanden, dann gueltig
-		if not (d["roster"] is Array and not d["roster"].is_empty() and d["roster"].size() <= slots):
-			return "roster: ungueltig"
-		for v in d["roster"]:
-			if not _in(v, 0, slots - 1):
-				return "roster: Spieler ausserhalb des Wertebereichs"
+	if not d.has("roster"):   # Pflicht: ohne Roster ergaeben sich andere Bauzonen (#50)
+		return "roster fehlt"
+	if not (d["roster"] is Array and not d["roster"].is_empty() and d["roster"].size() <= slots):
+		return "roster: ungueltig"
+	var seen := {}
+	for v in d["roster"]:
+		if not _in(v, 0, slots - 1) or seen.has(v):
+			return "roster: Spieler ausserhalb des Wertebereichs/doppelt"
+		seen[v] = true
 	if d.has("ready"):
 		if not (d["ready"] is Array and d["ready"].size() == slots):
 			return "ready: ungueltig"
@@ -1211,8 +1216,7 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 		w.golds.append(g)
 	w.kills = d["kills"]
 	w.lives = d["lives"]
-	if d.has("roster"):
-		w.set_roster(d["roster"])
+	w.set_roster(d["roster"])
 	for p in w.golds.size():
 		w.factions[p] = d["factions"][p]
 		w.hands[p] = d["hands"][p].duplicate()
