@@ -1,0 +1,64 @@
+class_name HudModel
+extends RefCounted
+## Anzeige-Texte und -Zustaende des HUD aus dem Sim-Zustand (reine Logik, rein lesend, ohne Nodes; testbar).
+
+const TPS := SimWorld.TICKS_PER_SECOND
+
+static func tr_(s: String) -> String:
+	return TranslationServer.translate(s)
+
+static func phase_text(w: SimWorld) -> String:
+	if w.director.in_build_phase():
+		return tr_("Bauphase: %d s") % ((w.build_ticks_left() + TPS - 1) / TPS)
+	return tr_("Welle läuft: %d Gegner") % w.enemy_count()
+
+static func wave_text(w: SimWorld) -> String:
+	return tr_("Welle %d / %d") % [w.wave_number(), int(w.rules["wave"]["win_wave"])]
+
+static func path_text(w: SimWorld) -> String:
+	return tr_("Weg: %d Felder") % maxi(w.map.path_length(), 0)
+
+static func lives_text(w: SimWorld) -> String:
+	return "%d / %d" % [maxi(w.lives, 0), int(w.rules["lives"])]
+
+## Gold der Mitspieler, z.B. "S2: 120 · S3: 80" (leer im Solo).
+static func others_gold_text(w: SimWorld, local: int) -> String:
+	var parts: PackedStringArray = []
+	for p in w.roster:
+		if p != local:
+			parts.append(tr_("S%d: %d") % [p + 1, w.gold_of(p)])
+	return " · ".join(parts)
+
+## Zustand des Bereit-Knopfes: {visible, pressed, text}. Sichtbar nur in der Bauphase fuer Spieler der Liste.
+static func ready_state(w: SimWorld, local: int) -> Dictionary:
+	var vis := w.director.in_build_phase() and not w.director.is_finished() and w.roster.has(local)
+	var text := tr_("Bereit")
+	if w.roster.size() > 1:
+		text = tr_("Bereit (%d/%d)") % [w.ready_count(), w.roster.size()]
+	return {"visible": vis, "pressed": w.is_ready(local), "text": text}
+
+## Erstattung beim Verkauf (wie SimWorld.try_sell).
+static func refund(w: SimWorld, b: Building) -> int:
+	return Fx.mulpermille(b.paid, int(w.rules["sell_permille"]))
+
+## Auswahl-Zeile fuer einen Turm: {text, can_sell, sell_text}.
+static func selection(w: SimWorld, b: Building, local: int) -> Dictionary:
+	var own := b.owner_id == local
+	var who := tr_("Dein Turm") if own else tr_("Turm von Spieler %d") % (b.owner_id + 1)
+	return {
+		"text": "%s: %s" % [who, tr_(w.shop_name(b.def_id))],
+		"can_sell": own,
+		"sell_text": tr_("Verkaufen (+%d Gold)") % refund(w, b),
+	}
+
+## "" (läuft), "lost" oder "won".
+static func over_state(w: SimWorld) -> String:
+	if w.is_lost():
+		return "lost"
+	return "won" if w.is_won() else ""
+
+static func over_title(state: String) -> String:
+	return tr_("Sieg! Alle Wellen überstanden") if state == "won" else tr_("Die Basis ist gefallen")
+
+static func over_stats(w: SimWorld) -> String:
+	return tr_("Erreichte Welle: %d   ·   Gegner besiegt: %d") % [w.wave_number(), w.kills]

@@ -122,11 +122,6 @@ def sfx():
     s["buy"] = seq([(0.0, note(hz(72), 0.2, 0.08)), (0.07, note(hz(79), 0.3, 0.12))], 0)
     s["place"] = (sine(sweep(240, 110, 0.12), 0.12) * env(int(SR * 0.12), 0.001, 0.04)
                   + 0.4 * lowpass(noise(0.12), 1500) * env(int(SR * 0.12), 0.001, 0.02))
-    s["upgrade"] = seq([(i * 0.07, note(hz(m), 0.3, 0.1, "bell")) for i, m in enumerate([72, 76, 79, 84])], 0)
-    s["levelup"] = seq([(i * 0.11, note(hz(m), 0.9, 0.3, "bell")) for i, m in enumerate([67, 72, 76, 79, 84])], 0)
-    s["levelup_choice"] = seq([(0.0, note(hz(81), 0.25, 0.08, "bell")), (0.05, note(hz(88), 0.3, 0.1, "bell"))], 0) * 0.7
-    s["coin"] = seq([(0.0, note(hz(88), 0.18, 0.05, "bell")), (0.05, note(hz(95), 0.25, 0.08, "bell"))], 0) * 0.6
-    s["exp"] = seq([(0.0, note(hz(84), 0.3, 0.12, "bell")), (0.08, note(hz(91), 0.35, 0.14, "bell"))], 0) * 0.55
     n = int(SR * 0.75)
     horn = (saw(sweep(98, 98, 0.75), 0.75) + saw(sweep(147, 147, 0.75), 0.75) * 0.7)
     horn = lowpass(horn, 900 + 600 * np.sin(np.linspace(0, np.pi, n)))

@@ -15,6 +15,7 @@ var pause_menu: PauseMenu
 var tutorial: Tutorial
 var _speed_before_pause := 1
 var _paused_by_menu := false
+var _touch_cell := Vector2i(-1, -1)   ## Touch: erster Tipp zeigt die Vorschau, zweiter auf dieselbe Kachel baut
 
 func _ready() -> void:
 	UiPrefs.load_prefs()
@@ -33,7 +34,8 @@ func _ready() -> void:
 	hud.setup(runner)
 	view.setup(runner)
 	hud.restart_requested.connect(func(): _back_to_menu() if Net.in_coop() else _new_game(false))
-	hud.shop_item_changed.connect(func(id): view.ghost_item = id)
+	hud.shop_item_changed.connect(func(id): view.ghost_item = id; _touch_cell = Vector2i(-1, -1))
+	hud.path_toggled.connect(func(on): view.show_path = on)
 	hud.selection_changed.connect(func(id): view.selected_id = id)
 	_loading = Label.new()
 	_loading.text = tr("Karte wird erzeugt …")
@@ -150,9 +152,10 @@ func _enter_game() -> void:
 	view.selected_id = 0
 	hud.selected_item = ""
 	hud.selected_building = 0
-	var m := runner.world.map
+	view.show_path = hud.show_path
+	_touch_cell = Vector2i(-1, -1)
 	cam.bounds = view.map_rect()
-	cam.focus(Vector2(m.spawn) * WorldView.TILE + Vector2.ONE * WorldView.TILE * 0.5, 0.9)
+	cam.fit(view.map_rect(), 80.0, 118.0)   # ganzes Feld im Blick (HUD oben/unten abgezogen)
 	_loading.visible = false
 	runner.speed = 1
 	_dev_hook()
@@ -161,8 +164,9 @@ func _process(_delta: float) -> void:
 	if runner.world == null:
 		return
 	var mp := view.get_global_mouse_position()
-	view.hover_cell = view.cell_at(mp)
-	hud.update_hover(mp / WorldView.TILE, view.hover_cell)
+	view.hover_cell = Vector2i(-1, -1) if hud.is_mouse_over_ui() else view.cell_at(mp)   # kein Geisterbild unter dem HUD
+	hud.preview = view.preview
+	hud.update_hover(mp / WorldView.TILE, view.cell_at(mp))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if runner.world == null or runner.world.is_lost() or OverlayPanel.any_open():
@@ -178,6 +182,12 @@ func _unhandled_input(event: InputEvent) -> void:
 					_open_pause()
 			KEY_SPACE:
 				runner.speed = 0 if runner.speed != 0 else 1
+			KEY_B:
+				hud.toggle_ready()
+			KEY_P:
+				hud.set_show_path(not hud.show_path)
+			KEY_X, KEY_DELETE:
+				hud.sell_selected()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4:
 				hud.select_shop_index(_digit(key) - 1)
 	elif event is InputEventMouseButton:
@@ -189,18 +199,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			# Maus: beim Druecken. Touch: erst beim Loslassen und nur ohne Ziehen/Zoomen (Pan-Geste).
 			if touch and not mb.pressed and not cam.touch_moved:
-				_click_cell(view.cell_at(view.get_global_mouse_position()))
+				_click_cell(view.cell_at(view.get_global_mouse_position()), true)
 			elif not touch and mb.pressed:
-				_click_cell(view.cell_at(view.get_global_mouse_position()))
+				_click_cell(view.cell_at(view.get_global_mouse_position()), false)
 
 static func _digit(key: int) -> int:
 	return key - KEY_1 + 1 if key >= KEY_1 and key <= KEY_9 else key - KEY_KP_1 + 1
 
-func _click_cell(cell: Vector2i) -> void:
+## Linksklick/Tipp auf eine Kachel: mit gewähltem Turm bauen (Vorschau prüft; ungültig => Grund als Meldung),
+## sonst eigenen Turm auswählen (Verkaufen im HUD). Touch: erster Tipp zeigt nur die Vorschau.
+func _click_cell(cell: Vector2i, touch := false) -> void:
 	var w := runner.world
 	if hud.selected_item != "":
-		if w.can_build_at(cell) and w.gold_of(runner.local_player) >= w.price_of(hud.selected_item):
+		if touch and cell != _touch_cell:
+			_touch_cell = cell
+			view.hover_cell = cell
+			return
+		_touch_cell = Vector2i(-1, -1)
+		var p := BuildPreview.evaluate(w, runner.local_player, hud.selected_item, cell)
+		if p.ok:
 			runner.build(hud.selected_item, cell)
+		else:
+			hud.toast(p.summary())
+			view.flash_cell(cell)
 	else:
 		var b := w.building_at(cell)
 		hud.select_building(b.id if b != null else 0)

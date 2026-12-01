@@ -5,3 +5,4 @@ extends RefCounted
 static func register_all() -> void:
 	Command.register(BuildCommand)
 	Command.register(SellCommand)
+	Command.register(ReadyCommand)

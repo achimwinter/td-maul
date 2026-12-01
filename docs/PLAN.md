@@ -16,9 +16,9 @@
 | Meilenstein | Inhalt | Stand |
 |---|---|---|
 | **A Maze-Sim** ✅ | 40x40-Feld, Checkpoints, Flowfield-Wegsuche, Build/Sell-Commands, Gold je Spieler, gemeinsame Leben, Wellen-Typen, Bot, Tests (ADR-0016) | gemergt |
-| **B Maze-UI/View** | Feld/Zonen/Maze zeichnen, Bauen/Verkaufen im HUD, Bau-/Wellenphase-Anzeige, Ablehnungsgrund, Tutorial neu | offen |
+| **B Maze-UI/View** ✅ | Feld/Zonen/Checkpoints zeichnen, Bauen mit Geisterbild + Ablehnungsgrund, Verkaufen, Pfad-Overlay, Bereit-Command, HUD, Sieg/Game Over, Tutorial neu (ADR-0017) | gemergt |
 | **C Roguelike-Türme** | Zug-Mechanik (5 Türme, 1 behalten, Rest Steine), Kombinieren, Turmtypen, Relikte | offen |
-| **D Koop-Feinschliff, Luft, Balancing** | Baubereiche je Spieler, Luft-Gegner, Bereit-Knopf, Balancing | offen |
+| **D Koop-Feinschliff, Luft, Balancing** | Baubereiche je Spieler, Luft-Gegner, Balancing (Bereit-Knopf ist seit B da) | offen |
 
 ## Reihenfolge-Prinzip
 Koop (M4) kommt erst nach einem spielbaren Solo-Spiel, aber die Command-Architektur gilt ab M1, damit nichts umgebaut werden muss.

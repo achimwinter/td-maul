@@ -170,6 +170,7 @@ func _observe(w: SimWorld) -> Dictionary:
 		"tower_item": _tower_item(w),
 		"selected_is_tower": sel_tower,
 		"towers": towers,
+		"ready": w.is_ready(runner.local_player) or w.wave_number() >= 1,
 	}
 
 # --- Schritte ---------------------------------------------------------------------

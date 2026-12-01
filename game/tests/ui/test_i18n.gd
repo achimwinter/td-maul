@@ -55,6 +55,20 @@ func test_code_strings_have_keys() -> void:
 			var key := m.get_string(1).replace("\\n", "\n").replace("\\\"", "\"")
 			assert_true(rows.has(key), "%s: tr-Schluessel fehlt in CSV: %s" % [path.get_file(), key])
 
+func test_no_orphan_csv_keys() -> void:
+	## Jeder CSV-Schluessel muss als String-Literal im Code oder als Text in den Daten vorkommen (keine toten Rogue-Strings).
+	var rows := _rows()
+	var files: Array[String] = []
+	_gd_files("res://scripts", files)
+	var corpus := ""
+	for path in files:
+		corpus += FileAccess.get_file_as_string(path)
+	for f in ["res://data/rules.json", "res://data/shop/single.json", "res://data/shop/area.json"]:
+		corpus += FileAccess.get_file_as_string(f)
+	for k in rows:
+		var lit: String = "\"" + k.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
+		assert_true(corpus.contains(lit), "toter Schluessel in translations.csv: %s" % k.left(60))
+
 func _walk_texts(o, rows: Dictionary, src: String) -> void:
 	if o is Dictionary:
 		for k in o:

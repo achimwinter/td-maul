@@ -23,14 +23,14 @@
 | Pfad | Verantwortung |
 |---|---|
 | `scripts/core/` | `EventBus`, `RngStreams`, `Registry` (lädt data/), `SaveService` (user://), `Settings`, `Log` |
-| `scripts/sim/` | `SimWorld` (Tick-Loop, zweiphasig: Gegner/Director, dann Gebäude; Snapshot/State-Hash, Raster-Zielsuche), `Command` + `commands/` (Build, Sell; Katalog `CommandCatalog`; Bau-Prüfung `SimWorld.try_build`), `StateHash`, `SimEntity` |
+| `scripts/sim/` | `SimWorld` (Tick-Loop, zweiphasig: Gegner/Director, dann Gebäude; Snapshot/State-Hash, Raster-Zielsuche), `Command` + `commands/` (Build, Sell, Ready; Katalog `CommandCatalog`; Bau-Prüfung `SimWorld.try_build`, rein lesend `preview_build`; Bereit-Abstimmung `roster`/`ready_flags`, ADR-0017), `StateHash`, `SimEntity` |
 | `scripts/sim/map/` | `MapDef` (40x40-Feld, Spawn/Checkpoints/Ziel, Zonen, Hindernisse, Flowfields, Fingerprint), `MapGen` (seedbasierte Checkpoint-Platzierung), `Pathing` (Integer-BFS-Flowfield, fester Tie-Break; ADR-0016) |
 | `scripts/sim/enemies/` | `Enemy` (folgt dem Flowfield, Typ aus `rules.enemy_types`), `WaveDirector` (Bau-/Wellenphase, Typ-Plan, HP-Wachstum) |
 | `scripts/sim/buildings/` | `Building`, `Tower` (1x1, single/area, Hitscan, Besitzer bekommt Kill-Gold) |
 | `scripts/net/` | `Transport` (WebRTC), `Signaling` (Copy/Paste, später Relay), `Lobby`, `LockstepSession`, `ResyncService` |
 | `scripts/view/` | Sim->Node-Brücke: Sprites, Animationen, Partikel, Kamera, Lichter, Treffer-Feedback („Juice“) |
 | `scripts/view/` im Detail | `WorldView` (Sprites, y-Sortierung, Effekte, konsumiert `runner.shots`/`runner.events`), `TerrainView` (TileMapLayer-Boden, Weg-Autotiling, Deko mit Wind-Shader), `ParticleFx` (gepoolte CPUParticles2D), `Art` (Atlas/Manifest-Zugriff `assets/sprites/world.json`), `CameraRig`. Nur lesend auf der Sim; Ereignisse kommen aus `world.events`/`world.fired`, nie aus privaten Sim-Feldern. |
-| `scripts/ui/` + `ui/` | Hauptmenü, Lobby, HUD, Turmmenü, Draft-Screen, Run-Karte, Optionen; `UiTheme` (zentrales Theme mit Typ-Varianten, Icons aus dem Atlas) |
+| `scripts/ui/` + `ui/` | Hauptmenü, Lobby, HUD (Kopfzeile mit Gold je Spieler/Phase/Leben/Welle/Weglänge/Bereit/Weg-Overlay, Turmwahl, Auswahl + Verkaufen), Tutorial, Optionen; reine Modelle `HudModel` (Texte/Zustände) und `BuildPreview` (Geisterbild: Grund, neuer Weg), beide headless getestet; `UiTheme` (zentrales Theme mit Typ-Varianten, Icons aus dem Atlas) |
 | `assets/` | `sprites/` (Atlas), `tiles/` (Terrain-/Deko-Tileset), `particles/`, `shaders/`, `audio/`, `fonts/` + Import-Konventionen; erzeugt mit `tools/art/` (siehe `docs/ART.md`) |
 | `data/` | `towers/`, `enemies/`, `waves/`, `relics/`, `events/`, `maps/` |
 | `tests/` | GUT/gdUnit4: Sim-Tests headless, Determinismus-Test (gleicher Seed+Commands = gleicher Hash) |
@@ -42,7 +42,7 @@
 - Run-Ablauf: derzeit `level_runner.gd` (startet `SimWorld`, treibt Ticks); ein eigenes `roguelike/`-Modul ist für spätere Meta-Progression geplant.
 
 ## Spieler-Flow
-Hauptmenü -> (Solo | Koop) -> Maze-Feld (40x40, Checkpoints aus Seed) -> Bauphase/Welle im Wechsel, Bauen/Verkaufen -> Leben 0 (Niederlage) oder Welle 50 (Sieg). UI/View folgen in Meilenstein B. Siehe `CORE_IDEA.md`, ADR-0016.
+Hauptmenü -> (Solo | Koop) -> Maze-Feld (40x40, Checkpoints aus Seed) -> Bauphase/Welle im Wechsel, Bauen/Verkaufen -> Leben 0 (Niederlage) oder Welle 50 (Sieg). Bereit-Command beendet die Bauphase vorzeitig (ADR-0017). Siehe `CORE_IDEA.md`, ADR-0016.
 
 ## Wichtige Entscheidungen
 - **Lockstep statt Snapshot-Replikation:** TD hat viele Gegner; Commands sind winzig, Browser-WebRTC-Bandbreite spielt keine Rolle. Preis: strikte Determinismus-Disziplin (Tests von Anfang an).

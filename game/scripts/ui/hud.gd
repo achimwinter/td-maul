@@ -1,19 +1,33 @@
 class_name Hud
 extends CanvasLayer
-## HUD, Shop, Game Over (Maze-Umbau der Anzeige folgt in Meilenstein B). Hält keinen Spielzustand:
-## liest die Sim und sendet nur Commands über den LevelRunner (ADR-0005).
+## HUD, Shop, Auswahl/Verkauf, Bereit-Knopf, Game Over/Sieg. Hält keinen Spielzustand: liest die Sim (Texte aus
+## `HudModel`) und sendet nur Commands über den LevelRunner (ADR-0005).
 
 signal restart_requested
 signal shop_item_changed(item_id: String)
 signal selection_changed(building_id: int)
 signal menu_requested
+signal path_toggled(on: bool)
 
 var runner: LevelRunner
 var _shop_row: HFlowContainer   # Shop-Buttons entstehen aus world.shop_order() (Daten), sobald eine Welt existiert
 var selected_item := ""
 var selected_building := 0
+var show_path := true           ## Pfad-Overlay (Anzeige, kein Spielzustand)
+var preview: BuildPreview       ## von main pro Frame aus der View uebernommen (Geisterbild-Vorschau)
 
 var _gold: Label
+var _others: Label
+var _pathlen: Label
+var _ready_btn: Button
+var _path_btn: Button
+var _sel_row: HBoxContainer
+var _sel_label: Label
+var _sell_btn: Button
+var _toast: PanelContainer
+var _toast_label: Label
+var _toast_t := 0.0
+var _over_title: Label
 var _level: Label
 var _hp: Label
 var _wave: Label
@@ -42,7 +56,9 @@ func setup(p_runner: LevelRunner) -> void:
 	_build_top(root)
 	_build_shop(root)
 	_build_warning(root)
+	_build_toast(root)
 	_build_game_over(root)
+	runner.build_rejected.connect(func(reason: String, _cell: Vector2i): toast(BuildPreview.reason_text(reason)))
 	_hover = HoverInfo.new()
 	root.add_child(_hover)
 
@@ -87,19 +103,39 @@ func _build_top(root: Control) -> void:
 	hb.add_child(_icon("gold", 26))
 	_gold = _label("", "GoldLabel")
 	hb.add_child(_gold)
-	hb.add_child(_spacer(14))
+	_others = _label("", "Hint")
+	hb.add_child(_others)
+	hb.add_child(_spacer(10))
 	hb.add_child(_icon("wave", 24))
 	_level = _label("")   # Bau-/Wellenphase
 	hb.add_child(_level)
-	hb.add_child(_spacer(14))
+	hb.add_child(_spacer(10))
 	hb.add_child(_icon("heart", 26))
 	_hp = _label("", "Big")
 	hb.add_child(_hp)
-	hb.add_child(_spacer(14))
-	hb.add_child(_icon("wave", 24))
+	hb.add_child(_spacer(10))
 	_wave = _label("")
-	_wave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(_wave)
+	_pathlen = _label("")
+	hb.add_child(_pathlen)
+	var fill := Control.new()
+	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(fill)
+	_ready_btn = Button.new()
+	_ready_btn.toggle_mode = true
+	_ready_btn.theme_type_variation = "Primary"
+	_ready_btn.custom_minimum_size = Vector2(120, 44)
+	_reg(_ready_btn, "tooltip_text", "Bauphase beenden, sobald alle bereit sind (B)")
+	_ready_btn.pressed.connect(toggle_ready)
+	hb.add_child(_ready_btn)
+	_path_btn = Button.new()
+	_path_btn.toggle_mode = true
+	_path_btn.button_pressed = show_path
+	_path_btn.custom_minimum_size = Vector2(64, 44)
+	_reg(_path_btn, "text", "Weg")
+	_reg(_path_btn, "tooltip_text", "Kürzesten Weg der Gegner ein-/ausblenden (P)")
+	_path_btn.toggled.connect(func(on: bool): set_show_path(on))
+	hb.add_child(_path_btn)
 	var icons := ["pause", "speed1", "speed2", "speed3"]
 	for i in 4:
 		var b := Button.new()
@@ -142,6 +178,17 @@ func _build_shop(root: Control) -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(_hint)
+	_sel_row = HBoxContainer.new()
+	_sel_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_sel_row.add_theme_constant_override("separation", 12)
+	_sel_row.visible = false
+	vb.add_child(_sel_row)
+	_sel_label = _label("", "Big")
+	_sel_row.add_child(_sel_label)
+	_sell_btn = Button.new()
+	_sell_btn.custom_minimum_size = Vector2(190, 44)
+	_sell_btn.pressed.connect(sell_selected)
+	_sel_row.add_child(_sell_btn)
 	var hb := HFlowContainer.new()   # bei schmalem Fenster (Hochformat) in mehrere Zeilen umbrechen
 	hb.alignment = FlowContainer.ALIGNMENT_CENTER
 	hb.add_theme_constant_override("h_separation", 8)
@@ -175,6 +222,26 @@ func _build_warning(root: Control) -> void:
 	_warn_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
 	_warn.add_child(_warn_label)
 
+func _build_toast(root: Control) -> void:
+	_toast = PanelContainer.new()
+	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast.offset_top = 124
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.visible = false
+	root.add_child(_toast)
+	_toast_label = _label("", "Big")
+	_toast_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45))
+	_toast.add_child(_toast_label)
+
+## Kurze Meldung (z.B. Ablehnungsgrund eines Bauversuchs).
+func toast(text: String) -> void:
+	if text == "":
+		return
+	_toast_label.text = text
+	_toast_t = 2.6
+	_toast.visible = true
+
 ## Von main pro Frame: Mausposition in Kacheln/Zelle fuer das Hover-Info-Panel.
 func update_hover(tile_pos: Vector2, cell: Vector2i) -> void:
 	if runner == null or runner.world == null:
@@ -196,10 +263,9 @@ func _build_game_over(root: Control) -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 16)
 	cc.add_child(vb)
-	var t := _label("", "Huge")
-	_reg(t, "text", "Die Basis ist gefallen")
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(t)
+	_over_title = _label("", "Huge")
+	_over_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_over_title)
 	_over_label = _label("", "Big")
 	_over_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_over_label)
@@ -215,6 +281,29 @@ func _build_game_over(root: Control) -> void:
 func _on_shop_pressed(id: String) -> void:
 	select_item("" if selected_item == id else id)
 
+## Maus liegt über einem HUD-Element (kein Bauen/Geisterbild darunter).
+func is_mouse_over_ui() -> bool:
+	return get_viewport().gui_get_hovered_control() != null
+
+func toggle_ready() -> void:
+	if runner == null or runner.world == null:
+		return
+	runner.ready(not runner.world.is_ready(runner.local_player))
+
+func set_show_path(on: bool) -> void:
+	show_path = on
+	_path_btn.set_pressed_no_signal(on)
+	path_toggled.emit(on)
+
+## Ausgewaehlten eigenen Turm verkaufen (Command; die Sim entscheidet).
+func sell_selected() -> void:
+	if runner == null or runner.world == null or selected_building == 0:
+		return
+	var b := runner.world.get_entity(selected_building) as Building
+	if b != null and b.alive and b.owner_id == runner.local_player:
+		runner.sell(b.cell)
+	select_building(0)
+
 ## Unterkante der Kopfzeile (wird bei kleinen Fenstern zweizeilig).
 func top_bar_bottom() -> float:
 	return _top_bar.get_global_rect().end.y
@@ -225,6 +314,8 @@ func target_rect(name: String) -> Rect2:
 	var c: Control = null
 	match name:
 		"wave": c = _wave
+		"ready": c = _ready_btn
+		"path": c = _path_btn
 		"phase": c = _level
 		"hp": c = _hp
 		"gold": c = _gold
@@ -265,9 +356,10 @@ func _process(delta: float) -> void:
 	_shop_panel.custom_minimum_size.x = minf(get_viewport().get_visible_rect().size.x - 16.0, 840.0)
 	var gold := w.gold_of(runner.local_player)
 	_gold.text = "%d" % gold
-	_level.text = tr("Bauphase: %d s") % (w.build_ticks_left() / SimWorld.TICKS_PER_SECOND) if w.director.in_build_phase() else tr("Welle läuft")
+	_others.text = HudModel.others_gold_text(w, runner.local_player)
+	_level.text = HudModel.phase_text(w)
 	var max_lives: int = w.rules["lives"]
-	_hp.text = "%d / %d" % [maxi(w.lives, 0), max_lives]
+	_hp.text = HudModel.lives_text(w)
 	_pulse += delta
 	var low := not w.is_over() and float(w.lives) <= float(max_lives) * LOW_HP_FRACTION
 	_hp.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3).lerp(Color.WHITE, 0.5 + 0.5 * sin(_pulse * 7.0)) if low else UiTheme.TEXT)
@@ -275,7 +367,15 @@ func _process(delta: float) -> void:
 	if low:
 		_warn_label.text = tr("Basis in Gefahr! Nur noch %d Lebenspunkte") % maxi(w.lives, 0)
 		_warn.modulate.a = 0.88 + 0.12 * sin(_pulse * 7.0)
-	_wave.text = tr("Welle %d") % w.wave_number()
+	_wave.text = HudModel.wave_text(w)
+	_pathlen.text = HudModel.path_text(w)
+	var rs := HudModel.ready_state(w, runner.local_player)
+	_ready_btn.visible = rs["visible"]
+	_ready_btn.text = rs["text"]
+	_ready_btn.set_pressed_no_signal(rs["pressed"])
+	if _toast_t > 0.0:
+		_toast_t -= delta
+		_toast.visible = _toast_t > 0.0
 	var coop: bool = runner.tick_source != null and runner.tick_source.is_networked()
 	for i in _speed_btns.size():
 		_speed_btns[i].visible = not coop   # Koop: Takt fix (ADR-0014)
@@ -292,8 +392,32 @@ func _process(delta: float) -> void:
 		var tip := ItemInfo.shop_tooltip(tr(w.shop_name(id)), w.shop_defs[id], price, int(b.get_meta("index")) + 1)
 		if b.tooltip_text != tip:
 			b.tooltip_text = tip
-	_hint.text = tr("Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen") if selected_item != "" else \
-		tr("Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben")
-	_over.visible = w.is_over()
-	if w.is_over():
-		_over_label.text = tr("Erreichte Welle: %d   ·   Gegner besiegt: %d") % [w.wave_number(), w.kills]
+	_update_selection(w)
+	if selected_item != "":
+		_hint.text = preview.summary() if preview != null and preview.item == selected_item and preview.cell.x >= 0 \
+			else tr("Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen")
+		_hint.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45) if preview != null and not preview.ok and preview.cell.x >= 0 \
+			and preview.item == selected_item else UiTheme.TEXT)
+	else:
+		_hint.text = tr("Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben")
+		_hint.remove_theme_color_override("font_color")
+	var state := HudModel.over_state(w)
+	_over.visible = state != ""
+	if state != "":
+		_over_title.text = HudModel.over_title(state)
+		_over_label.text = HudModel.over_stats(w)
+
+func _update_selection(w: SimWorld) -> void:
+	var b: Building = w.get_entity(selected_building) as Building if selected_building != 0 else null
+	if b != null and not b.alive:
+		b = null
+	if selected_building != 0 and b == null:
+		selected_building = 0
+		selection_changed.emit(0)
+	_sel_row.visible = b != null
+	if b == null:
+		return
+	var info := HudModel.selection(w, b, runner.local_player)
+	_sel_label.text = info["text"]
+	_sell_btn.visible = info["can_sell"]
+	_sell_btn.text = info["sell_text"]

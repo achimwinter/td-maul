@@ -164,6 +164,7 @@ func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int
 static func build_world(info: Dictionary) -> SimWorld:
 	var w := SimWorld.new(info["seed"])
 	w.setup(info["rules"].duplicate(true), info["shop"])
+	w.set_roster(info["players"])   # Bereit-Abstimmung: nur die Teilnehmer
 	return w
 
 ## Nach started(): fertig gebaute Welt uebergeben. Startet den Lockstep.

@@ -5,6 +5,7 @@ extends Node
 ## für einen künftigen Tick eingeplant (im Koop identisch auf allen Peers).
 
 signal world_created
+signal build_rejected(reason: String, cell: Vector2i)   ## eigener Bauversuch wurde von der Sim abgelehnt (Anzeige)
 
 const TICK_DT := 1.0 / SimWorld.TICKS_PER_SECOND
 const MAX_STEPS_PER_FRAME := 8
@@ -32,6 +33,7 @@ func start(seed_value: int, rules_override: Dictionary = {}) -> void:
 	var r := _rules.duplicate(true)
 	r.merge(rules_override, true)
 	world.setup(r, _shop)
+	world.set_roster([0])   # Solo: nur ein Spieler muss "Bereit" druecken
 	_detach_session()
 	tick_source = SoloTickSource.new()
 	tick_source.world = world
@@ -77,6 +79,9 @@ func _process(delta: float) -> void:
 		_acc -= TICK_DT
 		shots.append_array(world.fired)
 		events.append_array(world.events)
+		for ev in world.events:
+			if ev["type"] == "build_rejected" and ev["player"] == local_player:
+				build_rejected.emit(ev["reason"], ev["cell"])
 		steps += 1
 	if tick_source.is_networked():
 		_acc = minf(_acc, TICK_DT * MAX_STEPS_PER_FRAME)   # Aufhol-Burst begrenzen
@@ -91,3 +96,6 @@ func build(item_id: String, cell: Vector2i) -> void:
 
 func sell(cell: Vector2i) -> void:
 	send(SellCommand.make(local_player, 0, 0, cell))
+
+func ready(value := true) -> void:
+	send(ReadyCommand.make(local_player, 0, 0, value))

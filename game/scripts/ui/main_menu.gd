@@ -64,7 +64,7 @@ func _build_all() -> void:
 	vb.custom_minimum_size = Vector2(520, 0)
 	vb.add_theme_constant_override("separation", 12)
 	center.add_child(vb)
-	_title = _label(tr("TD Rogue"), 40)
+	_title = _label(tr("TD Maul"), 40)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_title)
 	_build_menu(vb)
@@ -161,7 +161,7 @@ func _show_page(p: Page) -> void:
 		c.queue_free()
 	_slots.clear()
 	if p == Page.MENU:
-		_title.text = tr("TD Rogue")
+		_title.text = tr("TD Maul")
 		return
 	_title.text = tr("Koop hosten") if p == Page.HOST else tr("Koop beitreten")
 	_out.text = ""
