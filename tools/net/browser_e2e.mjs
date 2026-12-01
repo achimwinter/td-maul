@@ -1,7 +1,7 @@
 // Browser-E2E fuer den Koop (M4): zwei Chrome-Instanzen spielen 400 Ticks im Lockstep ueber WebRTC.
 // Voraussetzung: Web-DEBUG-Export (godot --export-debug Web build/index.html; der Hook ist im Release-Build aus) unter GAME_URL (z.B. python3 -m http.server -d build 8010), Node >= 22, Chrome (CHROME_BIN).
 // Nutzt den Dev-Hook ?nettest=host|join (scripts/net/web_selftest.gd). Exit-Code 1, wenn die Hashes abweichen.
-import { spawn } from 'node:child_process';
+import { spawnChrome } from '../web/chrome.mjs';
 import fs from 'node:fs';
 const CHROME = process.env.CHROME_BIN || process.env.HOME + '/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome';
 const URL = process.env.GAME_URL || 'http://localhost:8010/index.html';
@@ -9,7 +9,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 async function launch(port, role) {
   const dir = fs.mkdtempSync('/tmp/td-maul-chr-');
-  const p = spawn(CHROME, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
+  const p = spawnChrome(CHROME, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
     '--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--window-size=800,600',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     URL + '?nettest=' + role], { stdio: 'ignore' });
