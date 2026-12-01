@@ -1,0 +1,53 @@
+name: Release
+# Tag vX.Y.Z -> Tests, Web-Export, GitHub Release mit Web-Build als Zip und Changelog-Abschnitt.
+# Der Tag muss zu config/version in game/project.godot passen. Ablauf siehe docs/RELEASE.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: barichello/godot-ci:4.4
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag gegen Projektversion pruefen
+        shell: bash
+        run: |
+          V=$(grep -m1 '^config/version=' game/project.godot | cut -d'"' -f2)
+          if [ "v$V" != "$GITHUB_REF_NAME" ]; then echo "Tag $GITHUB_REF_NAME passt nicht zu config/version $V"; exit 1; fi
+      - uses: ./.github/actions/run-tests
+      - name: Web-Export
+        run: ./tools/web/build.sh release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-build
+          path: build
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-build
+          path: build
+      - name: Zip und Release-Notes
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          (cd build && zip -qr "../td-rogue-web-${GITHUB_REF_NAME}.zip" .)
+          awk -v v="$VER" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "Kein CHANGELOG-Abschnitt fuer $VER"; exit 1; fi
+          echo "Live-Version: https://achimwinter.github.io/td-rogue/ (Pages zeigt immer den neuesten main-Stand). Das Zip ist der Web-Export (statisch hostbar, kein COOP/COEP noetig)." >> notes.md
+      - name: Release erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "td-rogue-web-${GITHUB_REF_NAME}.zip" --title "TD Rogue $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
