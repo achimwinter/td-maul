@@ -421,3 +421,4 @@ func _update_selection(w: SimWorld) -> void:
 	_sel_label.text = info["text"]
 	_sell_btn.visible = info["can_sell"]
 	_sell_btn.text = info["sell_text"]
+	_sell_btn.disabled = not info["sell_enabled"]

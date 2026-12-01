@@ -160,10 +160,11 @@ func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int
 	started.emit(info)
 	return true
 
-## Baut die Welt aus dem Start-Handshake (Runner/Tests).
+## Baut die Welt aus dem Start-Handshake (Runner/Tests). `null`, wenn die Daten ungueltig sind (#6).
 static func build_world(info: Dictionary) -> SimWorld:
 	var w := SimWorld.new(info["seed"])
-	w.setup(info["rules"].duplicate(true), info["shop"])
+	if not w.setup(info["rules"].duplicate(true), info["shop"]):
+		return null
 	w.set_roster(info["players"])   # Bereit-Abstimmung: nur die Teilnehmer
 	return w
 

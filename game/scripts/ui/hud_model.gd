@@ -41,14 +41,15 @@ static func ready_state(w: SimWorld, local: int) -> Dictionary:
 static func refund(w: SimWorld, b: Building) -> int:
 	return Fx.mulpermille(b.paid, int(w.rules["sell_permille"]))
 
-## Auswahl-Zeile fuer einen Turm: {text, can_sell, sell_text}.
+## Auswahl-Zeile fuer einen Turm: {text, can_sell (eigener Turm), sell_enabled (zusaetzlich Bauphase), sell_text}.
 static func selection(w: SimWorld, b: Building, local: int) -> Dictionary:
 	var own := b.owner_id == local
 	var who := tr_("Dein Turm") if own else tr_("Turm von Spieler %d") % (b.owner_id + 1)
 	return {
 		"text": "%s: %s" % [who, tr_(w.shop_name(b.def_id))],
 		"can_sell": own,
-		"sell_text": tr_("Verkaufen (+%d Gold)") % refund(w, b),
+		"sell_enabled": own and w.in_build_phase(),
+		"sell_text": tr_("Verkaufen (+%d Gold)") % refund(w, b) if w.in_build_phase() else tr_("Nur in der Bauphase"),
 	}
 
 ## "" (läuft), "lost" oder "won".
