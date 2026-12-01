@@ -61,7 +61,7 @@ FACTIONS = {
          "extra": {}},
         {"key": "drum", "name": "Kriegstrommel", "en": "War drum", "mode": "slow", "category": "slow",
          "targets": "both", "damage_type": "magic", "sprite": "area", "head": "area", "tint": "#e0a35a",
-         "cost": [30, 75, 180], "damage": [3, 8, 20], "range": [3500] * 3, "radius": [0] * 3, "cooldown": [15, 14, 12],
+         "cost": [30, 75, 180], "damage": [4, 11, 28], "range": [3500] * 3, "radius": [0] * 3, "cooldown": [15, 14, 12],
          "extra": {"slow_permille": [250, 400, 550], "slow_ticks": [50, 60, 70]}},
         {"key": "totem", "name": "Berserkertotem", "en": "Berserker totem", "mode": "single", "category": "special",
          "targets": "ground", "damage_type": "physical", "sprite": "single", "head": "single", "tint": "#ff6a5a",
