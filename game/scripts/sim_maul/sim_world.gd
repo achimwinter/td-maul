@@ -128,6 +128,8 @@ const _RULE_INTS := {
 	"wave": {"first_build_ticks": [1, Fx.SAT], "build_ticks": [1, Fx.SAT], "spawn_gap_ticks": [0, 1 << 20],
 		"hp0": [1, Fx.SAT], "hp_growth_permille": [0, Fx.SAT], "boss_every": [0, 1 << 20], "win_wave": [1, 1 << 20]},
 }
+## Optionale Wave-Werte (ganzzahlig, mit Bereich): HP-Zuschlag je zusaetzlichem Koop-Spieler in Promille (Gegnerstaerke ~ Spielerzahl).
+const _WAVE_OPT_INTS := {"hp_per_player_permille": [0, 5000]}
 const _TYPE_INTS := {"hp_permille": [1, Fx.SAT], "speed": [1, 1 << 20], "gold": [0, Fx.SAT], "damage": [0, Fx.SAT],
 	"armor_permille": [0, 999], "count": [1, 100000]}
 const _SHOP_INTS := ["cost", "cooldown"]
@@ -173,6 +175,11 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 				return "rules.%s.%s fehlt/kein int" % [sec, k]
 			if v < _RULE_INTS[sec][k][0] or v > _RULE_INTS[sec][k][1]:
 				return "rules.%s.%s ausserhalb [%d, %d]" % [sec, k, _RULE_INTS[sec][k][0], _RULE_INTS[sec][k][1]]
+	for k in _WAVE_OPT_INTS:
+		if p_rules["wave"].has(k):
+			var ov = p_rules["wave"][k]
+			if not (ov is int and ov >= _WAVE_OPT_INTS[k][0] and ov <= _WAVE_OPT_INTS[k][1]):
+				return "rules.wave.%s ungueltig" % k
 	var m: Dictionary = p_rules["map"]
 	for k in ["spawn", "goal"]:
 		if not _is_cell(m.get(k), m["width"], m["height"]):
