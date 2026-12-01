@@ -6,6 +6,7 @@ extends SimEntity
 
 const POISON_PERIOD := 10   ## Ticks zwischen zwei Giftschaeden (0,5 s)
 
+var flying := false       ## Flieger: ignoriert Maze/Tuerme/Felsen, fliegt Luftlinie ueber die Checkpoints (Daten: flying)
 var type_id := ""
 var type_index := 0
 var cur: Vector2i
@@ -36,6 +37,7 @@ func _init(p_type_index := 0, def: Dictionary = {}, p_hp := 0, spawn := Vector2i
 	damage = def["damage"]
 	gold = def["gold"]
 	armor_permille = def["armor_permille"]
+	flying = def.get("flying", false)
 	hp = p_hp
 	max_hp = p_hp
 	cur = spawn
@@ -46,6 +48,10 @@ func kind() -> String:
 
 ## Nach dem Anlegen: Weg wählen (braucht die Karte).
 func start(world: SimWorld) -> void:
+	if flying:
+		nxt = cur
+		_update_pos()
+		return
 	nxt = world.map.next_step(leg, cur)
 	_update_pos()
 
@@ -77,6 +83,9 @@ func step(world: SimWorld) -> void:
 	if slow_left > 0:
 		slow_left -= 1
 		spd = maxi(1, speed * (1000 - slow_pm) / 1000)
+	if flying:
+		_fly(world, spd)
+		return
 	if nxt == cur:   # eingeschlossen (kann der Bau-Check nicht erzeugen): erneut versuchen
 		nxt = world.map.next_step(leg, cur)
 		if nxt == cur:
@@ -103,6 +112,34 @@ func step(world: SimWorld) -> void:
 			break
 	_update_pos()
 
+## Flug: Luftlinie zur Mitte des naechsten Teilziels (Checkpoints in Reihenfolge, zuletzt das Ziel). Reine Integer-Mathe
+## (Fx.isqrt); Schrittweite je Tick exakt aus der Geschwindigkeit (Rest in `_rem`).
+func _fly(world: SimWorld, spd: int) -> void:
+	_rem += spd
+	var stepl := _rem / SimWorld.TICKS_PER_SECOND
+	_rem %= SimWorld.TICKS_PER_SECOND
+	var targets := world.map.targets()
+	while stepl > 0 and leg < targets.size():
+		var tc := MapDef.cell_center(targets[leg])
+		var dx := tc.x - x
+		var dy := tc.y - y
+		var dist := Fx.length(dx, dy)
+		if dist <= stepl:
+			x = tc.x
+			y = tc.y
+			stepl -= dist
+			leg += 1
+		else:
+			x += dx * stepl / dist
+			y += dy * stepl / dist
+			stepl = 0
+	cur = Vector2i(x / Fx.ONE, y / Fx.ONE)
+	nxt = cur
+	if leg >= targets.size():
+		world.lives -= damage
+		alive = false
+		world.events.append({"type": "enemy_reached_goal", "id": id, "x": x, "y": y})
+
 func _update_pos() -> void:
 	# Kachelmitte cur + (nxt - cur) * sub / ONE (Hotpath, keine Zwischenobjekte)
 	x = cur.x * Fx.ONE + Fx.ONE / 2 + (nxt.x - cur.x) * sub
@@ -121,7 +158,7 @@ func take_damage(world: SimWorld, amount: int, killer_owner: int = -1) -> void:
 
 func state_ints() -> Array[int]:
 	return [id, 1 if alive else 0, hp, cur.x, cur.y, nxt.x, nxt.y, leg, sub, _rem, type_index,
-		slow_pm, slow_left, poison_dmg, poison_left, poison_owner, gold]
+		slow_pm, slow_left, poison_dmg, poison_left, poison_owner, gold, x, y]
 
 func identity_strings() -> Array[String]:
 	return [kind(), type_id]
@@ -131,7 +168,7 @@ func to_dict() -> Dictionary:
 	d.merge({"type": type_id, "ti": type_index, "cx": cur.x, "cy": cur.y, "nx": nxt.x, "ny": nxt.y, "leg": leg,
 		"sub": sub, "hp": hp, "max_hp": max_hp, "rem": _rem,
 		"slow_pm": slow_pm, "slow_left": slow_left, "poison_dmg": poison_dmg, "poison_left": poison_left,
-		"poison_owner": poison_owner, "gold": gold})
+		"poison_owner": poison_owner, "gold": gold, "x": x, "y": y})
 	return d
 
 func load_dict(d: Dictionary) -> void:
@@ -149,4 +186,8 @@ func load_dict(d: Dictionary) -> void:
 	poison_left = d["poison_left"]
 	poison_owner = d["poison_owner"]
 	gold = d["gold"]
-	_update_pos()
+	if flying:
+		x = d["x"]
+		y = d["y"]
+	else:
+		_update_pos()

@@ -353,7 +353,7 @@ func _draw() -> void:
 	for e in w.entities:
 		if not e.alive:
 			continue
-		if e is Building or e is Enemy:
+		if e is Building or (e is Enemy and not (e as Enemy).flying):
 			var p := _ent_pos(e)
 			if vis.has_point(p):
 				# Sortierschluessel: y (1/8 px) in den oberen Bits, Slot unten -> native Sortierung ohne Lambda
@@ -368,6 +368,11 @@ func _draw() -> void:
 			_draw_building(ent, _vis_pos[slot], ent.id == selected_id)
 		else:
 			_draw_enemy(ent, _vis_pos[slot])
+	for e in w.enemies:   # Flieger ueber allem anderen (ueber Tuermen, Felsen, Maze)
+		if e.alive and e.flying:
+			var fp := _ent_pos(e)
+			if vis.has_point(fp):
+				_draw_flyer(e, fp)
 	_draw_popups()
 	_draw_flashes()
 	_draw_ghost(w)
@@ -442,6 +447,20 @@ func _draw_enemy(e: Enemy, p: Vector2) -> void:
 	if e.hp < e.max_hp:
 		_draw_bar(p + Vector2(0, -17 * sc), 18.0 * maxf(sc, 0.9), clampf(float(e.hp) / float(maxi(e.max_hp, 1)), 0.0, 1.0),
 			Color(0.45, 0.9, 0.45), 3.0)
+
+## Flieger: Schatten am Boden, Koerper erhoeht mit Fluegelschlag; Tint hellblau, kleine Lebensleiste ueber dem Koerper.
+func _draw_flyer(e: Enemy, p: Vector2) -> void:
+	var lift := 22.0 + 2.0 * sin(_t * 6.0 + e.id)
+	var flap := 0.55 + 0.45 * absf(sin(_t * 14.0 + e.id))
+	_spr("fx/shadow", p + Vector2(0, 8), Vector2(0.5, 0.5))
+	var body := p + Vector2(0, -lift)
+	var wing := Color(0.75, 0.9, 1.0, 0.85)
+	draw_colored_polygon(PackedVector2Array([body, body + Vector2(-16, -9 * flap), body + Vector2(-9, 3)]), wing)
+	draw_colored_polygon(PackedVector2Array([body, body + Vector2(16, -9 * flap), body + Vector2(9, 3)]), wing)
+	var name: String = _N_FLASH[0] if _flash.has(e.id) else _N_ENEMY[e.type_index % 3][int(_t * 9.0 + e.id) % 4]
+	_spr(name, body + Vector2(0, -1), Vector2(0.8, 0.8), Color.WHITE if _flash.has(e.id) else Color(0.6, 0.9, 1.3))
+	if e.hp < e.max_hp:
+		_draw_bar(body + Vector2(0, -16), 18.0, clampf(float(e.hp) / float(maxi(e.max_hp, 1)), 0.0, 1.0), Color(0.45, 0.9, 0.45), 3.0)
 
 func _add_glow(pos: Vector2, color: Color, sc: float) -> void:
 	_glow_pos.append(pos)

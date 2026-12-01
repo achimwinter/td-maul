@@ -2,12 +2,14 @@ class_name Tower
 extends Building
 ## Turm (1x1). Modus "single": trifft den nächsten Gegner. "area": Flächenschaden um den nächsten Gegner.
 ## "slow": Schaden + Verlangsamung. "poison": Schaden + Gift (DoT). "stone": feuert nie (reiner Wegblocker).
+## Zielart `targets`: ground (nur Boden) oder both (Boden und Luft); Flieger sind fuer Bodentuerme unsichtbar.
 ## Treffer sofort (Hitscan). Ein Kill zahlt Gold an den Besitzer des Turms (bei Gift an den Besitzer des Giftturms).
 
 var mode: String
 var damage: int
 var range_fx: int
 var radius_fx: int
+var targets := "ground"            ## Zielart (Daten): "ground" = nur Bodeneinheiten, "both" = Boden und Luft
 var type_id := ""                  ## Turmtyp (single/area/slow/poison/stone), aus den Daten
 var tier := 1                      ## Stufe (Kombinieren: Tier+1)
 var slow_permille := 0
@@ -24,6 +26,7 @@ func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
 	damage = def["damage"]
 	range_fx = def["range"]
 	radius_fx = def["radius"]
+	targets = def.get("targets", "ground")
 	type_id = def.get("type", def["id"])
 	tier = def.get("tier", 1)
 	slow_permille = def.get("slow_permille", 0)
@@ -39,13 +42,13 @@ func step(world: SimWorld) -> void:
 		return
 	if world.enemies.is_empty():
 		return
-	var target := world.nearest_enemy(x, y, range_fx)   # Gleichstand: kleinste id
+	var target := world.nearest_enemy(x, y, range_fx, targets == "both")   # Gleichstand: kleinste id
 	if target == null:
 		return
 	last_target = Vector2i(target.x, target.y)
 	var dmg := mini(damage, Fx.SAT)
 	if mode == "area":
-		for e in world.enemies_in_radius(target.x, target.y, radius_fx):
+		for e in world.enemies_in_radius(target.x, target.y, radius_fx, targets == "both"):
 			e.take_damage(world, dmg, owner_id)   # Schaden ist kommutativ; Kill-Gold geht pro Kill an owner_id
 	else:
 		target.take_damage(world, dmg, owner_id)
@@ -65,6 +68,7 @@ func state_ints() -> Array[int]:
 func identity_strings() -> Array[String]:
 	var a := super.identity_strings()
 	a.append(mode)
+	a.append(targets)
 	return a
 
 func to_dict() -> Dictionary:

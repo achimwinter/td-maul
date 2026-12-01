@@ -12,7 +12,7 @@ func command_catalog() -> Array[GDScript]:
 	return CommandCatalog.scripts()
 
 func rules_required_keys() -> Array[String]:
-	return ["map", "wave", "enemy_types", "start_gold", "lives", "players", "sell_permille"]
+	return ["map", "wave", "enemy_types", "start_gold", "lives", "players", "sell_permille", "economy"]
 
 func create_world(seed_value: int) -> SimBase:
 	return SimWorld.new(seed_value)
@@ -46,10 +46,10 @@ func web_bench() -> Dictionary:
 	r["start_gold"] = 100000
 	var w := SimWorld.new(1)
 	w.setup(r, Registry.load_dir("res://data/maul/shop"))
-	for y in [8, 14, 20, 26, 32]:
+	for y in [6, 10, 14, 18, 22]:
 		var off := 0 if (y / 6) % 2 == 0 else 1
-		for x in range(6 + off * 3, 34 + off * 3):
-			if x < 40 and x % 7 != 3:
+		for x in range(4 + off * 3, 22 + off * 3):
+			if x < 25 and x % 7 != 3:
 				w.try_build(0, "single", Vector2i(x, y))
 	var out := {"towers": w.buildings.size()}
 	for mode in ["fast", "full"]:
@@ -58,7 +58,7 @@ func web_bench() -> Dictionary:
 		var t0 := Time.get_ticks_usec()
 		var n := 60
 		for i in n:
-			w.map.fields_if_blocked(Vector2i(rng.range_int("b", 40), rng.range_int("b", 40)))
+			w.map.fields_if_blocked(Vector2i(rng.range_int("b", 26), rng.range_int("b", 26)))
 			w.map.invalidate_probe()
 		out["us_" + mode] = (Time.get_ticks_usec() - t0) / n
 	return out

@@ -30,3 +30,6 @@
 - **Karten als Gold-Shop mit steigenden Preisen:** widerspricht der Kernidee (Zug-Mechanik).
 - **Keep per Auswahl vor dem Platzieren:** nimmt den Reiz, mit allen 5 Tuermen das Maze zu probieren.
 - **Combine-Ergebnis auf freier Kachel:** haette Gold/Platz erzeugt; so schrumpft das Maze beim Kombinieren (bewusst, Stein dazukaufen).
+
+## Nachtrag (PO-Wunsch, D3): Flieger und Zielart
+Turmdaten `targets` = `ground` (Standard) | `both` (kein reiner Luftturm). Gegnertyp `flying: true` (`air`, `rules.wave.air_every` = 5, `air_type`; Boss hat Vorrang): Flieger folgen keinem Flowfield, sondern fliegen Luftlinie zur Mitte des jeweils naechsten Teilziels (Integer-Mathe, `Fx.isqrt`), ignorieren Mauern/Tuerme/Felsen und blockieren weder Bau noch Wegpruefung. `Enemy.x/y` sind Zustand (Hash, Snapshot; Flieger-Position muss zur Kachel `cur` passen). `nearest_enemy/enemies_in_radius` filtern nach Zielart, Flaechenschaden verschont Flieger bei `ground`-Tuermen. `targets` liegt im Hash (identity_strings) und im Content-Hash (shop). Single/Slow sind `both`, Area/Poison `ground`.

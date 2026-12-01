@@ -43,8 +43,15 @@ func type_for_wave(n: int) -> int:
 	var every: int = _cfg["boss_every"]
 	if every > 0 and (n + 1) % every == 0:
 		return _type_index[_cfg["boss_type"]]
+	if is_air_wave(n):
+		return _type_index[_cfg["air_type"]]
 	var cycle: Array = _cfg["cycle"]
 	return _type_index[cycle[n % cycle.size()]]
+
+## Luftwelle: jede `air_every`-te Welle (Daten), ein Boss hat Vorrang.
+func is_air_wave(n: int) -> bool:
+	var every: int = _cfg.get("air_every", 0)
+	return every > 0 and (n + 1) % every == 0 and not is_boss_wave(n)
 
 func is_boss_wave(n: int) -> bool:
 	var every: int = _cfg["boss_every"]
