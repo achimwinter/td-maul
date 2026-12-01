@@ -81,9 +81,11 @@ func test_shop_definitions() -> void:
 		var d: Dictionary = shop[id]
 		for f in ["cost", "cooldown", "damage", "range", "radius"]:
 			assert_true(typeof(d.get(f)) == TYPE_INT and d[f] >= 0, "%s.%s fehlt/kein int" % [id, f])
-		assert_true(d["cost"] > 0 and d["cooldown"] >= 1 and d["damage"] > 0 and d["range"] > 0, id)
 		assert_eq(d["kind"], "tower")
-		assert_true(d["mode"] in ["single", "area"], "%s: mode" % id)
+		assert_true(d["mode"] in ["single", "area", "slow", "poison", "stone"], "%s: mode" % id)
+		assert_true(d["cost"] > 0 and d["cooldown"] >= 1, id)
+		if d["mode"] != "stone":
+			assert_true(d["damage"] > 0 and d["range"] > 0, id)
 		if d["mode"] == "area":
 			assert_true(d["radius"] > 0, "%s: area ohne radius" % id)
 

@@ -87,7 +87,8 @@ func _process(delta: float) -> void:
 		for ev in world.events:
 			if ev["type"] == "build_rejected" and ev["player"] == local_player:
 				build_rejected.emit(ev["reason"], ev["cell"])
-			elif ev["type"] == "sell_rejected" and ev["player"] == local_player and ev["reason"] in ["phase", "budget"]:
+			elif ev["type"] in ["sell_rejected", "keep_rejected", "combine_rejected"] and ev["player"] == local_player \
+					and ev["reason"] in ["phase", "budget", "pending", "mismatch", "max"]:
 				build_rejected.emit(ev["reason"], ev["cell"])
 		steps += 1
 	if tick_source.is_networked():
@@ -103,6 +104,12 @@ func build(item_id: String, cell: Vector2i) -> void:
 
 func sell(cell: Vector2i) -> void:
 	send(SellCommand.make(local_player, 0, 0, cell))
+
+func keep(cell: Vector2i) -> void:
+	send(KeepCommand.make(local_player, 0, 0, cell))
+
+func combine(cell: Vector2i, other: Vector2i) -> void:
+	send(CombineCommand.make(local_player, 0, 0, cell, other))
 
 func ready(value := true) -> void:
 	send(ReadyCommand.make(local_player, 0, 0, value))

@@ -21,4 +21,4 @@ func test_every_shop_item_has_description() -> void:
 	var shop := Registry.load_dir("res://data/shop")
 	for id in shop:
 		assert_true(ItemInfo.role_text(shop[id]) != "", id)
-		assert_true(ItemInfo.stat_line(shop[id]) != "", id)
+		assert_true(ItemInfo.stat_line(shop[id]) != "" or shop[id]["mode"] == "stone", id)

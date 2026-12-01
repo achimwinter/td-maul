@@ -77,25 +77,28 @@ func test_over_state() -> void:
 func test_preview_ok_reports_new_path() -> void:
 	_de()
 	var w := MazeUtil.world(3)
-	var p := BuildPreview.evaluate(w, 0, "single", Vector2i(20, 20))
+	var p := BuildPreview.evaluate(w, 0, "stone", Vector2i(20, 20))
 	assert_true(p.ok and p.reason == "")
 	assert_true(p.path.size() >= 2 and p.new_len == p.path.size() - 1 and p.old_len >= 0)
 	assert_true(p.summary().begins_with("Weg"), p.summary())
 
 func test_preview_reasons() -> void:
 	_de()
-	var w := MazeUtil.world(3, 10)   # nur 10 Gold: Einzelturm kostet 20
-	assert_eq(BuildPreview.evaluate(w, 0, "single", w.map.spawn).reason, "zone")
-	assert_eq(BuildPreview.evaluate(w, 0, "single", Vector2i(-1, 5)).reason, "invalid")
+	var w := MazeUtil.world(3, 5)   # nur 5 Gold: ein Stein kostet 10
+	assert_eq(BuildPreview.evaluate(w, 0, "stone", w.map.spawn).reason, "zone")
+	assert_eq(BuildPreview.evaluate(w, 0, "stone", Vector2i(-1, 5)).reason, "invalid")
 	assert_eq(BuildPreview.evaluate(w, 0, "nix", Vector2i(20, 20)).reason, "invalid")
-	var g := BuildPreview.evaluate(w, 0, "single", Vector2i(20, 20))
+	var g := BuildPreview.evaluate(w, 0, "stone", Vector2i(20, 20))
 	assert_eq(g.reason, "gold")
-	assert_eq(g.missing_gold, 10)
-	assert_eq(g.summary(), "Zu teuer: es fehlen 10 Gold.")
+	assert_eq(g.missing_gold, 5)
+	assert_eq(g.summary(), "Zu teuer: es fehlen 5 Gold.")
+	w.hands[0] = ["single"]
+	assert_eq(BuildPreview.evaluate(w, 0, "single", Vector2i(20, 20)).reason, "", "Handkarte kostet kein Gold")
+	assert_eq(BuildPreview.evaluate(w, 0, "area", Vector2i(20, 20)).reason, "nohand")
 	assert_true(not g.ok and g.path.is_empty())
 	var w2 := MazeUtil.world(3)
 	assert_true(MazeUtil.build(w2, Vector2i(20, 20)))
-	assert_eq(BuildPreview.evaluate(w2, 0, "single", Vector2i(20, 20)).reason, "occupied")
+	assert_eq(BuildPreview.evaluate(w2, 0, "stone", Vector2i(20, 20)).reason, "occupied")
 
 func test_preview_blocked_when_path_closed() -> void:
 	_de()
@@ -107,20 +110,44 @@ func test_preview_blocked_when_path_closed() -> void:
 		var c := Vector2i(x, y)
 		if not w.map.is_buildable(c):
 			continue
-		if w.preview_build(0, "single", c) != "":
+		if w.preview_build(0, "stone", c, true) != "":
 			last = y
 			break
 		if not MazeUtil.build(w, c):
 			last = y
 			break
 	assert_true(last >= 0, "irgendwann wird eine Kachel abgelehnt")
-	var p := BuildPreview.evaluate(w, 0, "single", Vector2i(x, last))
+	var p := BuildPreview.evaluate(w, 0, "stone", Vector2i(x, last))
 	assert_eq(p.reason, "blocked")
 	assert_eq(p.summary(), "Der Weg darf nicht komplett versperrt werden.")
 	assert_true(not p.ok)
 
+func test_hand_groups_and_draw_text() -> void:
+	_de()
+	var w := MazeUtil.world(3)
+	w.hands[0] = ["single", "area", "single", "slow", "single"]
+	var g := HudModel.hand_groups(w, 0)
+	assert_eq(g, [{"id": "single", "count": 3}, {"id": "area", "count": 1}, {"id": "slow", "count": 1}])
+	assert_true(HudModel.draw_text(w, 0).begins_with("Deine Hand"))
+	w.hands[0] = []
+	assert_eq(HudModel.draw_text(w, 0), "")
+	w.hands[0] = ["single"]
+	w.submit(BuildCommand.make(0, 0, 1, "single", Vector2i(20, 20)))
+	w.step()
+	assert_true(HudModel.draw_text(w, 0).begins_with("Wähle einen platzierten Turm"))
+	var b := w.building_at(Vector2i(20, 20))
+	var info := HudModel.selection(w, b, 0)
+	assert_true(info["can_keep"] and not info["can_combine"])
+	w.submit(KeepCommand.make(0, w.tick, 2, Vector2i(20, 20)))
+	w.step()
+	info = HudModel.selection(w, b, 0)
+	assert_true(not info["can_keep"])
+	w.try_build(0, "single", Vector2i(21, 20))
+	assert_true(HudModel.selection(w, b, 0)["can_combine"], "zweiter gleicher Turm vorhanden")
+	assert_eq(HudModel.combine_partners(w, b), [Vector2i(21, 20)] as Array[Vector2i])
+
 func test_reason_texts_exist_in_both_languages() -> void:
-	for r in ["zone", "invalid", "occupied", "gold", "enemy", "blocked"]:
+	for r in ["zone", "invalid", "occupied", "gold", "enemy", "blocked", "phase", "budget", "nohand", "pending", "mismatch", "max"]:
 		TranslationServer.set_locale("de")
 		var de := BuildPreview.reason_text(r, 3)
 		TranslationServer.set_locale("en")

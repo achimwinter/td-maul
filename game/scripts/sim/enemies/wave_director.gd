@@ -73,8 +73,10 @@ func step(world: SimWorld) -> void:
 		_queue.clear()
 		_next = 0
 		world.events.append({"type": "wave_cleared", "wave": wave})
+		world.deal_hands()   # neue Bauphase: neue Karten
 
 func _start_wave(world: SimWorld) -> void:
+	world.resolve_pending_draws()   # offene Ziehungen entscheiden (ADR-0018)
 	var n := wave
 	var ti := type_for_wave(n)
 	var def: Dictionary = _types[ti]

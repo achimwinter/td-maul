@@ -174,7 +174,19 @@ func _process(_delta: float) -> void:
 	var mp := view.get_global_mouse_position()
 	view.hover_cell = Vector2i(-1, -1) if hud.is_mouse_over_ui() else view.cell_at(mp)   # kein Geisterbild unter dem HUD
 	hud.preview = view.preview
+	view.combine_targets = _combine_targets()
 	hud.update_hover(mp / WorldView.TILE, view.cell_at(mp))
+
+## Moegliche Partner des Kombinierens (fuer die Hervorhebung); leer, wenn kein Kombinieren laeuft.
+func _combine_targets() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if hud.combine_from.x < 0:
+		return out
+	var w := runner.world
+	for b in w.buildings:
+		if b.alive and w.preview_combine(runner.local_player, hud.combine_from, b.cell) == "":
+			out.append(b.cell)
+	return out
 
 func _unhandled_input(event: InputEvent) -> void:
 	if runner.world == null or runner.world.is_lost() or OverlayPanel.any_open():
@@ -183,7 +195,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var key := (event as InputEventKey).keycode
 		match key:
 			KEY_ESCAPE:
-				if hud.selected_item != "" or hud.selected_building != 0:
+				if hud.combine_from.x >= 0:
+					hud.cancel_combine()
+				elif hud.selected_item != "" or hud.selected_building != 0:
 					hud.select_item("")
 					hud.select_building(0)
 				else:
@@ -196,6 +210,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				hud.set_show_path(not hud.show_path)
 			KEY_X, KEY_DELETE:
 				hud.sell_selected()
+			KEY_K:
+				hud.keep_selected()
+			KEY_C:
+				hud.begin_combine()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4:
 				hud.select_shop_index(_digit(key) - 1)
 	elif event is InputEventMouseButton:
@@ -230,6 +248,14 @@ func _click_cell(cell: Vector2i, touch := false) -> void:
 		else:
 			hud.toast(p.summary())
 			view.flash_cell(cell)
+	elif hud.combine_from.x >= 0:
+		var reason := w.preview_combine(runner.local_player, hud.combine_from, cell)
+		if reason == "":
+			runner.combine(hud.combine_from, cell)
+			hud.cancel_combine()
+		else:
+			hud.toast(BuildPreview.reason_text(reason))
+			view.flash_cell(cell)
 	else:
 		var b := w.building_at(cell)
 		hud.select_building(b.id if b != null else 0)
@@ -251,13 +277,20 @@ func _dev_hook() -> void:
 		return
 	var w := runner.world
 	var maze_path := w.map.path_cells()
-	var items := ["single", "area", "single", "single", "area", "single", "single", "single"]
+	var items: Array = w.hands[runner.local_player].duplicate()   # Zug-Mechanik: Hand platzieren, Steine kaufen
+	items.append_array(["stone", "stone", "stone"])
+	var kept := Vector2i(-1, -1)
 	for k in items.size():
 		var base_cell: Vector2i = maze_path[6 + k * 2]
 		for d in Pathing.DIRS:
 			if w.can_build_at(base_cell + d):
 				runner.build(items[k], base_cell + d)
+				if kept.x < 0 and k < w.hands[runner.local_player].size():
+					kept = base_cell + d
 				break
+	await get_tree().create_timer(1.0).timeout
+	if kept.x >= 0:
+		runner.keep(kept)
 	runner.speed = 3
 	cam.focus(Vector2(maze_path[10]) * WorldView.TILE, 1.1)
 	await get_tree().create_timer(14.0).timeout

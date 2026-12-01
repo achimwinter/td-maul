@@ -63,7 +63,11 @@ func test_no_orphan_csv_keys() -> void:
 	var corpus := ""
 	for path in files:
 		corpus += FileAccess.get_file_as_string(path)
-	for f in ["res://data/rules.json", "res://data/shop/single.json", "res://data/shop/area.json"]:
+	var fs: Array[String] = ["res://data/rules.json"]
+	for n in DirAccess.get_files_at("res://data/shop"):
+		if n.ends_with(".json"):
+			fs.append("res://data/shop/" + n)
+	for f in fs:
 		corpus += FileAccess.get_file_as_string(f)
 	for k in rows:
 		var lit: String = "\"" + k.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""

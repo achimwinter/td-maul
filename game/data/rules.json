@@ -16,6 +16,7 @@
   "start_gold": 100,
   "lives": 30,
   "sell_permille": 500,
+  "draw": { "count": 5, "pool": ["single", "area", "slow", "poison"], "stone": "stone" },
   "wave": {
     "first_build_ticks": 1200,
     "build_ticks": 600,

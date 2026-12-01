@@ -14,7 +14,12 @@ func _scripted(w: SimWorld, from: int, to: int) -> void:
 		if t % 60 == 5:
 			var k := (t / 60) % 14
 			var cell := Vector2i(8 + (k * 5) % 24, 8 + (k * 7) % 24)
-			w.submit(BuildCommand.make(k % 2, t, k, ["single", "area"][k % 2], cell))
+			var pl := k % 2
+			var item: String = w.hands[pl][0] if not w.hands[pl].is_empty() else "stone"
+			w.submit(BuildCommand.make(pl, t, k, item, cell))
+			if w.hands[pl].size() <= 2 and not w.drawn[pl].is_empty():   # Zug-Mechanik: auch behalten
+				var kb := w.get_entity(w.drawn[pl][0]) as Building
+				w.submit(KeepCommand.make(pl, t, 5000 + k, kb.cell))
 		if t % 700 == 650:
 			var cell := Vector2i(8 + (((t / 700) * 5) % 14 * 5) % 24, 8 + (((t / 700) * 5) % 14 * 7) % 24)
 			w.submit(SellCommand.make(((t / 700) * 5) % 14 % 2, t, 2000 + t, cell))
@@ -261,7 +266,7 @@ func test_from_dict_rejects_enemy_on_tower_or_blocked_field() -> void:
 	assert_eq(_restore(d), null, "naechste Kachel ist ein Turm")
 
 func test_from_dict_rejects_tower_values_not_matching_shop() -> void:
-	for f in ["damage", "range", "radius", "cooldown", "paid"]:
+	for f in ["damage", "range", "radius", "cooldown"]:
 		var d := _snap()
 		_first_of(d, "tower")[f] += 1
 		assert_eq(_restore(d), null, "Turmwert %s weicht vom Shop ab" % f)

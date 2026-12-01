@@ -79,9 +79,9 @@ func test_command_budget_per_player_and_tick() -> void:
 	var w := MazeUtil.world(1)
 	var seq := 0
 	for i in 7:
-		w.submit(BuildCommand.make(0, 0, seq, "single", Vector2i(20, 20 + i)))
+		w.submit(BuildCommand.make(0, 0, seq, "stone", Vector2i(20, 20 + i)))
 		seq += 1
-	w.submit(BuildCommand.make(1, 0, 100, "single", Vector2i(25, 30)))   # anderer Spieler: eigenes Budget
+	w.submit(BuildCommand.make(1, 0, 100, "stone", Vector2i(25, 30)))   # anderer Spieler: eigenes Budget
 	w.step()
 	var ok := 0
 	var budget := 0
@@ -93,7 +93,7 @@ func test_command_budget_per_player_and_tick() -> void:
 	assert_eq(ok, SimWorld.MAX_FIELD_OPS_PER_TICK + 1, "MAX von Spieler 0 + 1 von Spieler 1")
 	assert_eq(budget, 7 - SimWorld.MAX_FIELD_OPS_PER_TICK)
 	# naechster Tick: Budget erneuert
-	w.submit(BuildCommand.make(0, 1, 0, "single", Vector2i(20, 20)))
+	w.submit(BuildCommand.make(0, 1, 0, "stone", Vector2i(20, 20)))
 	w.step()
 	assert_true(w.building_at(Vector2i(20, 20)) != null)
 
@@ -110,8 +110,8 @@ func test_budget_caps_sell_commands_too() -> void:
 func test_cheap_rejections_do_not_consume_budget() -> void:
 	var w := MazeUtil.world(1)
 	for i in 10:   # alles Zone/ungueltig: keine Wegberechnung
-		w.submit(BuildCommand.make(0, 0, i, "single", w.map.spawn))
-	w.submit(BuildCommand.make(0, 0, 50, "single", Vector2i(20, 20)))
+		w.submit(BuildCommand.make(0, 0, i, "stone", w.map.spawn))
+	w.submit(BuildCommand.make(0, 0, 50, "stone", Vector2i(20, 20)))
 	w.step()
 	assert_true(w.building_at(Vector2i(20, 20)) != null)
 

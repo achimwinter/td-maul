@@ -14,6 +14,7 @@ var hover_cell := Vector2i(-1, -1)
 var ghost_item := ""            ## Shop-Gegenstand, der gerade platziert wird
 var selected_id := 0            ## ausgewähltes Gebäude
 var show_path := true           ## kürzesten Weg der Gegner einzeichnen
+var combine_targets: Array[Vector2i] = []   ## moegliche Partner beim Kombinieren (werden hervorgehoben)
 var preview: BuildPreview       ## Vorschau des Bauversuchs auf `hover_cell` (null, wenn kein Geisterbild)
 
 var _terrain: TerrainView
@@ -66,7 +67,7 @@ const ENEMY_LOOK := {
 static func _init_names() -> void:
 	if not _N_ENEMY.is_empty():
 		return
-	for id in ["single", "area", "gold_gen", "exp_gen"]:
+	for id in ["single", "area"]:
 		var a := PackedStringArray()
 		for t in 4:
 			a.append("building/%s/%d" % [id, t])
@@ -465,20 +466,31 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 		sy *= 0.8 + 0.2 * back
 		p += Vector2(0, -14.0 * bt * bt)
 	var sprite_center := p + Vector2(0, -8 + 8 * (1.0 - sy))
-	_spr(_building_name(b.def_id, tier), sprite_center, Vector2(sx, sy))
-	if b is Tower:
-		var t := b as Tower
-		var rc: float = _recoil.get(b.id, 0.0)
-		if t.mode == "single":
-			var ang: float = _aim.get(b.id, -PI * 0.5)
-			var hp := p + Vector2(0, -17) - Vector2.from_angle(ang) * (2.5 * rc)
-			_spr(_N_HEAD_SINGLE[tier], hp, Vector2.ONE, Color.WHITE, ang)
-		else:
-			var bob := sin(_t * 2.5 + b.id) * 1.2
-			var s := 1.0 + 0.22 * rc
-			var hp := p + Vector2(0, -21 + bob)
-			_spr(_N_HEAD_AREA[tier], hp, Vector2(s, s))
-			_add_glow(hp, Color(1.0, 0.55, 0.2, 0.55 + 0.3 * rc), 0.9 + 0.5 * rc)
+	var tw := b as Tower
+	var tid: String = tw.type_id if tw != null else b.def_id
+	if tw != null and tw.mode == "stone":
+		_draw_stone(p, sx, sy)
+	else:
+		tier = TowerLook.tier_index(tw.tier if tw != null else 1)   # Stufe bestimmt die Sprite-Variante
+		var tint := TowerLook.tint(tid)
+		_spr(_building_name(TowerLook.sprite_base(tid), tier), sprite_center, Vector2(sx, sy), tint)
+		if tw != null:
+			var rc: float = _recoil.get(b.id, 0.0)
+			if TowerLook.head_kind(tid) == "single":
+				var ang: float = _aim.get(b.id, -PI * 0.5)
+				var hp := p + Vector2(0, -17) - Vector2.from_angle(ang) * (2.5 * rc)
+				_spr(_N_HEAD_SINGLE[tier], hp, Vector2.ONE, tint, ang)
+			else:
+				var bob := sin(_t * 2.5 + b.id) * 1.2
+				var s := 1.0 + 0.22 * rc
+				var hp := p + Vector2(0, -21 + bob)
+				_spr(_N_HEAD_AREA[tier], hp, Vector2(s, s), tint)
+				_add_glow(hp, Color(tint.r * 0.9, tint.g * 0.6, tint.b * 0.25, 0.55 + 0.3 * rc), 0.9 + 0.5 * rc)
+	if runner.world.drawn[runner.local_player].has(b.id):   # offene Ziehung: pulsierender Ring "noch nicht entschieden"
+		var pu := 0.5 + 0.5 * sin(_t * 5.0)
+		draw_arc(p, TILE * 0.62, 0.0, TAU, 28, Color(1.0, 0.85, 0.3, 0.55 + 0.4 * pu), 2.5, true)
+	if combine_targets.has(b.cell):
+		draw_rect(Rect2(p - Vector2(TILE, TILE) * 0.5, Vector2(TILE, TILE)).grow(1), Color(0.4, 1.0, 0.5, 0.9), false, 2.5)
 	if selected:
 		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
 		draw_rect(Rect2(p - Vector2(TILE, TILE) * 0.5, Vector2(TILE, TILE)).grow(2), Color(1, 1, 1, 0.55 + 0.35 * pulse), false, 2.0)
@@ -486,6 +498,19 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 			var r := fx_to_px((b as Tower).range_fx)
 			draw_circle(p, r, Color(1, 1, 1, 0.06))
 			draw_arc(p, r, 0.0, TAU, 72, Color(1, 1, 1, 0.5), 2.0, true)
+
+## Stein: grauer Brocken (reiner Wegblocker).
+func _draw_stone(p: Vector2, sx: float, sy: float) -> void:
+	var c := p + Vector2(0, 2)
+	var pts := TowerLook.stone_polygon(c, TILE * 0.46 * sx)
+	var sh := PackedVector2Array()
+	for q in pts:
+		sh.append(q + Vector2(1.5, 3.0))
+	draw_colored_polygon(sh, Color(0, 0, 0, 0.3))
+	draw_colored_polygon(pts, TowerLook.STONE_COLOR * Color(1, 1, 1, 1))
+	var hl := TowerLook.stone_polygon(c + Vector2(-2, -3), TILE * 0.3 * sy)
+	draw_colored_polygon(hl, Color(0.72, 0.73, 0.78))
+	draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.25, 0.26, 0.3), 1.5, true)
 
 ## Vorschau neu berechnen, wenn sich Kachel/Auswahl/Hindernisse/Gold ändern (und alle 0,5 s wegen Gegnern).
 func _update_preview(w: SimWorld) -> void:
@@ -591,8 +616,13 @@ func _draw_ghost(w: SimWorld) -> void:
 	draw_rect(r, Color(col.r, col.g, col.b, 0.32))
 	draw_rect(r, Color(col.r, col.g, col.b, 0.9), false, 2.0)
 	var c := r.get_center()
-	_spr("building/%s/0" % ghost_item, c + Vector2(0, -8), Vector2.ONE, Color(1, 1, 1, 0.7) if ok else Color(1, 0.6, 0.6, 0.7))
-	if def["kind"] == "tower":
+	var gtype: String = def.get("type", ghost_item)
+	var gcol := TowerLook.tint(gtype) * (Color(1, 1, 1, 0.7) if ok else Color(1, 0.6, 0.6, 0.7))
+	if gtype == "stone":
+		draw_colored_polygon(TowerLook.stone_polygon(c + Vector2(0, 2), TILE * 0.46), Color(0.55, 0.56, 0.6, 0.75 if ok else 0.5))
+	else:
+		_spr("building/%s/%d" % [TowerLook.sprite_base(gtype), TowerLook.tier_index(int(def.get("tier", 1)))], c + Vector2(0, -8), Vector2.ONE, gcol)
+	if def["kind"] == "tower" and int(def["range"]) > 0:
 		draw_circle(c, fx_to_px(def["range"]), Color(1, 1, 1, 0.06))
 		draw_arc(c, fx_to_px(def["range"]), 0.0, TAU, 72, Color(1, 1, 1, 0.65), 2.0, true)
 	_text_at(c + Vector2(0, -26.0 * _ui_scale()), preview.summary(), Color(0.7, 1.0, 0.8) if ok else Color(1.0, 0.55, 0.5), 14)

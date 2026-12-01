@@ -35,8 +35,8 @@ func test_two_runners_in_lockstep_and_speed_locked() -> void:
 		n += 1
 		_pump(hub, sh, sc, 1)
 		if n == 40:
-			rh.build("single", cell)
-			rc.build("area", cell2)
+			rh.build("stone", cell)
+			rc.build("stone", cell2)
 		rh._process(LevelRunner.TICK_DT)
 		rc._process(LevelRunner.TICK_DT)
 	assert_true(rh.world.tick >= 300)

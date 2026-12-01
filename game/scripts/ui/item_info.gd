@@ -8,8 +8,12 @@ const TPS := SimWorld.TICKS_PER_SECOND
 ## Kurzbeschreibung der Rolle eines Shop-Gegenstands.
 static func role_text(def: Dictionary) -> String:
 	if def.get("kind", "") == "tower":
-		return tr_("Trifft den nächsten Gegner im Radius.") if def.get("mode", "single") == "single" \
-			else tr_("Trifft alle Gegner rund um das Ziel (Flächenschaden).")
+		match def.get("mode", "single"):
+			"area": return tr_("Trifft alle Gegner rund um das Ziel (Flächenschaden).")
+			"slow": return tr_("Trifft den nächsten Gegner und verlangsamt ihn.")
+			"poison": return tr_("Trifft den nächsten Gegner und vergiftet ihn (Schaden über Zeit).")
+			"stone": return tr_("Reiner Wegblocker: schießt nicht, ist aber verkaufbar.")
+			_: return tr_("Trifft den nächsten Gegner im Radius.")
 	return ""
 
 static func tr_(s: String) -> String:
@@ -17,11 +21,22 @@ static func tr_(s: String) -> String:
 
 ## Werte aus den Daten: "Schaden 5 · Reichweite 4.0 · Cooldown 0.50 s" bzw. Ertrag.
 static func stat_line(def: Dictionary) -> String:
+	if def.get("kind", "") == "tower" and def.get("mode", "") == "stone":
+		return ""
 	if def.get("kind", "") == "tower":
 		var s := tr_("Schaden %d · Reichweite %.1f · Cooldown %.2f s") % [int(def["damage"]), Fx.to_float(int(def["range"])), float(def["cooldown"]) / TPS]
 		if int(def.get("radius", 0)) > 0:
 			s += "\n" + tr_("Explosionsradius %.1f") % Fx.to_float(int(def["radius"]))
+		s += effect_line(def)
 		return s
+	return ""
+
+## Zusatzzeile fuer Verlangsamung/Gift (leer bei anderen Turmtypen).
+static func effect_line(def: Dictionary) -> String:
+	if def.get("mode", "") == "slow":
+		return "\n" + tr_("Verlangsamung %d %% für %.1f s") % [int(def["slow_permille"]) / 10, float(def["slow_ticks"]) / TPS]
+	if def.get("mode", "") == "poison":
+		return "\n" + tr_("Gift %d alle 0,5 s für %.1f s") % [int(def["poison_dmg"]), float(def["poison_ticks"]) / TPS]
 	return ""
 
 ## Mehrzeiliger Tooltip fuer einen Shop-Button.
@@ -30,7 +45,14 @@ static func shop_tooltip(name: String, def: Dictionary, price: int, hotkey: int)
 
 static func building_stats(b: Building) -> String:
 	var t := b as Tower
-	return tr_("Schaden %d · Reichweite %.1f · Cooldown %.2f s") % [t.damage, Fx.to_float(t.range_fx), float(t.cooldown) / TPS]
+	if t.mode == "stone":
+		return tr_("Reiner Wegblocker: schießt nicht, ist aber verkaufbar.")
+	var s := tr_("Schaden %d · Reichweite %.1f · Cooldown %.2f s") % [t.damage, Fx.to_float(t.range_fx), float(t.cooldown) / TPS]
+	if t.mode == "slow":
+		s += "\n" + tr_("Verlangsamung %d %% für %.1f s") % [t.slow_permille / 10, float(t.slow_ticks) / TPS]
+	elif t.mode == "poison":
+		s += "\n" + tr_("Gift %d alle 0,5 s für %.1f s") % [t.poison_dmg, float(t.poison_ticks) / TPS]
+	return s + "\n" + tr_("Stufe %d") % t.tier
 
 static func enemy_stats(e: Enemy) -> String:
 	return tr_("HP %d / %d · Schaden an der Basis %d · Tempo %.1f") % [maxi(e.hp, 0), e.max_hp, e.damage, Fx.to_float(e.speed)]

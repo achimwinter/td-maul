@@ -23,10 +23,10 @@
 | Pfad | Verantwortung |
 |---|---|
 | `scripts/core/` | `EventBus`, `RngStreams`, `Registry` (lädt data/), `SaveService` (user://), `Settings`, `Log` |
-| `scripts/sim/` | `SimWorld` (Tick-Loop, zweiphasig: Gegner/Director, dann Gebäude; Snapshot/State-Hash, Raster-Zielsuche), `Command` + `commands/` (Build, Sell, Ready; Katalog `CommandCatalog`; Bau-Prüfung `SimWorld.try_build`, rein lesend `preview_build`; Bereit-Abstimmung `roster`/`ready_flags`, ADR-0017), `StateHash`, `SimEntity` |
+| `scripts/sim/` | `SimWorld` (Tick-Loop, zweiphasig: Gegner/Director, dann Gebäude; Snapshot/State-Hash, Raster-Zielsuche), `Command` + `commands/` (Build, Sell, Ready, Keep, Combine; Katalog `CommandCatalog`; Bau-Prüfung `SimWorld.try_build`, rein lesend `preview_build`; Bereit-Abstimmung `roster`/`ready_flags`, ADR-0017; Zug-Mechanik `hands`/`drawn`, ADR-0018), `StateHash`, `SimEntity` |
 | `scripts/sim/map/` | `MapDef` (40x40-Feld, Spawn/Checkpoints/Ziel, Zonen, Hindernisse, Flowfields, Fingerprint), `MapGen` (seedbasierte Checkpoint-Platzierung), `Pathing` (Integer-BFS-Flowfield, fester Tie-Break; ADR-0016) |
 | `scripts/sim/enemies/` | `Enemy` (folgt dem Flowfield, Typ aus `rules.enemy_types`), `WaveDirector` (Bau-/Wellenphase, Typ-Plan, HP-Wachstum) |
-| `scripts/sim/buildings/` | `Building`, `Tower` (1x1, single/area, Hitscan, Besitzer bekommt Kill-Gold) |
+| `scripts/sim/buildings/` | `Building`, `Tower` (1x1, single/area/slow/poison/stone, Hitscan, Besitzer bekommt Kill-Gold) |
 | `scripts/net/` | `Transport` (WebRTC), `Signaling` (Copy/Paste, später Relay), `Lobby`, `LockstepSession`, `ResyncService` |
 | `scripts/view/` | Sim->Node-Brücke: Sprites, Animationen, Partikel, Kamera, Lichter, Treffer-Feedback („Juice“) |
 | `scripts/view/` im Detail | `WorldView` (Sprites, y-Sortierung, Effekte, konsumiert `runner.shots`/`runner.events`), `TerrainView` (TileMapLayer-Boden, Weg-Autotiling, Deko mit Wind-Shader), `ParticleFx` (gepoolte CPUParticles2D), `Art` (Atlas/Manifest-Zugriff `assets/sprites/world.json`), `CameraRig`. Nur lesend auf der Sim; Ereignisse kommen aus `world.events`/`world.fired`, nie aus privaten Sim-Feldern. |

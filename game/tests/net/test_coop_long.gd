@@ -55,10 +55,29 @@ func _player(i: int, s: LockstepSession) -> void:
 	var t := w.tick
 	if t == 0 or w.is_lost():
 		return
-	if t % 60 == 5 + 7 * i:
-		var cell := MazeUtil.cell_near_path(w, t / 60 + i * 5)
-		if cell.x >= 0:
-			s.submit_local(BuildCommand.make(0, 0, 0, ["single", "area"][(t / 60 + i) % 2], cell))
+	var p := s.local_player()
+	if t % 30 == 5 + 3 * i and w.in_build_phase():   # Zug-Mechanik: Hand platzieren, behalten, kombinieren, Steine kaufen
+		var cell := MazeUtil.cell_near_path(w, t / 30 + i * 5)
+		if not w.hands[p].is_empty():
+			if cell.x >= 0:
+				s.submit_local(BuildCommand.make(0, 0, 0, w.hands[p][0], cell))
+		elif not w.drawn[p].is_empty():
+			var b := w.get_entity(w.drawn[p][0]) as Building
+			if b != null:
+				s.submit_local(KeepCommand.make(0, 0, 0, b.cell))
+		else:
+			var first := {}
+			var pair := []
+			for b in w.buildings:
+				if b.alive and b.owner_id == p and w.next_tier_id(b.def_id) != "":
+					if first.has(b.def_id):
+						pair = [first[b.def_id], b.cell]
+						break
+					first[b.def_id] = b.cell
+			if pair.size() == 2 and t % 60 == 5 + 3 * i:
+				s.submit_local(CombineCommand.make(0, 0, 0, pair[0], pair[1]))
+			elif cell.x >= 0:
+				s.submit_local(BuildCommand.make(0, 0, 0, "stone", cell))
 	if t % 2500 == 1400 + 11 * i:
 		for b in w.buildings:
 			if b.owner_id == s.local_player():
