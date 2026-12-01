@@ -1,13 +1,13 @@
 class_name ModeRegistry
 extends RefCounted
-## Alle verfuegbaren Spielmodi (ADR-0019). Rogue kommt mit PR 5/6 dazu.
+## Alle verfuegbaren Spielmodi (ADR-0019). Maul zuerst (Standard), Rogue als zweiter Modus.
 
 const DEFAULT_ID := "maul"
 static var _modes: Dictionary = {}   ## id -> GameMode (Einfuegereihenfolge = Menue-Reihenfolge)
 
 static func _ensure() -> void:
 	if _modes.is_empty():
-		for m in [MaulMode.new()]:
+		for m in [MaulMode.new(), RogueMode.new()]:
 			_modes[m.id] = m
 
 static func ids() -> Array[String]:
