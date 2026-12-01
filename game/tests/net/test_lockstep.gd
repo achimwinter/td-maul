@@ -68,14 +68,11 @@ func _buyer(i: int, s: LockstepSession) -> void:
 	var w := s.world
 	var t := w.tick
 	if t % 40 == 3 + i and t > 0:
-		var road: Array = w.map.roads[i % w.map.roads.size()]
-		var ri := mini(8 + (t / 40) * 2, road.size() - 3)
-		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			if w.can_build_at(road[ri] + d):
-				s.submit_local(BuyCommand.make(0, 0, 0, ["single", "area", "gold_gen"][(t / 40) % 3], road[ri] + d))
-				break
-	if t % 200 == 150 + i and not w.pending_choices.is_empty():
-		s.submit_local(ChooseLevelUpCommand.make(0, 0, 0, 0))
+		var cell := MazeUtil.cell_near_path(w, t / 40)
+		if cell.x >= 0:
+			s.submit_local(BuildCommand.make(0, 0, 0, ["single", "area"][(t / 40) % 2], cell))
+	if t % 200 == 150 + i and w.building_at(Vector2i(5, 5)) == null:
+		s.submit_local(SellCommand.make(0, 0, 0, Vector2i(5, 5)))   # wirkungslos (ungueltig), muss trotzdem synchron bleiben
 
 func _assert_same(r: Rig, tick: int) -> void:
 	var h0 := r.sessions[0].world.state_hash()
@@ -132,7 +129,7 @@ func test_hash_mismatch_detected_and_resynced() -> void:
 		_buyer(i, s)
 		if i == 1 and s.world.tick == 100 and not tampered[0]:
 			tampered[0] = true
-			s.world.gold += 5   # simulierte Abweichung auf dem Client
+			s.world.golds[0] += 5   # simulierte Abweichung auf dem Client
 	_play(r, 500, hook)
 	var kinds := r.events.map(func(e): return e[0])
 	assert_true("desync" in kinds, "Abweichung erkannt")
@@ -149,7 +146,7 @@ func test_hash_mismatch_aborts_with_message_without_resync() -> void:
 	var hook := func(i: int, s: LockstepSession):
 		if i == 1 and s.world.tick == 100 and not tampered[0]:
 			tampered[0] = true
-			s.world.gold += 1
+			s.world.golds[0] += 1
 	_play(r, 300, hook)
 	var fails := r.events.filter(func(e): return e[0] == "failed")
 	assert_true(fails.size() >= 1, "Abbruch")
@@ -184,14 +181,12 @@ func test_commands_roundtrip_matches_solo_execution() -> void:
 	var log := []
 	var hook := func(i: int, s: LockstepSession):
 		if i == 0 and s.world.tick == 30 and log.is_empty():
-			var c := BuyCommand.make(0, 0, 0, "single", s.world.map.roads[0][12] + Vector2i(1, 0))
-			if not s.world.can_build_at(c.cell):
-				c.cell = s.world.map.roads[0][12] + Vector2i(-1, 0)
+			var c := BuildCommand.make(0, 0, 0, "single", MazeUtil.cell_near_path(s.world, 3))
 			log.append(c.cell)
 			s.submit_local(c)
 	_play(r, 200, hook)
 	var w := SimWorld.new(1234)
 	w.setup(_rules.duplicate(true), _shop)
-	w.submit(BuyCommand.make(0, 30 + host.input_delay, 0, "single", log[0]))
+	w.submit(BuildCommand.make(0, 30 + host.input_delay, 0, "single", log[0]))
 	w.run(200)
 	assert_eq(w.state_hash(), host.world.state_hash())

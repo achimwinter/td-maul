@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## HUD, Shop, Upgrade-Panel, Level-up-Dialog, Game Over. Hält keinen Spielzustand:
+## HUD, Shop, Game Over (Maze-Umbau der Anzeige folgt in Meilenstein B). Hält keinen Spielzustand:
 ## liest die Sim und sendet nur Commands über den LevelRunner (ADR-0005).
 
 signal restart_requested
@@ -15,18 +15,10 @@ var selected_building := 0
 
 var _gold: Label
 var _level: Label
-var _exp_bar: ProgressBar
 var _hp: Label
 var _wave: Label
 var _speed_btns: Array[Button] = []
 var _shop_btns := {}
-var _up_panel: PanelContainer
-var _up_title: Label
-var _up_info: Label
-var _up_btns := {}
-var _lvl_panel: PanelContainer
-var _lvl_title: Label
-var _lvl_btns: Array[Button] = []
 var _over: ColorRect
 var _over_label: Label
 var _hint: Label
@@ -36,7 +28,6 @@ var _static_tr: Array = []   ## [Control, Property, tr-Schluessel]: bei Sprachwe
 var _hover: HoverInfo
 var _warn: PanelContainer     ## Basis-in-Gefahr-Banner
 var _warn_label: Label
-var _lvl_hint: Label
 var _pulse := 0.0
 const LOW_HP_FRACTION := 0.4
 
@@ -50,8 +41,6 @@ func setup(p_runner: LevelRunner) -> void:
 	add_child(root)
 	_build_top(root)
 	_build_shop(root)
-	_build_upgrade_panel(root)
-	_build_levelup(root)
 	_build_warning(root)
 	_build_game_over(root)
 	_hover = HoverInfo.new()
@@ -99,16 +88,9 @@ func _build_top(root: Control) -> void:
 	_gold = _label("", "GoldLabel")
 	hb.add_child(_gold)
 	hb.add_child(_spacer(14))
-	hb.add_child(_icon("exp", 24))
-	var lv := VBoxContainer.new()
-	lv.add_theme_constant_override("separation", 2)
-	_level = _label("")
-	_exp_bar = ProgressBar.new()
-	_exp_bar.custom_minimum_size = Vector2(180, 10)
-	_exp_bar.show_percentage = false
-	lv.add_child(_level)
-	lv.add_child(_exp_bar)
-	hb.add_child(lv)
+	hb.add_child(_icon("wave", 24))
+	_level = _label("")   # Bau-/Wellenphase
+	hb.add_child(_level)
 	hb.add_child(_spacer(14))
 	hb.add_child(_icon("heart", 26))
 	_hp = _label("", "Big")
@@ -181,65 +163,6 @@ func _populate_shop(w: SimWorld) -> void:
 		hb.add_child(b)
 		_shop_btns[id] = b
 
-func _build_upgrade_panel(root: Control) -> void:
-	_up_panel = PanelContainer.new()
-	_up_panel.visible = false
-	root.add_child(_up_panel)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
-	_up_panel.add_child(vb)
-	_up_title = _label("", "Big")
-	vb.add_child(_up_title)
-	_up_info = _label("", "Hint")
-	_up_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_up_info.custom_minimum_size = Vector2(230, 0)
-	vb.add_child(_up_info)
-	for stat in ["power", "cooldown", "range"]:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(230, 44)
-		_reg(b, "tooltip_text", {"power": "Erhöht Schaden bzw. Ertrag dauerhaft. Jedes Upgrade macht das nächste teurer.",
-			"cooldown": "Verkürzt die Pause zwischen zwei Aktionen.",
-			"range": "Vergrößert die Reichweite des Turms."}[stat])
-		b.pressed.connect(func(): runner.upgrade(selected_building, stat))
-		vb.add_child(b)
-		_up_btns[stat] = b
-	var close := Button.new()
-	_reg(close, "text", "Schließen")
-	close.custom_minimum_size = Vector2(0, 44)
-	close.pressed.connect(func(): select_building(0))
-	vb.add_child(close)
-	_anchor(_up_panel, 1.0, 0.5, Control.GROW_DIRECTION_BEGIN, Control.GROW_DIRECTION_BOTH, 12)
-
-func _build_levelup(root: Control) -> void:
-	_lvl_panel = PanelContainer.new()
-	_lvl_panel.theme_type_variation = "PanelAccent"
-	_lvl_panel.visible = false
-	root.add_child(_lvl_panel)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	_lvl_panel.add_child(vb)
-	_lvl_title = _label("", "Title")
-	_lvl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lvl_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lvl_title.custom_minimum_size = Vector2(300, 0)
-	vb.add_child(_lvl_title)
-	_lvl_hint = _label("", "Hint")
-	_reg(_lvl_hint, "text", "Das Spiel läuft weiter – wähle bald!")
-	_lvl_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(_lvl_hint)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 12)
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_child(hb)
-	for i in 3:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(170, 110)
-		b.theme_type_variation = "Choice"
-		b.pressed.connect(func(): runner.choose(i))
-		hb.add_child(b)
-		_lvl_btns.append(b)
-	_anchor(_lvl_panel, 0.5, 0.5, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BOTH, 0)
-
 func _build_warning(root: Control) -> void:
 	_warn = PanelContainer.new()
 	_warn.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -297,16 +220,14 @@ func top_bar_bottom() -> float:
 	return _top_bar.get_global_rect().end.y
 
 ## Bildschirmrechteck eines UI-Elements fuer Tutorial-Hervorhebungen (leer, wenn unsichtbar/unbekannt).
-## Namen: "wave", "exp", "hp", "gold", "levelup", "upgrade", "shop:<item_id>".
+## Namen: "wave", "phase", "hp", "gold", "shop:<item_id>".
 func target_rect(name: String) -> Rect2:
 	var c: Control = null
 	match name:
 		"wave": c = _wave
-		"exp": c = _exp_bar.get_parent() as Control
+		"phase": c = _level
 		"hp": c = _hp
 		"gold": c = _gold
-		"levelup": c = _lvl_panel
-		"upgrade": c = _up_panel
 		_:
 			if name.begins_with("shop:"):
 				c = _shop_btns.get(name.substr(5)) as Control
@@ -342,20 +263,19 @@ func _process(delta: float) -> void:
 		return
 	var w := runner.world
 	_shop_panel.custom_minimum_size.x = minf(get_viewport().get_visible_rect().size.x - 16.0, 840.0)
-	_gold.text = "%d" % w.gold + ("  " + tr("(+%d/s)") % w.gold_per_sec if w.gold_per_sec > 0 else "")
-	_level.text = tr("Level %d   EXP %d / %d") % [w.level, w.exp, w.exp_needed]
-	_exp_bar.max_value = w.exp_needed
-	_exp_bar.value = w.exp
-	_hp.text = "%d / %d" % [maxi(w.base_hp, 0), w.rules["base_hp"]]
+	var gold := w.gold_of(runner.local_player)
+	_gold.text = "%d" % gold
+	_level.text = tr("Bauphase: %d s") % (w.build_ticks_left() / SimWorld.TICKS_PER_SECOND) if w.director.in_build_phase() else tr("Welle läuft")
+	var max_lives: int = w.rules["lives"]
+	_hp.text = "%d / %d" % [maxi(w.lives, 0), max_lives]
 	_pulse += delta
-	var low := not w.is_lost() and float(w.base_hp) <= float(w.rules["base_hp"]) * LOW_HP_FRACTION
+	var low := not w.is_over() and float(w.lives) <= float(max_lives) * LOW_HP_FRACTION
 	_hp.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3).lerp(Color.WHITE, 0.5 + 0.5 * sin(_pulse * 7.0)) if low else UiTheme.TEXT)
 	_warn.visible = low
 	if low:
-		_warn_label.text = tr("Basis in Gefahr! Nur noch %d Lebenspunkte") % maxi(w.base_hp, 0)
+		_warn_label.text = tr("Basis in Gefahr! Nur noch %d Lebenspunkte") % maxi(w.lives, 0)
 		_warn.modulate.a = 0.88 + 0.12 * sin(_pulse * 7.0)
-	var next_tick := w.next_wave_tick()
-	_wave.text = tr("Welle %d  ·  nächste in %d s") % [w.wave_number(), maxi(0, next_tick - w.tick) / SimWorld.TICKS_PER_SECOND]
+	_wave.text = tr("Welle %d") % w.wave_number()
 	var coop: bool = runner.tick_source != null and runner.tick_source.is_networked()
 	for i in _speed_btns.size():
 		_speed_btns[i].visible = not coop   # Koop: Takt fix (ADR-0014)
@@ -367,56 +287,13 @@ func _process(delta: float) -> void:
 		var price := w.price_of(id)
 		b.text = tr("[%d] %s\n%d Gold") % [int(b.get_meta("index")) + 1, tr(w.shop_name(id)), price]
 		b.disabled = false
-		b.modulate = Color.WHITE if w.gold >= price else Color(1, 0.6, 0.6)
+		b.modulate = Color.WHITE if gold >= price else Color(1, 0.6, 0.6)
 		b.set_pressed_no_signal(selected_item == id)
 		var tip := ItemInfo.shop_tooltip(tr(w.shop_name(id)), w.shop_defs[id], price, int(b.get_meta("index")) + 1)
 		if b.tooltip_text != tip:
 			b.tooltip_text = tip
 	_hint.text = tr("Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen") if selected_item != "" else \
-		tr("Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben  ·  Gebäude anklicken: Upgrades")
-	_update_upgrade_panel(w)
-	_update_levelup(w)
-	_over.visible = w.is_lost()
-	if w.is_lost():
-		_over_label.text = tr("Erreichte Welle: %d   ·   Level %d   ·   Gegner besiegt: %d") % [w.wave_number(), w.level, w.kills]
-
-func _update_upgrade_panel(w: SimWorld) -> void:
-	var b := w.get_entity(selected_building) as Building if selected_building != 0 else null
-	_up_panel.visible = b != null
-	if b == null:
-		return
-	var cfg: Dictionary = w.rules["upgrades"]
-	var price := w.upgrade_price(b)
-	var affordable := w.gold >= price
-	_up_title.text = tr("%s  (Stufe %d)") % [tr(w.shop_name(b.def_id)), b.level]
-	_up_info.text = ItemInfo.building_stats(b)
-	if b is Tower:
-		var pp := b.preview_upgrade("power", cfg)
-		var pr := b.preview_upgrade("range", cfg)
-		_set_up_btn("power", tr("Schaden  %d → %d") % [pp["from"], pp["to"]], price, affordable)
-		_set_up_btn("range", tr("Reichweite  %.1f → %.1f") % [Fx.to_float(pr["from"]), Fx.to_float(pr["to"])], price, affordable)
-	else:
-		var pu := b.preview_upgrade("power", cfg)
-		_set_up_btn("power", tr("Ertrag  %d → %d") % [pu["from"], pu["to"]], price, affordable)
-		_up_btns["range"].visible = false
-	if b is Tower:
-		_up_btns["range"].visible = true
-	var pc := b.preview_upgrade("cooldown", cfg)
-	_set_up_btn("cooldown", tr("Cooldown  %.2f → %.2f s") % [float(pc["from"]) / SimWorld.TICKS_PER_SECOND, float(pc["to"]) / SimWorld.TICKS_PER_SECOND] if pc["ok"] else tr("Cooldown  (Minimum)"), price, affordable and pc["ok"])
-
-func _set_up_btn(stat: String, text: String, price: int, enabled: bool) -> void:
-	var b: Button = _up_btns[stat]
-	b.text = tr("%s   [%d Gold]") % [text, price]
-	b.disabled = not enabled
-
-func _update_levelup(w: SimWorld) -> void:
-	var open := not w.pending_choices.is_empty() and not w.is_lost()
-	_lvl_panel.visible = open
-	if not open:
-		return
-	_lvl_panel.self_modulate = Color(1, 1, 1).lerp(Color(1.4, 1.25, 0.8), 0.5 + 0.5 * sin(_pulse * 5.0))   # sanftes Pulsieren
-	_level.text += "   ★ " + tr("Belohnung wählen!")
-	var opts: Array = w.pending_choices[0]
-	_lvl_title.text = tr("Level %d erreicht – wähle eine Belohnung%s") % [w.level, ("  " + tr("(+%d weitere)") % (w.pending_choices.size() - 1)) if w.pending_choices.size() > 1 else ""]
-	for i in 3:
-		_lvl_btns[i].text = tr(w.levelup_option(opts[i])["text"]).replace("{v}", str(w.levelup_value(opts[i])))
+		tr("Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben")
+	_over.visible = w.is_over()
+	if w.is_over():
+		_over_label.text = tr("Erreichte Welle: %d   ·   Gegner besiegt: %d") % [w.wave_number(), w.kills]

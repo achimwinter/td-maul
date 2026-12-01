@@ -75,20 +75,20 @@ func test_wire_roundtrip_and_rejects_garbage() -> void:
 func test_command_wire_roundtrip() -> void:
 	CommandCatalog.register_all()
 	var cmds: Array = [
-		BuyCommand.make(1, 12, 3, "single", Vector2i(40, 57)),
-		UpgradeCommand.make(1, 12, 4, 17, "damage"),
-		ChooseLevelUpCommand.make(1, 12, 5, 2),
+		BuildCommand.make(1, 12, 3, "single", Vector2i(30, 27)),
+		SellCommand.make(1, 12, 4, Vector2i(31, 27)),
+		BuildCommand.make(1, 12, 5, "area", Vector2i(32, 27)),
 	]
 	var back := Wire.decode(Wire.encode({"k": "in", "c": Wire.encode_commands(cmds)}))
 	var out := Wire.decode_commands(back["c"], 1, 12)
 	assert_eq(out.size(), 3)
 	for i in 3:
 		assert_eq(out[i].to_dict(), cmds[i].to_dict())
-	assert_eq((out[0] as BuyCommand).cell, Vector2i(40, 57))
+	assert_eq((out[0] as BuildCommand).cell, Vector2i(30, 27))
 
 func test_decode_commands_overrides_origin_and_drops_garbage() -> void:
 	CommandCatalog.register_all()
-	var forged := BuyCommand.make(0, 99, 1, "single", Vector2i(1, 1)).to_dict()
+	var forged := BuildCommand.make(0, 99, 1, "single", Vector2i(1, 1)).to_dict()
 	var arr := [forged, {"t": "gibtsnicht", "s": 1}, {"nix": 1}, 5]
 	var out := Wire.decode_commands(arr, 3, 42)
 	assert_eq(out.size(), 1)

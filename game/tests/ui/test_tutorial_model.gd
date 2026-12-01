@@ -13,7 +13,7 @@ func _advance_to(m: TutorialModel, id: String) -> void:
 func test_info_steps_wait_for_advance() -> void:
 	var m := TutorialModel.new()
 	assert_eq(String(m.current()["id"]), "welcome")
-	assert_true(not m.update({"towers": 5, "pending_choices": 2}), "Info-Schritt darf nicht automatisch weiter")
+	assert_true(not m.update({"towers": 5}), "Info-Schritt darf nicht automatisch weiter")
 	assert_eq(m.index, 0)
 	m.advance()
 	assert_eq(String(m.current()["id"]), "base")
@@ -29,19 +29,8 @@ func test_full_walkthrough() -> void:
 	m.update({"selected_item": "single", "tower_item": "single"})
 	assert_eq(String(m.current()["id"]), "place_tower")
 	m.update({"towers": 1})
-	assert_eq(String(m.current()["id"]), "upgrade_select")
-	m.update({"towers": 1, "selected_is_tower": true})
-	assert_eq(String(m.current()["id"]), "upgrade_buy")
-	m.update({"towers": 1, "max_upgrade_level": 1})
-	assert_eq(String(m.current()["id"]), "utility")
-	m.update({"utilities": 1})
 	assert_eq(String(m.current()["id"]), "wave")
 	m.advance()
-	assert_eq(String(m.current()["id"]), "levelup_wait")
-	m.update({"pending_choices": 1})
-	assert_eq(String(m.current()["id"]), "levelup_choose")
-	assert_true(not m.update({"pending_choices": 1}))
-	m.update({"pending_choices": 0, "level": 2})
 	assert_eq(String(m.current()["id"]), "finish")
 	assert_true(not m.finished)
 	m.advance()
@@ -51,7 +40,7 @@ func test_state_already_satisfied_skips_ahead() -> void:
 	# Spieler war schneller als der Text: mehrere Aktionsschritte erledigen sich in einem Update.
 	var m := TutorialModel.new()
 	_advance_to(m, "select_tower")
-	m.update({"towers": 1, "max_upgrade_level": 1, "utilities": 1, "selected_is_tower": true})
+	m.update({"towers": 1})
 	assert_eq(String(m.current()["id"]), "wave")
 
 func test_skip_all_and_pace() -> void:
@@ -62,7 +51,7 @@ func test_skip_all_and_pace() -> void:
 	assert_true(m.finished)
 	# Aktionen, die Commands brauchen, duerfen nicht pausiert laufen (Sim muss ticken)
 	for s in TutorialModel.STEPS:
-		if s["id"] in ["place_tower", "upgrade_select", "upgrade_buy", "utility", "levelup_choose"]:
+		if s["id"] in ["place_tower"]:
 			assert_ne(int(s["pace"]), int(TutorialModel.Pace.PAUSE), String(s["id"]))
 
 func test_every_step_has_text_and_translation() -> void:

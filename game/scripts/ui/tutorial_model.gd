@@ -5,7 +5,7 @@ extends RefCounted
 ## Sonderregeln in der Sim. Texte sind tr()-Schluessel (siehe locale/translations.csv).
 ##
 ## Beobachtung (`obs`): cam_moved, cam_zoomed (bool), selected_item (String), tower_item (String),
-## selected_is_tower (bool), towers, utilities, max_upgrade_level, pending_choices, level (int).
+## selected_is_tower (bool), towers (int).
 
 enum Pace { PAUSE, RUN, FAST }   ## Zeitlauf waehrend des Schritts (nur ueber runner.speed, Solo)
 
@@ -16,12 +16,7 @@ const STEPS := [
 	{"id": "camera", "kind": "action", "target": "", "pace": Pace.PAUSE},
 	{"id": "select_tower", "kind": "action", "target": "shop:tower", "pace": Pace.PAUSE},
 	{"id": "place_tower", "kind": "action", "target": "world:build_spot", "pace": Pace.RUN},
-	{"id": "upgrade_select", "kind": "action", "target": "world:tower", "pace": Pace.RUN},
-	{"id": "upgrade_buy", "kind": "action", "target": "ui:upgrade", "pace": Pace.RUN},
-	{"id": "utility", "kind": "action", "target": "shop:utility", "pace": Pace.RUN},
 	{"id": "wave", "kind": "info", "target": "ui:wave", "pace": Pace.PAUSE},
-	{"id": "levelup_wait", "kind": "action", "target": "ui:exp", "pace": Pace.FAST},
-	{"id": "levelup_choose", "kind": "action", "target": "ui:levelup", "pace": Pace.RUN},
 	{"id": "finish", "kind": "info", "target": "", "pace": Pace.PAUSE},
 ]
 
@@ -64,16 +59,6 @@ static func is_done(step_id: String, obs: Dictionary) -> bool:
 			return obs.get("selected_item", "") == obs.get("tower_item", "#") or int(obs.get("towers", 0)) >= 1
 		"place_tower":
 			return int(obs.get("towers", 0)) >= 1
-		"upgrade_select":
-			return bool(obs.get("selected_is_tower", false)) or int(obs.get("max_upgrade_level", 0)) >= 1
-		"upgrade_buy":
-			return int(obs.get("max_upgrade_level", 0)) >= 1
-		"utility":
-			return int(obs.get("utilities", 0)) >= 1
-		"levelup_wait":
-			return int(obs.get("pending_choices", 0)) > 0 or int(obs.get("level", 1)) >= 2
-		"levelup_choose":
-			return int(obs.get("pending_choices", 0)) == 0
 	return false
 
 static func tr_(s: String) -> String:
@@ -87,11 +72,6 @@ static func step_text(id: String) -> String:
 		"camera": return tr_("Verschiebe die Karte: WASD/Pfeiltasten, mittlere Maustaste ziehen oder mit einem Finger wischen. Zoom: Mausrad oder zwei Finger.")
 		"select_tower": return tr_("Wähle im Shop unten den Einzelturm (Taste 1). Türme kosten Gold; dein Gold steht oben links.")
 		"place_tower": return tr_("Klicke auf die markierte Kachel neben der Straße, um den Turm zu bauen. Der Kreis zeigt seine Reichweite.")
-		"upgrade_select": return tr_("Klicke deinen Turm an. Rechts öffnet sich das Upgrade-Fenster.")
-		"upgrade_buy": return tr_("Kaufe ein Upgrade: mehr Schaden, kürzerer Cooldown oder mehr Reichweite. Jede Stufe macht das nächste Upgrade teurer.")
-		"utility": return tr_("Hilfsgebäude greifen nicht an, liefern aber Gold oder Erfahrung. Wähle die Goldmine (Taste 3) und baue sie auf eine freie Kachel.")
 		"wave": return tr_("Oben läuft der Countdown bis zur nächsten Welle. Jede Welle bringt mehr und stärkere Gegner. Baue und rüste rechtzeitig auf.")
-		"levelup_wait": return tr_("Besiegte Gegner geben Erfahrung (violette Leiste). Ist sie voll, steigst du auf. Die Zeit läuft jetzt schneller; baue währenddessen weiter aus.")
-		"levelup_choose": return tr_("Stufe aufgestiegen! Wähle eine von drei Belohnungen. Sie wirkt sofort und dauerhaft.")
 		"finish": return tr_("Geschafft! Baue Türme, rüste auf, sammle Gold und Erfahrung. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!")
 	return ""

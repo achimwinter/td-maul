@@ -15,7 +15,7 @@ var _decor: TileMapLayer
 func build(m: MapDef) -> void:
 	for c in get_children():
 		c.queue_free()
-	var seed_v := m.base.x * 131 + m.base.y * 7
+	var seed_v := m.goal.x * 131 + m.goal.y * 7
 	_ground = TileMapLayer.new()
 	_ground.tile_set = _make_tileset(TERRAIN, 16, 3)
 	_ground.rendering_quadrant_size = 16
@@ -41,7 +41,7 @@ func _make_tileset(path: String, cols: int, rows: int, padding := true) -> TileS
 	return ts
 
 func _is_path(m: MapDef, c: Vector2i) -> bool:
-	return m.is_road(c) or c == m.base
+	return m.is_zone(c)
 
 ## Maske N=1, O=2, S=4, W=8. Kartenrand zählt für Straßenkacheln am Rand als Verbindung (Straße kommt vom Rand).
 func road_mask(m: MapDef, c: Vector2i) -> int:
@@ -54,9 +54,9 @@ func road_mask(m: MapDef, c: Vector2i) -> int:
 	return mask
 
 func _ground_tile(m: MapDef, c: Vector2i, seed_v: int) -> Vector2i:
-	if c == m.base:
+	if c == m.goal:
 		return Vector2i(0, 2)
-	if m.is_road(c):
+	if m.is_zone(c):
 		return Vector2i(road_mask(m, c), 1)
 	return Vector2i(clampi(int(_vnoise(c.x, c.y, seed_v) * GRASS_VARIANTS), 0, GRASS_VARIANTS - 1), 0)
 

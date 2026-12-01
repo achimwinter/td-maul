@@ -1,44 +1,37 @@
 {
   "id": "rules",
+  "players": 4,
   "map": {
-    "width": 100,
-    "height": 100,
-    "roads": 4,
-    "margin": 12
-  },
-  "start_gold": 70,
-  "base_hp": 50,
-  "wave": {
-    "first_tick": 400,
-    "interval_ticks": 600,
-    "spawn_gap_ticks": 20,
-    "enemies_base": 5,
-    "extra_every_waves": 0,
-    "hp0": 10,
-    "hp_growth_permille": 1140
-  },
-  "enemy": {
-    "gold": 4,
-    "exp": 1,
-    "damage": 1,
-    "speed": 1000
-  },
-  "upgrades": {
-    "power_permille": 1250,
-    "cooldown_permille": 900,
-    "range_permille": 1100,
-    "min_cooldown": 2
-  },
-  "levels": {
-    "exp_base": 10,
-    "exp_growth_permille": 1400
-  },
-  "levelup": {
-    "options": [
-      { "id": "exp_per_sec", "effect": "exp_per_sec", "amount": 4, "divisor": 1, "text": "+{v} EXP pro Sekunde" },
-      { "id": "gold_per_sec", "effect": "gold_per_sec", "amount": 3, "divisor": 1, "text": "+{v} Gold pro Sekunde" },
-      { "id": "dmg_single", "effect": "damage", "mode": "single", "amount": 120, "divisor": 10, "text": "+{v} % Schaden\nEinzelturm" },
-      { "id": "dmg_area", "effect": "damage", "mode": "area", "amount": 120, "divisor": 10, "text": "+{v} % Schaden\nFlächenturm" }
+    "width": 40,
+    "height": 40,
+    "zone_radius": 2,
+    "spawn": [2, 2],
+    "goal": [37, 37],
+    "checkpoint_regions": [
+      [4, 24, 14, 36],
+      [24, 3, 36, 14],
+      [4, 12, 16, 20]
     ]
-  }
+  },
+  "start_gold": 100,
+  "lives": 30,
+  "sell_permille": 500,
+  "wave": {
+    "first_build_ticks": 1200,
+    "build_ticks": 600,
+    "spawn_gap_ticks": 20,
+    "hp0": 10,
+    "hp_growth_permille": 1120,
+    "cycle": ["normal", "fast", "armored", "swarm"],
+    "boss_every": 10,
+    "boss_type": "boss",
+    "win_wave": 50
+  },
+  "enemy_types": [
+    { "id": "normal", "hp_permille": 1000, "speed": 1000, "gold": 4, "damage": 1, "armor_permille": 0, "count": 10 },
+    { "id": "fast", "hp_permille": 600, "speed": 2000, "gold": 4, "damage": 1, "armor_permille": 0, "count": 10 },
+    { "id": "armored", "hp_permille": 2000, "speed": 800, "gold": 6, "damage": 1, "armor_permille": 400, "count": 8 },
+    { "id": "swarm", "hp_permille": 250, "speed": 1200, "gold": 1, "damage": 1, "armor_permille": 0, "count": 30, "gap_ticks": 8 },
+    { "id": "boss", "hp_permille": 15000, "speed": 600, "gold": 60, "damage": 5, "armor_permille": 200, "count": 1 }
+  ]
 }

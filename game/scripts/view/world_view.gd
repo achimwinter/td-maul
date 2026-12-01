@@ -29,8 +29,6 @@ var _bld_baseline := false      ## true, sobald der erste Scan nach world_create
 var _built := {}                ## Gebäude-id -> Restzeit der Bau-Animation
 var _popup_n := 0
 var _wave_seen := -1
-var _level_seen := -1
-var _choices_seen := 0
 var _lost_seen := false
 const BUILD_TIME := 0.35
 const POPUP_TTL := 0.9
@@ -45,7 +43,7 @@ var _flash := {}                ## Gegner-id -> Restzeit Treffer-Blitz
 var _pop := {}                  ## Gebäude-id -> Restzeit "Ertrag"-Hüpfer
 var _aim := {}                  ## Turm-id -> Blickwinkel
 var _recoil := {}               ## Turm-id -> Rückstoß 0..1
-var _base_hp_last := -1
+var _lives_last := -1
 var _base_hit := 0.0
 
 ## Vorberechnete Sprite-Namen (kein String-Format pro Objekt und Frame).
@@ -129,15 +127,13 @@ func _on_world_created() -> void:
 	_built.clear()
 	_popup_n = 0
 	_wave_seen = -1
-	_level_seen = -1
-	_choices_seen = 0
 	_lost_seen = false
 	_particles.clear_all()
 	_flash.clear()
 	_pop.clear()
 	_aim.clear()
 	_recoil.clear()
-	_base_hp_last = -1
+	_lives_last = -1
 	_terrain.build(runner.world.map)
 
 func _ent_pos(e) -> Vector2:
@@ -156,9 +152,9 @@ func _process(delta: float) -> void:
 	_watch_enemies(w, delta)
 	_watch_buildings(delta)
 	_watch_state(w)
-	if _base_hp_last >= 0 and w.base_hp < _base_hp_last:
+	if _lives_last >= 0 and w.lives < _lives_last:
 		_base_hit = 0.35
-	_base_hp_last = w.base_hp
+	_lives_last = w.lives
 	_base_hit = maxf(0.0, _base_hit - delta)
 	var i := _effects.size() - 1
 	while i >= 0:
@@ -236,32 +232,19 @@ func _consume_events(w: SimWorld, vis: Rect2) -> void:
 					if not _reduce:
 						_particles.burst("coin", p + Vector2(0, -8))
 						_particles.burst("exp", p + Vector2(6, -10))
-					var er: Dictionary = w.rules["enemy"]
-					_popup(p + Vector2(-6, -14), "+%d" % int(er["gold"]), Color(1.0, 0.86, 0.3))
-					_popup(p + Vector2(10, -24), "+%d" % int(er["exp"]), Color(0.78, 0.58, 1.0))
-			"enemy_reached_base":
+					_popup(p + Vector2(-6, -14), "+%d" % int(ev.get("gold", 0)), Color(1.0, 0.86, 0.3))
+			"enemy_reached_goal":
 				_hp_seen.erase(ev["id"])
 				_flash.erase(ev["id"])
 				var cam := get_viewport().get_camera_2d()
 				if cam != null and cam.has_method("add_shake"):
 					cam.add_shake(0.35)
-			"utility_produced":
-				_pop[ev["id"]] = 0.3
-				var u := w.get_entity(ev["id"]) as Building
-				if u != null:
-					var p := _ent_pos(u)
-					Audio.play(snd, p)
-					if vis.has_point(p):
-						if not _reduce:
-							_particles.burst("coin" if ev["kind"] == "gold" else "exp", p + Vector2(0, -18))
-						_popup(p + Vector2(0, -34), "+%d" % int(ev["amount"]),
-							Color(1.0, 0.86, 0.3) if ev["kind"] == "gold" else Color(0.78, 0.58, 1.0))
 	runner.events.clear()
 
-## Kauf (neues Gebäude) und Upgrade (Stufe gestiegen) aus dem Sim-Zustand erkennen -> Sound + Animation.
+## Neues Gebäude aus dem Sim-Zustand erkennen -> Sound + Animation.
 func _watch_building_change(b: Building) -> void:
 	if not _bld_seen.has(b.id):
-		_bld_seen[b.id] = b.level
+		_bld_seen[b.id] = 0
 		if _bld_baseline:
 			_built[b.id] = BUILD_TIME
 			var p := _ent_pos(b)
@@ -269,37 +252,17 @@ func _watch_building_change(b: Building) -> void:
 			Audio.play("buy")
 			if not _reduce:
 				_particles.burst("smoke", p + Vector2(0, 8), Color(1, 1, 1, 0.7))
-	elif b.level > _bld_seen[b.id]:
-		_bld_seen[b.id] = b.level
-		_pop[b.id] = 0.3
-		Audio.play("upgrade")
 
-## Welle gestartet / Level-up / Level-up-Wahl getroffen / Game Over.
+## Welle gestartet / Game Over.
 func _watch_state(w: SimWorld) -> void:
 	var wave := w.wave_number()
 	if _wave_seen >= 0 and wave > _wave_seen:
 		Audio.play("wave_start")
 	_wave_seen = wave
-	if _level_seen >= 0 and w.level > _level_seen:
-		Audio.play("levelup")
-		_level_up_effect(w)
-	_level_seen = w.level
-	var n := w.pending_choices.size()
-	if n < _choices_seen:
-		Audio.play("levelup_choice")
-	_choices_seen = n
 	var lost := w.is_lost()
 	if lost and not _lost_seen:
 		Audio.play("game_over")
 	_lost_seen = lost
-
-func _level_up_effect(w: SimWorld) -> void:
-	if _reduce:
-		return
-	var c := _cell_rect(w.map.base).get_center()
-	_effects.append({"type": "levelup", "pos": c, "age": 0.0, "ttl": 1.1})
-	for k in 3:
-		_particles.burst("exp", c + Vector2.from_angle(k * TAU / 3.0) * 30.0)
 
 ## Schwebende Zahl (gedrosselt, nur bei lesbarem Zoom, abschaltbar).
 func _popup(pos: Vector2, text: String, color: Color) -> void:
@@ -417,7 +380,7 @@ func _cell_rect(c: Vector2i) -> Rect2:
 	return Rect2(Vector2(c) * TILE, Vector2(TILE, TILE))
 
 func _draw_base(w: SimWorld) -> void:
-	var c := _cell_rect(w.map.base).get_center()
+	var c := _cell_rect(w.map.goal).get_center()
 	var shake := Vector2(sin(_t * 70.0) * 2.0, 0.0) * (_base_hit / 0.35)
 	var tint := Color(1, 1, 1).lerp(Color(1.0, 0.45, 0.45), clampf(_base_hit / 0.35, 0.0, 1.0))
 	var k := 0.8
@@ -425,7 +388,7 @@ func _draw_base(w: SimWorld) -> void:
 	_spr("base/castle", center, Vector2(k, k), tint)
 	var apex := center + Vector2(0, -36 * k) + Vector2(5, 0)
 	_spr(_N_FLAG[int(_t * 6.0) % 4], apex + Vector2(5, 1), Vector2(0.9, 0.9))
-	var hp_ratio := clampf(float(w.base_hp) / float(w.rules["base_hp"]), 0.0, 1.0)
+	var hp_ratio := clampf(float(w.lives) / float(w.rules["lives"]), 0.0, 1.0)
 	_draw_bar(c + Vector2(0, -46), 40.0, hp_ratio, Color(0.36, 0.82, 0.42) if hp_ratio > 0.35 else Color(0.9, 0.3, 0.3))
 	var hs := Art.region("icon/heart")
 	draw_texture_rect_region(Art.atlas(), Rect2(c + Vector2(-28, -53), hs.size * 0.6), hs)
@@ -441,9 +404,7 @@ func _draw_enemy(e: Enemy, p: Vector2) -> void:
 	var frame := int(_t * 9.0 + e.id) % 4
 	var hopping := absf(sin(_t * 9.0 * PI * 0.25 * 2.0 + e.id))
 	var flipped := false
-	if e.idx + 1 < e.road.size():
-		var dx: int = e.road[e.idx + 1].x - e.road[e.idx].x
-		flipped = dx < 0
+	flipped = e.nxt.x < e.cur.x
 	var variant := e.id % 3
 	_spr("fx/shadow", p + Vector2(0, 7 * sc), Vector2(0.55 * sc, 0.55 * sc))
 	var name: String = _N_FLASH[frame] if _flash.has(e.id) else _N_ENEMY[variant][frame]
@@ -468,7 +429,7 @@ static func _building_name(def_id: String, tier: int) -> String:
 	return _N_BUILDING[def_id][tier]
 
 func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
-	var tier := Art.tier(b.level)
+	var tier := Art.tier(0)
 	var pop: float = _pop.get(b.id, 0.0) / 0.3
 	var sx := 1.0 + 0.06 * pop
 	var sy := 1.0 - 0.06 * pop + 0.012 * sin(_t * 2.0 + b.id)
@@ -495,17 +456,6 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 			var hp := p + Vector2(0, -21 + bob)
 			_spr(_N_HEAD_AREA[tier], hp, Vector2(s, s))
 			_add_glow(hp, Color(1.0, 0.55, 0.2, 0.55 + 0.3 * rc), 0.9 + 0.5 * rc)
-	else:
-		var u := b as Utility
-		if u.produces == "exp":
-			var cy := p + Vector2(0, -22)
-			_add_glow(cy, Color(0.7, 0.4, 1.0, 0.45 + 0.15 * sin(_t * 3.0 + b.id) + 0.3 * pop), 1.0 + 0.3 * tier)
-		elif tier >= 3:
-			_add_glow(p + Vector2(0, -22), Color(1.0, 0.85, 0.3, 0.3), 1.0)
-	for i in mini(b.level, 8):   # Stufenpunkte
-		var q := p + Vector2(-13 + i * 3.6, 15)
-		draw_circle(q, 1.7, Color(0.11, 0.09, 0.13))
-		draw_circle(q, 1.1, Color(1.0, 0.9, 0.35))
 	if selected:
 		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
 		draw_rect(Rect2(p - Vector2(TILE, TILE) * 0.5, Vector2(TILE, TILE)).grow(2), Color(1, 1, 1, 0.55 + 0.35 * pulse), false, 2.0)
@@ -518,7 +468,7 @@ func _draw_ghost(w: SimWorld) -> void:
 	if ghost_item == "" or not w.shop_defs.has(ghost_item) or not w.map.in_bounds(hover_cell):
 		return
 	var def: Dictionary = w.shop_defs[ghost_item]
-	var ok := w.can_build_at(hover_cell) and w.gold >= w.price_of(ghost_item)
+	var ok := w.can_build_at(hover_cell) and w.gold_of(runner.local_player) >= w.price_of(ghost_item)
 	var r := _cell_rect(hover_cell)
 	var col := Color(0.35, 1.0, 0.45) if ok else Color(1.0, 0.3, 0.3)
 	draw_rect(r, Color(col.r, col.g, col.b, 0.32))
@@ -545,11 +495,6 @@ func _draw_fx() -> void:
 				_fx.draw_line(e["from"], e["to"], Color(0.45, 0.7, 1.0, 0.45 * a), 7.0, true)
 				_fx.draw_line(e["from"], e["to"], Color(0.85, 0.95, 1.0, a), 2.2, true)
 				_fx.draw_texture_rect_region(atlas, Rect2(e["from"] - glow.size * 0.3, glow.size * 0.6), glow, Color(0.6, 0.8, 1.0, a))
-			"levelup":
-				var k: float = 1.0 - a
-				var rr := 18.0 + 120.0 * (1.0 - pow(1.0 - k, 3.0))
-				_fx.draw_arc(e["pos"], rr, 0.0, TAU, 64, Color(0.75, 0.55, 1.0, 0.6 * a), 4.0, true)
-				_fx.draw_arc(e["pos"], rr * 0.8, 0.0, TAU, 64, Color(1.0, 0.9, 0.5, 0.35 * a), 2.0, true)
 			"spark":
 				var f := mini(3, int(float(e["age"]) / float(e["ttl"]) * 4.0))
 				var r := Art.region("fx/spark/%d" % f)

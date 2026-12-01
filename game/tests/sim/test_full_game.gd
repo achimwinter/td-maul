@@ -4,30 +4,18 @@ extends "res://tests/test_case.gd"
 
 const TICKS := 6000   # 5 Minuten
 
-func _world(seed_value: int) -> SimWorld:
-	var w := SimWorld.new(seed_value)
-	w.setup(Registry.load_json("res://data/rules.json"), Registry.load_dir("res://data/shop"))
-	return w
-
-## Einfacher Bot: kauft/upgradet/wählt reihum (nur über Commands).
-func _bot_commands(w: SimWorld) -> Array:
+func _bot_commands(_w: SimWorld) -> Array:
 	var cmds := []
-	var road: Array = w.map.roads[0]
 	var seq := 0
-	for k in 12:
-		var cell: Vector2i = road[10 + k * 3] + Vector2i(1, 0)
-		if not w.map.is_buildable(cell):
-			cell = road[10 + k * 3] + Vector2i(-1, 0)
-		var item: String = ["single", "area", "gold_gen", "exp_gen"][k % 4]
-		cmds.append(BuyCommand.make(k % 2, 40 + k * 300, seq, item, cell))
+	for k in 14:
+		var cell := Vector2i(8 + (k * 5) % 24, 8 + (k * 7) % 24)
+		cmds.append(BuildCommand.make(k % 2, 40 + k * 300, seq, ["single", "area"][k % 2], cell))
 		seq += 1
-	for t in range(100, TICKS, 400):
-		cmds.append(ChooseLevelUpCommand.make(0, t, seq, t % 3))
-		seq += 1
+	cmds.append(SellCommand.make(1, 3000, seq, Vector2i(8 + (3 * 5) % 24, 8 + (3 * 7) % 24)))
 	return cmds
 
 func _play(seed_value: int, via_json: bool) -> Array:
-	var w := _world(seed_value)
+	var w := MazeUtil.default_world(seed_value)
 	var cmds := _bot_commands(w)
 	if via_json:
 		var wire := JSON.stringify(cmds.map(func(c: Command) -> Dictionary: return c.to_dict()))
@@ -43,7 +31,7 @@ func _play(seed_value: int, via_json: bool) -> Array:
 			cps.append(w.state_hash())
 	cps.append(w.state_hash())
 	cps.append(w.wave_number())
-	cps.append(w.level)
+	cps.append(w.kills)
 	return cps
 
 func test_full_game_deterministic() -> void:
@@ -52,7 +40,7 @@ func test_full_game_deterministic() -> void:
 func test_full_game_replay_through_json() -> void:
 	assert_eq(_play(31, false), _play(31, true))
 
-func test_bot_actually_plays() -> void:
+func test_game_actually_plays() -> void:
 	var r := _play(31, false)
-	assert_true(r[r.size() - 1] >= 2, "Level %d" % r[r.size() - 1])
 	assert_true(r[r.size() - 2] >= 3, "Welle %d" % r[r.size() - 2])
+	assert_true(r[r.size() - 1] >= 1, "Kills %d" % r[r.size() - 1])

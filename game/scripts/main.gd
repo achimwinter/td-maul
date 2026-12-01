@@ -152,7 +152,7 @@ func _enter_game() -> void:
 	hud.selected_building = 0
 	var m := runner.world.map
 	cam.bounds = view.map_rect()
-	cam.focus(Vector2(m.base) * WorldView.TILE + Vector2.ONE * WorldView.TILE * 0.5, 0.9)
+	cam.focus(Vector2(m.spawn) * WorldView.TILE + Vector2.ONE * WorldView.TILE * 0.5, 0.9)
 	_loading.visible = false
 	runner.speed = 1
 	_dev_hook()
@@ -199,8 +199,8 @@ static func _digit(key: int) -> int:
 func _click_cell(cell: Vector2i) -> void:
 	var w := runner.world
 	if hud.selected_item != "":
-		if w.can_build_at(cell) and w.gold >= w.price_of(hud.selected_item):
-			runner.buy(hud.selected_item, cell)
+		if w.can_build_at(cell) and w.gold_of(runner.local_player) >= w.price_of(hud.selected_item):
+			runner.build(hud.selected_item, cell)
 	else:
 		var b := w.building_at(cell)
 		hud.select_building(b.id if b != null else 0)
@@ -221,16 +221,16 @@ func _dev_hook() -> void:
 	if path == "":
 		return
 	var w := runner.world
-	var road: Array = w.map.roads[0]
-	var items := ["single", "area", "gold_gen", "single", "exp_gen", "area", "single", "single"]
+	var maze_path := w.map.path_cells()
+	var items := ["single", "area", "single", "single", "area", "single", "single", "single"]
 	for k in items.size():
-		var base_cell: Vector2i = road[6 + k * 2]
-		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var base_cell: Vector2i = maze_path[6 + k * 2]
+		for d in Pathing.DIRS:
 			if w.can_build_at(base_cell + d):
-				runner.buy(items[k], base_cell + d)
+				runner.build(items[k], base_cell + d)
 				break
 	runner.speed = 3
-	cam.focus(Vector2(road[10]) * WorldView.TILE, 1.1)
+	cam.focus(Vector2(maze_path[10]) * WorldView.TILE, 1.1)
 	await get_tree().create_timer(14.0).timeout
 	view.selected_id = w.entities.filter(func(e): return e is Tower)[0].id
 	hud.select_building(view.selected_id)
