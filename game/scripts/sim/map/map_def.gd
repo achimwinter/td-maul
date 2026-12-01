@@ -7,6 +7,7 @@ var height: int
 var base: Vector2i
 var roads: Array = []        ## Array[Array[Vector2i]]; letzte Kachel jeder Straße = Basis
 var is_fallback := false     ## true: Kreuz-Karte statt Zufallskarte (Suche erfolglos)
+var _fingerprint := 0         ## Cache fuer fingerprint()
 var _road_cells := {}        ## Vector2i -> Straßenindex
 
 ## Schlägt nie fehl: ungültige Maße werden begrenzt, bei erfolgloser Suche greift MapGen.fallback.
@@ -23,6 +24,22 @@ static func generate(rng: RngStreams, w: int, h: int, road_count: int, margin: i
 			if c != m.base:
 				m._road_cells[c] = i
 	return m
+
+## Pruefsumme ueber Masse, Basis und alle Strassen (Zelle fuer Zelle). Einmal berechnet, danach gecacht
+## (Karte aendert sich nach generate() nicht). Fliesst in den State-Hash ein (#112).
+func fingerprint() -> int:
+	if _fingerprint == 0:
+		var h := StateHash.new()
+		h.add_all([width, height, base.x, base.y, roads.size()])
+		for r in roads:
+			h.add(r.size())
+			for c in r:
+				h.add(c.x)
+				h.add(c.y)
+		_fingerprint = h.value()
+		if _fingerprint == 0:
+			_fingerprint = 1
+	return _fingerprint
 
 func is_road(cell: Vector2i) -> bool:
 	return _road_cells.has(cell)

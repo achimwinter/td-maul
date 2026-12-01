@@ -3,6 +3,7 @@ extends SimEntity
 ## Gegner läuft auf einer Straße, exakt `speed` (Fixed-Point-Kacheln/s; Standard 1 Kachel/s).
 
 var road: Array
+var road_index := 0       ## Index der Straße in MapDef.roads (Hash/Snapshot)
 var idx := 0              ## aktuelle Kachel auf der Straße
 var sub := 0              ## Fortschritt zur nächsten Kachel, 0..999
 var hp: int
@@ -13,8 +14,9 @@ var damage: int
 var x: int
 var y: int
 
-func _init(p_road: Array = [], p_hp := 0, p_speed := 1000, p_damage := 1) -> void:
+func _init(p_road: Array = [], p_hp := 0, p_speed := 1000, p_damage := 1, p_road_index := 0) -> void:
 	road = p_road
+	road_index = p_road_index
 	hp = p_hp
 	max_hp = p_hp
 	speed = p_speed
@@ -67,11 +69,11 @@ func take_damage(world: SimWorld, amount: int) -> void:
 		world.on_enemy_killed(self)
 
 func state_ints() -> Array[int]:
-	return [id, 1 if alive else 0, hp, idx, sub, _rem]
+	return [id, 1 if alive else 0, hp, idx, sub, _rem, road_index]
 
 func to_dict() -> Dictionary:
 	var d := super.to_dict()
-	d.merge({"idx": idx, "sub": sub, "hp": hp, "max_hp": max_hp, "spd": speed, "rem": _rem,
+	d.merge({"road": road_index, "idx": idx, "sub": sub, "hp": hp, "max_hp": max_hp, "spd": speed, "rem": _rem,
 		"dmg": damage, "x": x, "y": y})
 	return d
 

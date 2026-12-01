@@ -127,6 +127,32 @@ func test_from_dict_rejects_invalid_pending_command() -> void:
 	d["pending"][t].append({"t": "gibts_nicht", "p": 0, "k": 1, "s": 1})
 	assert_eq(_restore(d), null)
 
+# --- Karte und Enemy.road im State-Hash (#112) ---
+
+func test_hash_covers_map() -> void:
+	var a := _world(3)
+	var b := _world(3)
+	assert_eq(a.state_hash(), b.state_hash())
+	b.map._fingerprint = 0   # Cache invalidieren (nur im Test)
+	b.map.roads[1][5] += Vector2i(1, 0)   # abweichende Strasse
+	assert_ne(a.state_hash(), b.state_hash(), "abweichende Strasse faellt auf")
+	var c := _world(3)
+	c.map.base += Vector2i(1, 0)
+	assert_ne(a.state_hash(), c.state_hash(), "abweichende Basis faellt auf")
+
+func test_hash_covers_enemy_road_and_resync_detects_it() -> void:
+	var w := _world(11)
+	_scripted(w, 0, 1500)
+	var h0 := w.state_hash()
+	var snap := w.to_dict()
+	var en := _first_of(snap, "enemy")
+	assert_true(not en.is_empty())
+	en["road"] = (en["road"] + 1) % w.map.roads.size()   # gueltig, aber andere Strasse
+	var r := _restore(snap)
+	assert_true(r != null)
+	assert_ne(r.state_hash(), h0, "Resync mit falscher Enemy.road wird am Hash erkannt")
+	assert_eq(_restore(w.to_dict()).state_hash(), h0)
+
 func test_from_dict_rejects_garbage_top_level() -> void:
 	var d := _snap()
 	d["rng"] = {"seed": 1}

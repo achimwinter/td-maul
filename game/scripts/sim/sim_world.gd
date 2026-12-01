@@ -206,7 +206,7 @@ func _check_level_up() -> void:
 
 func spawn_enemy(road_index: int, hp: int) -> Enemy:
 	var e: Dictionary = rules["enemy"]
-	return add_entity(Enemy.new(map.roads[road_index], hp, e["speed"], e["damage"])) as Enemy
+	return add_entity(Enemy.new(map.roads[road_index], hp, e["speed"], e["damage"], road_index)) as Enemy
 
 func on_enemy_killed(_e: Enemy) -> void:
 	gold += rules["enemy"]["gold"]
@@ -417,6 +417,7 @@ func state_hash() -> int:
 	for e in entities:
 		h.add_all(e.state_ints())
 	h.add(content_hash())
+	h.add(map.fingerprint() if map != null else 0)
 	var ticks: Array = _pending.keys()
 	ticks.sort()
 	for t in ticks:
@@ -456,10 +457,7 @@ static func content_hash_of(p_rules: Dictionary, p_shop: Dictionary) -> int:
 func to_dict() -> Dictionary:
 	var ents := []
 	for e in entities:
-		var d := e.to_dict()
-		if e is Enemy:
-			d["road"] = map.roads.find(e.road)
-		ents.append(d)
+		ents.append(e.to_dict())
 	var pend := {}
 	for t in _pending:
 		pend[t] = _pending[t].map(func(c): return c.to_dict())
@@ -585,7 +583,7 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 				e = WaveDirector.new(p_rules["wave"])
 				w.director = e
 			"enemy":
-				e = Enemy.new(w.map.roads[ed["road"]])
+				e = Enemy.new(w.map.roads[ed["road"]], 0, 1000, 1, ed["road"])
 			"tower":
 				e = Tower.new(p_shop[ed["def"]], Vector2i(ed["cx"], ed["cy"]), ed["owner"])
 			"utility":
