@@ -208,6 +208,9 @@ func _publish() -> void:
 	_queue.clear()
 	for c in cmds:
 		c.tick = target
+	# Lokale Commands durch denselben Decoder wie die Empfaenger schicken: was dort verworfen wuerde
+	# (ungueltige Nutzdaten, seq), wird auch lokal nicht ausgefuehrt (sonst Desync).
+	cmds = Wire.decode_commands(Wire.encode_commands(cmds), _local, target)
 	_store_input(_local, target, cmds)
 	_send_input(target, cmds)
 	_published = target + 1

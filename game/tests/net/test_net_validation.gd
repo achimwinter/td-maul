@@ -102,6 +102,40 @@ func test_decode_commands_dedup_and_schema() -> void:
 	]
 	assert_eq(Wire.decode_commands(bad, 1, 5).size(), 0)
 
+func test_every_registered_command_type_passes_the_wire() -> void:
+	## Einzige Quelle (#108): Command-Klasse. Jeder registrierte Typ muss ein Beispiel haben und
+	## unveraendert durch Wire (Encode -> Decode) laufen. Neuer Command => Beispiel hier ergaenzen.
+	CommandCatalog.register_all()
+	var samples := [
+		BuyCommand.make(0, 0, 0, "single", Vector2i(3, 4)),
+		UpgradeCommand.make(0, 0, 1, 7, "power"),
+		ChooseLevelUpCommand.make(0, 0, 2, 1),
+	]
+	var types := {}
+	for c in samples:
+		types[c.type_name()] = true
+		var back := Wire.decode_commands(Wire.encode_commands([c]), 0, 0)
+		assert_eq(back.size(), 1, "Typ %s ueberlebt den Wire-Roundtrip" % c.type_name())
+		if back.size() == 1:
+			assert_eq(back[0].to_dict(), c.to_dict())
+	for t in Command._registry:
+		assert_true(types.has(t), "registrierter Typ %s ohne Beispiel in diesem Test" % t)
+	assert_eq(types.size(), Command._registry.size())
+
+func test_negative_seq_rejected_on_wire() -> void:
+	var d := BuyCommand.make(0, 0, -1, "single", Vector2i(3, 4)).to_dict()
+	assert_eq(Wire.decode_commands([d], 1, 5).size(), 0)
+
+func test_invalid_local_command_not_executed_locally_either() -> void:
+	var r := _rig()
+	_started(r)
+	r.host.submit_local(BuyCommand.make(0, 0, 0, "single", Vector2i(999999, 1)))   # Nutzdaten ausser Bereich
+	r.host.submit_local(BuyCommand.make(0, 0, 0, "single", Vector2i(5, 5)))
+	_play(r, 30)
+	assert_true(r.fails.is_empty(), str(r.fails))
+	assert_eq(r.host.world.state_hash(), r.client.world.state_hash())
+	assert_eq(r.host.world.buy_counts.get("single", 0), r.client.world.buy_counts.get("single", 0))
+
 func test_too_many_commands_per_frame_dropped() -> void:
 	var r := _rig()
 	_started(r)

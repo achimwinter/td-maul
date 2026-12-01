@@ -52,15 +52,6 @@ func test_from_dict_accepts_json_floats() -> void:
 	assert_eq(c.player_id, 1)
 	assert_eq(c.tick, 5)
 
-func test_from_wire_checks_ranges() -> void:
-	var d := _good()
-	assert_true(Command.from_wire(d, 2, 0, 100) != null)
-	assert_eq(Command.from_wire(d, 1, 0, 100), null, "player_id 1 bei max_players 1")
-	assert_eq(Command.from_wire(d, 2, 10, 100), null, "Tick vor dem Fenster")
-	assert_eq(Command.from_wire(d, 2, 0, 3), null, "Tick nach dem Fenster")
-	d["s"] = -1
-	assert_eq(Command.from_wire(d, 2, 0, 100), null)
-
 func test_registry_rejects_non_integer_numbers() -> void:
 	assert_eq(Registry.find_non_int({"a": 1, "b": [1, 2.0]}), "")
 	assert_eq(Registry.find_non_int({"a": {"b": [1, 2.5]}}), "a.b[1]")

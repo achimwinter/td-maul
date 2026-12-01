@@ -67,14 +67,6 @@ static func from_dict(d: Dictionary) -> Command:
 	c._from_payload(d)
 	return c
 
-## Strenge Variante für Daten von Mitspielern: zusätzlich player_id in [0, max_players), tick im Fenster,
-## seq >= 0. Wird vom Netzpfad genutzt; `from_dict` prüft nur Struktur/Typen.
-static func from_wire(d: Dictionary, max_players: int, min_tick: int, max_tick: int) -> Command:
-	if not (ok_int(d, "p", 0, max_players - 1) and ok_int(d, "k", min_tick, max_tick) and ok_int(d, "s", 0)):
-		push_warning("Command außerhalb des erlaubten Bereichs verworfen")
-		return null
-	return from_dict(d)
-
 ## Subklassen prüfen ihre Nutzdaten (Schlüssel/Typen), bevor `_from_payload` sie liest.
 func _valid_payload(_d: Dictionary) -> bool:
 	return true
