@@ -145,7 +145,11 @@ func test_hash_covers_enemy_road_and_resync_detects_it() -> void:
 	_scripted(w, 0, 1500)
 	var h0 := w.state_hash()
 	var snap := w.to_dict()
-	var en := _first_of(snap, "enemy")
+	var en := {}
+	for e in snap["entities"]:   # Gegner, dessen idx auch auf der anderen Strasse gueltig ist
+		if e["kind"] == "enemy" and e["idx"] <= w.map.roads[(e["road"] + 1) % w.map.roads.size()].size() - 2:
+			en = e
+			break
 	assert_true(not en.is_empty())
 	en["road"] = (en["road"] + 1) % w.map.roads.size()   # gueltig, aber andere Strasse
 	var r := _restore(snap)
@@ -163,3 +167,94 @@ func test_from_dict_rejects_garbage_top_level() -> void:
 	d = _snap()
 	d.erase("tick")
 	assert_eq(_restore(d), null)
+
+# --- Wertebereiche und Verweise (#142): manipulierte Snapshots werden sauber abgelehnt ---
+
+func test_from_dict_rejects_enemy_idx_out_of_road() -> void:
+	var d := _snap()
+	var en := _first_of(d, "enemy")
+	for bad in [99999, -1]:
+		en["idx"] = bad
+		assert_eq(_restore(d), null, "idx %d" % bad)
+	d = _snap()
+	en = _first_of(d, "enemy")
+	en["sub"] = 5000
+	assert_eq(_restore(d), null)
+	en["sub"] = -1
+	assert_eq(_restore(d), null)
+	d = _snap()
+	_first_of(d, "enemy")["rem"] = 20
+	assert_eq(_restore(d), null)
+
+func test_from_dict_rejects_bad_director_queue() -> void:
+	var d := _snap()
+	var dir := _first_of(d, "wave_director")
+	dir["queue"].append([d["tick"] + 5, 77, 1000])
+	assert_eq(_restore(d), null)
+	d = _snap()
+	dir = _first_of(d, "wave_director")
+	dir["queue"].append([d["tick"] + 5, -1, 1000])
+	assert_eq(_restore(d), null)
+	d = _snap()
+	d["entities"].append(_first_of(d, "wave_director").duplicate(true))   # zweiter Director
+	assert_eq(_restore(d), null)
+
+func test_from_dict_rejects_unknown_pending_choice_ids() -> void:
+	var d := _snap()
+	d["pending_choices"] = [["x", "y", "z"]]
+	assert_eq(_restore(d), null)
+	d["pending_choices"] = [[_rules["levelup"]["options"][0]["id"], "y", "z"]]
+	assert_eq(_restore(d), null)
+	var ids: Array = _rules["levelup"]["options"].map(func(o): return o["id"])
+	d["pending_choices"] = [ids.slice(0, 3)]
+	assert_true(_restore(d) != null, "bekannte ids sind gueltig")
+
+func test_from_dict_rejects_out_of_range_values() -> void:
+	var cases := [["gold", -1], ["gold", 1 << 41], ["tick", -5], ["level", 0], ["next_id", 0], ["exp_needed", -3]]
+	for c in cases:
+		var d := _snap()
+		d[c[0]] = c[1]
+		assert_eq(_restore(d), null, "%s=%d" % [c[0], c[1]])
+	var d := _snap()
+	d["buy_counts"]["gibts_nicht"] = 1
+	assert_eq(_restore(d), null)
+	d = _snap()
+	d["prices"]["single"] = "viel"
+	assert_eq(_restore(d), null)
+	d = _snap()
+	d["dmg_bonus"]["single"] = 1 << 30
+	assert_eq(_restore(d), null)
+	d = _snap()
+	d["rng"]["state"]["levelup"] = "x"
+	assert_eq(_restore(d), null)
+
+func test_from_dict_rejects_bad_entities() -> void:
+	var d := _snap()
+	_first_of(d, "tower")["level"] = 1 << 40   # wuerde riesige Preistabelle bauen
+	assert_eq(_restore(d), null)
+	d = _snap()
+	_first_of(d, "tower")["cx"] = 5000
+	assert_eq(_restore(d), null)
+	d = _snap()
+	var t := _first_of(d, "tower")
+	d["entities"].append(t.duplicate(true))   # doppelte id
+	assert_eq(_restore(d), null)
+	d = _snap()
+	var t2 := _first_of(d, "tower").duplicate(true)
+	t2["id"] = d["next_id"] - 1 + 5
+	d["next_id"] += 10
+	d["entities"].append(t2)   # gleiche Kachel wie ein anderer Turm
+	assert_eq(_restore(d), null)
+	d = _snap()
+	d["pending"][d["pending"].keys()[0]][0]["k"] = 1   # Command-Tick passt nicht zum Schluessel
+	assert_eq(_restore(d), null)
+
+func test_snapshot_survives_play_after_validation() -> void:
+	# Gueltiger Snapshot (mit Gegnern) -> weiterspielen ohne Skriptfehler, gleicher Hash wie das Original.
+	var w := _world(11)
+	_scripted(w, 0, 1500)
+	var r := _restore(w.to_dict())
+	assert_true(r != null)
+	w.run(300)
+	r.run(300)
+	assert_eq(r.state_hash(), w.state_hash())

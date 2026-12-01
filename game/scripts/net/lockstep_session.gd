@@ -493,7 +493,7 @@ func _on_snap_chunk(m: Dictionary) -> void:
 	_snap_parts.clear()
 	var plain := raw.decompress(m["size"], FileAccess.COMPRESSION_DEFLATE)
 	var d = bytes_to_var(plain) if plain.size() == m["size"] else null
-	if not (d is Dictionary and _valid_snapshot(d)):
+	if not d is Dictionary:
 		_fail(tr("Resync fehlgeschlagen: Snapshot ungueltig."))
 		return
 	var w := SimWorld.from_dict(d, rules.duplicate(true), shop)
@@ -510,22 +510,6 @@ func _on_snap_chunk(m: Dictionary) -> void:
 	phase = Phase.RUNNING
 	world_replaced.emit(w)
 	resynced.emit(w.tick)
-
-static func _valid_snapshot(d: Dictionary) -> bool:
-	for key in ["seed", "tick", "gold", "exp", "kills", "base_hp", "level", "exp_needed", "exp_per_sec",
-			"gold_per_sec", "next_id"]:
-		if not d.get(key) is int:
-			return false
-	for key in ["pending_choices", "entities"]:
-		if not d.get(key) is Array:
-			return false
-	for key in ["buy_counts", "dmg_bonus", "prices", "rng", "pending"]:
-		if not d.get(key) is Dictionary:
-			return false
-	for e in d["entities"]:
-		if not (e is Dictionary and e.get("kind") is String and e.get("id") is int):
-			return false
-	return true
 
 func _fail(text: String) -> void:
 	if phase == Phase.FAILED:

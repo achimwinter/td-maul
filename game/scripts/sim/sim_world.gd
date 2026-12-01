@@ -5,6 +5,9 @@ extends RefCounted
 ## in id-Reihenfolge -> Gegner-Raster bauen -> Phase 2: Gebäude in id-Reihenfolge (zielen auf das
 ## Raster, d.h. auf die Positionen NACH der Bewegung) -> Aufräumen (nur wenn etwas gestorben ist) -> tick++.
 
+## Obergrenze fuer Level-up-Schadensbonus (Promille, #144): unter der harten `mulpermille`-Grenze 2^23
+## (1000 + Bonus < 2^23), mit Sicherheitsabstand wie Fx.PERMILLE_MAX.
+const DMG_BONUS_MAX := Fx.PERMILLE_MAX - 1000
 const TICKS_PER_SECOND := 20   ## 1 Kachel/s = exakt 50/1000 Kachel pro Tick
 
 var tick: int = 0
@@ -485,10 +488,17 @@ const _ENTITY_INTS := {
 	"utility": ["cx", "cy", "owner", "level", "cooldown", "cd_left", "amount"],
 }
 
-## Prueft einen (nicht vertrauenswuerdigen) Snapshot auf Struktur und Verweise (Shop-Definitionen).
-## Gibt "" zurueck, wenn gueltig, sonst eine Fehlerbeschreibung. Strassenindizes werden in from_dict geprueft
-## (brauchen die Karte).
-static func snapshot_error(d: Dictionary, p_shop: Dictionary) -> String:
+const _SNAP_MAX_ENTRIES := 1 << 20   ## Obergrenze fuer Listen im Snapshot (Schutz vor Speicher-/Zeitbomben)
+const _SNAP_MAX_LEVEL := 100000      ## Obergrenze Upgrade-Stufe (Preistabelle waechst linear damit)
+
+static func _in(v: Variant, lo: int, hi: int) -> bool:
+	return v is int and v >= lo and v <= hi
+
+## Prueft einen (nicht vertrauenswuerdigen) Snapshot auf Struktur, Wertebereiche und Verweise (Shop-
+## Definitionen, Level-up-Optionen aus `p_rules`). Einzige Pruefstelle fuer Snapshots (#142).
+## Gibt "" zurueck, wenn gueltig, sonst eine Fehlerbeschreibung. Alles, was die Karte braucht
+## (Strassen, Kacheln), prueft `_map_error` in from_dict.
+static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionary = {}) -> String:
 	for key in _TOP_INTS:
 		if not d.get(key) is int:
 			return "Feld %s fehlt/kein int" % key
@@ -498,27 +508,56 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary) -> String:
 	for key in _TOP_DICTS:
 		if not d.get(key) is Dictionary:
 			return "Feld %s fehlt/kein Dictionary" % key
+	for key in ["gold", "exp", "kills", "exp_per_sec", "gold_per_sec"]:
+		if not _in(d[key], 0, Fx.SAT):
+			return "Feld %s ausserhalb [0, 2^40]" % key
+	if not (_in(d["tick"], 0, Fx.SAT) and _in(d["level"], 1, Fx.SAT) and _in(d["exp_needed"], 0, Fx.SAT)
+			and _in(d["base_hp"], -Fx.SAT, Fx.SAT) and _in(d["next_id"], 1, Fx.SAT)):
+		return "Kopfwerte ausserhalb des Wertebereichs"
+	if d["pending_choices"].size() > _SNAP_MAX_ENTRIES or d["entities"].size() > _SNAP_MAX_ENTRIES:
+		return "Snapshot zu gross"
+	var known_opts := {}
+	for o in p_rules.get("levelup", {}).get("options", []):
+		known_opts[o.get("id")] = true
 	for ch in d["pending_choices"]:
 		if not (ch is Array and ch.size() == 3):
 			return "pending_choices: ungueltige Wahl"
 		for o in ch:
 			if not o is String:
 				return "pending_choices: Option kein String"
+			if not p_rules.is_empty() and not known_opts.has(o):
+				return "pending_choices: unbekannte Option '%s'" % o.left(32)
+	for k in d["buy_counts"]:
+		if not (k is String and p_shop.has(k) and _in(d["buy_counts"][k], 0, Fx.SAT)):
+			return "buy_counts: ungueltiger Eintrag"
+	for k in d["prices"]:
+		if not (k is String and p_shop.has(k) and _in(d["prices"][k], 0, Fx.SAT)):
+			return "prices: ungueltiger Eintrag"
+	for k in d["dmg_bonus"]:
+		if not (k is String and k.length() <= 64 and _in(d["dmg_bonus"][k], 0, DMG_BONUS_MAX)):
+			return "dmg_bonus: ungueltiger Eintrag"
 	var rs: Dictionary = d["rng"]
 	if not (rs.get("seed") is int and rs.get("state") is Dictionary):
 		return "rng: ungueltig"
+	if rs["state"].size() > 64 or not rs["seed"] is int:
+		return "rng: zu viele Streams"
 	for k in rs["state"]:
-		if not (k is String and rs["state"][k] is int):
+		if not (k is String and k.length() <= 64 and rs["state"][k] is int):
 			return "rng: ungueltiger Streamzustand"
 	for k in d["pending"]:
-		if not (k is int and d["pending"][k] is Array):
+		if not (k is int and k >= d["tick"] and d["pending"][k] is Array and d["pending"][k].size() <= _SNAP_MAX_ENTRIES):
 			return "pending: ungueltiger Eintrag"
 		for cd in d["pending"][k]:
 			if not cd is Dictionary:
 				return "pending: Command kein Dictionary"
+	var last_id := 0
+	var directors := 0
 	for ed in d["entities"]:
 		if not (ed is Dictionary and ed.get("kind") is String and ed.get("id") is int and ed.get("alive") is bool):
 			return "Entity ohne kind/id/alive"
+		if ed["id"] <= last_id or ed["id"] >= d["next_id"]:
+			return "Entity-ids nicht aufsteigend oder >= next_id"
+		last_id = ed["id"]
 		var kind: String = ed["kind"]
 		if not _ENTITY_INTS.has(kind):
 			return "Unbekannte Entity-Art '%s'" % kind.left(32)
@@ -526,30 +565,85 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary) -> String:
 			if not ed.get(f) is int:
 				return "Entity %s: Feld %s fehlt/kein int" % [kind, f]
 		if kind == "wave_director":
+			directors += 1
 			if not (ed.get("queue") is Array and ed.get("hp") is Array):
 				return "wave_director: queue/hp fehlen"
+			if ed["queue"].size() > _SNAP_MAX_ENTRIES or ed["hp"].size() > _SNAP_MAX_ENTRIES:
+				return "wave_director: Listen zu gross"
+			if not (_in(ed["wave"], 0, Fx.SAT) and _in(ed["next"], 0, Fx.SAT)):
+				return "wave_director: wave/next ausserhalb des Wertebereichs"
 			for q in ed["queue"]:
-				if not (q is Array and q.size() == 3 and q[0] is int and q[1] is int and q[2] is int):
+				if not (q is Array and q.size() == 3 and _in(q[0], 0, Fx.SAT) and _in(q[1], 0, _SNAP_MAX_ENTRIES)
+						and _in(q[2], 0, Fx.SAT)):
 					return "wave_director: ungueltiger Queue-Eintrag"
 			for h in ed["hp"]:
-				if not h is int:
+				if not _in(h, 0, Fx.SAT):
 					return "wave_director: ungueltige HP-Tabelle"
-		elif kind == "tower" or kind == "utility":
+		elif kind == "enemy":
+			for f in ["hp", "max_hp", "spd", "dmg"]:
+				if not _in(ed[f], 0, Fx.SAT):
+					return "enemy: %s ausserhalb [0, 2^40]" % f
+			if not (_in(ed["road"], 0, _SNAP_MAX_ENTRIES) and _in(ed["idx"], 0, _SNAP_MAX_ENTRIES)
+					and _in(ed["sub"], 0, Fx.ONE - 1) and _in(ed["rem"], 0, TICKS_PER_SECOND - 1)):
+				return "enemy: Fortschritt ausserhalb des Wertebereichs"
+		else:
 			var def_id = ed.get("def")
 			if not (def_id is String and p_shop.has(def_id) and p_shop[def_id].get("kind") == kind):
 				return "Entity %s: unbekannte Definition" % kind
+			if not (_in(ed["level"], 0, _SNAP_MAX_LEVEL) and _in(ed["cooldown"], 0, Fx.SAT)
+					and _in(ed["cd_left"], 0, Fx.SAT) and _in(ed["owner"], 0, 15)
+					and _in(ed["cx"], 0, 1 << 16) and _in(ed["cy"], 0, 1 << 16)):
+				return "Entity %s: Wert ausserhalb des Wertebereichs" % kind
+			for f in ["damage", "amount", "radius"]:
+				if ed.has(f) and not _in(ed[f], 0, Fx.SAT):
+					return "Entity %s: %s ausserhalb [0, 2^40]" % [kind, f]
+			if ed.has("range") and not _in(ed["range"], 0, Building.RANGE_CAP):
+				return "Entity %s: range ausserhalb [0, RANGE_CAP]" % kind
+	if directors != 1:
+		return "Snapshot braucht genau einen wave_director"
+	return ""
+
+## Karten-abhaengige Pruefung (Strassen-/Kachelindizes), nach `setup` der Karte.
+static func _map_error(d: Dictionary, m: MapDef) -> String:
+	var roads_n := m.roads.size()
+	var cells := {}
+	for ed in d["entities"]:
+		match ed["kind"]:
+			"enemy":
+				if ed["road"] >= roads_n:
+					return "Gegner mit ungueltiger Strasse"
+				if ed["idx"] > m.roads[ed["road"]].size() - 2:
+					return "Gegner ausserhalb der Strasse (idx)"
+			"wave_director":
+				for q in ed["queue"]:
+					if q[1] >= roads_n:
+						return "Director-Queue mit ungueltiger Strasse"
+			_:
+				if ed["cx"] >= m.width or ed["cy"] >= m.height:
+					return "Gebaeude ausserhalb der Karte"
+				var c := Vector2i(ed["cx"], ed["cy"])
+				if cells.has(c):
+					return "zwei Gebaeude auf einer Kachel"
+				cells[c] = true
+	for t in d["pending"]:
+		for cd in d["pending"][t]:
+			if not (cd.get("k") is int and cd["k"] == t):
+				return "pending: Command-Tick passt nicht zum Schluessel"
 	return ""
 
 ## Baut eine Welt aus Snapshot + Regeln/Shop (gleicher Datenstand wie der Absender!).
 ## Gibt `null` zurueck (mit push_warning), wenn der Snapshot ungueltig ist - nie ein Skriptfehler.
 static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) -> SimWorld:
-	var err := snapshot_error(d, p_shop)
+	var err := snapshot_error(d, p_shop, p_rules)
 	if err != "":
 		push_warning("Snapshot abgelehnt: " + err)
 		return null
 	var w := SimWorld.new(d["seed"])
 	w.setup(p_rules, p_shop)   # erzeugt Karte (deterministisch aus dem Seed)
-	var roads_n := w.map.roads.size()
+	err = _map_error(d, w.map)
+	if err != "":
+		push_warning("Snapshot abgelehnt: " + err)
+		return null
 	var pending: Dictionary = {}
 	for t in d["pending"]:
 		pending[t] = []
@@ -559,10 +653,6 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 				push_warning("Snapshot abgelehnt: ungueltiger Command in pending")
 				return null
 			pending[t].append(c)
-	for ed in d["entities"]:
-		if ed["kind"] == "enemy" and not (ed["road"] is int and ed["road"] >= 0 and ed["road"] < roads_n):
-			push_warning("Snapshot abgelehnt: Gegner mit ungueltiger Strasse")
-			return null
 	w._clear_entities()
 	w._building_cells.clear()
 	w.tick = d["tick"]
@@ -593,6 +683,8 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 			"utility":
 				e = Utility.new(p_shop[ed["def"]], Vector2i(ed["cx"], ed["cy"]), ed["owner"])
 		e.load_dict(ed)
+		if e is Enemy:
+			e._update_pos()   # Position aus idx/sub ableiten (x/y des Snapshots sind nicht massgeblich)
 		w._register(e)
 		if e is Building:
 			w._building_cells[e.cell] = e.id
