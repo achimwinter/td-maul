@@ -23,6 +23,11 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[internationalization]
+
+locale/fallback="de"
+locale/translations=PackedStringArray("res://locale/translations.de.translation", "res://locale/translations.en.translation")
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

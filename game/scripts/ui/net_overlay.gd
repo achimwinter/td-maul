@@ -30,7 +30,7 @@ func _ready() -> void:
 	_banner_label.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
 	hb.add_child(_banner_label)
 	var leave := Button.new()
-	leave.text = tr("Zurueck zum Menue")
+	leave.text = tr("Zurück zum Menü")
 	leave.pressed.connect(func(): leave_requested.emit())
 	hb.add_child(leave)
 	_banner.visible = false
@@ -48,7 +48,7 @@ func _ready() -> void:
 	_msg.add_theme_font_size_override("font_size", 20)
 	vb.add_child(_msg)
 	var b := Button.new()
-	b.text = tr("Zurueck zum Menue")
+	b.text = tr("Zurück zum Menü")
 	b.pressed.connect(func(): leave_requested.emit())
 	vb.add_child(b)
 	_panel.visible = false

@@ -87,8 +87,8 @@ func _build_lobby(parent: Control) -> void:
 	_in = TextEdit.new()
 	_in.custom_minimum_size = Vector2(0, 90)
 	_in.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	_in.placeholder_text = tr("Code hier einfuegen")
-	var paste := _button(tr("Einfuegen"), func(): _in.text = DisplayServer.clipboard_get())
+	_in.placeholder_text = tr("Code hier einfügen")
+	var paste := _button(tr("Einfügen"), func(): _in.text = DisplayServer.clipboard_get())
 	_in_btn = _button("", _submit_code)
 	var in_row := HBoxContainer.new()
 	in_row.add_child(paste)
@@ -102,7 +102,7 @@ func _build_lobby(parent: Control) -> void:
 	_copy_btn = _button(tr("Code kopieren"), func(): DisplayServer.clipboard_set(_out.text))
 	_status = _label("", 18)
 	_start_btn = _button(tr("Spiel starten"), _start)
-	var back := _button(tr("Zurueck"), _back)
+	var back := _button(tr("Zurück"), _back)
 	_single = [_out_label, _out, _copy_btn, _in_label, _in, in_row]
 	for c in _single:
 		_lobby_box.add_child(c)
@@ -139,12 +139,12 @@ func _show_page(p: Page) -> void:
 	_step = 0
 	_start_btn.disabled = true
 	if p == Page.HOST:
-		_hint.text = tr("1. Schicke jedem Mitspieler seinen Einladungscode (bis zu 3 Mitspieler).\n2. Fuege dessen Antwortcode ein und druecke Verbinden.\n3. Starte das Spiel.")
+		_hint.text = tr("1. Schicke jedem Mitspieler seinen Einladungscode (bis zu 3 Mitspieler).\n2. Füge dessen Antwortcode ein und drücke Verbinden.\n3. Starte das Spiel.")
 	else:
-		_hint.text = tr("1. Fuege den Einladungscode des Hosts ein.\n2. Schicke den erzeugten Antwortcode zurueck.\n3. Der Host startet das Spiel.")
+		_hint.text = tr("1. Füge den Einladungscode des Hosts ein.\n2. Schicke den erzeugten Antwortcode zurück.\n3. Der Host startet das Spiel.")
 		_out_label.text = tr("Antwortcode (an Host schicken):")
 		_in_label.text = tr("Einladungscode des Hosts:")
-		_in_btn.text = tr("Code uebernehmen")
+		_in_btn.text = tr("Code übernehmen")
 
 func _open(as_host: bool) -> void:
 	var err: String = Net.open(as_host, _rules, _shop)
@@ -190,13 +190,13 @@ func _add_slot() -> void:
 	var inp := TextEdit.new()
 	inp.custom_minimum_size = Vector2(0, 70)
 	inp.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	inp.placeholder_text = tr("Code hier einfuegen")
+	inp.placeholder_text = tr("Code hier einfügen")
 	box.add_child(inp)
 	var row2 := HBoxContainer.new()
-	row2.add_child(_button(tr("Einfuegen"), func(): inp.text = DisplayServer.clipboard_get()))
+	row2.add_child(_button(tr("Einfügen"), func(): inp.text = DisplayServer.clipboard_get()))
 	var go := _button(tr("Verbinden"), func():
 		var err: String = Net.signaling.submit_code(inp.text)
-		_set_status(err if err != "" else tr("Code uebernommen, verbinde ..."), err != ""))
+		_set_status(err if err != "" else tr("Code übernommen, verbinde ..."), err != ""))
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(go)
 	box.add_child(row2)
@@ -218,7 +218,7 @@ func _submit_code() -> void:
 	if err != "":
 		_set_status(err, true)
 	else:
-		_set_status(tr("Code uebernommen, verbinde ..."))
+		_set_status(tr("Code übernommen, verbinde ..."))
 
 func _refresh_status() -> void:
 	var s: LockstepSession = Net.session
@@ -243,7 +243,7 @@ func _back() -> void:
 	Net.shutdown()
 	_show_page(Page.MENU)
 
-## Von main aufrufbar: Menue wieder zeigen (z.B. nach Spielende/Abbruch).
+## Von main aufrufbar: Menü wieder zeigen (z.B. nach Spielende/Abbruch).
 func show_menu() -> void:
 	Net.shutdown()
 	_show_page(Page.MENU)

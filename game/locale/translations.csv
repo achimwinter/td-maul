@@ -1,0 +1,104 @@
+keys,de,en
+Karte wird erzeugt …,Karte wird erzeugt …,Generating map …
+Ungueltiger oder beschaedigter Code.,Ungültiger oder beschädigter Code.,Invalid or corrupted code.
+"Interner Fehler: verspaeteter oder doppelter Befehl (Tick %d, Spieler %d).","Interner Fehler: verspäteter oder doppelter Befehl (Tick %d, Spieler %d).","Internal error: late or duplicate command (tick %d, player %d)."
+Resync-Zeitueberschreitung: Der Host hat keinen Snapshot geliefert.,Resync-Zeitüberschreitung: Der Host hat keinen Snapshot geliefert.,Resync timeout: the host did not deliver a snapshot.
+Wiederholter Desync (Tick %d) trotz %d Resyncs. Vermutlich unterschiedliche Spielversion oder Plattform; bitte neu laden und neu starten.,Wiederholter Desync (Tick %d) trotz %d Resyncs. Vermutlich unterschiedliche Spielversion oder Plattform; bitte neu laden und neu starten.,Repeated desync (tick %d) despite %d resyncs. Probably different game versions or platforms; please reload and restart.
+Desync: Spielzustand weicht ab (Tick %d). Die Sitzung wurde beendet; bitte neu starten.,Desync: Spielzustand weicht ab (Tick %d). Die Sitzung wurde beendet; bitte neu starten.,Desync: game state diverged (tick %d). The session was ended; please restart.
+Beitritt abgelehnt.,Beitritt abgelehnt.,Join rejected.
+"Unterschiedliche Spielversion (Host: %s, Du: %s). Bitte beide Seiten neu laden.","Unterschiedliche Spielversion (Host: %s, Du: %s). Bitte beide Seiten neu laden.","Different game versions (host: %s, you: %s). Please reload both sides."
+Unterschiedliche Spielversion oder Daten. Beide Seiten brauchen denselben Stand.,Unterschiedliche Spielversion oder Daten. Beide Seiten brauchen denselben Stand.,Different game version or data. Both sides need the same build.
+Das Spiel laeuft bereits oder ist voll.,Das Spiel läuft bereits oder ist voll.,The game is already running or full.
+Ungueltiger Start (Protokollfehler).,Ungültiger Start (Protokollfehler).,Invalid start (protocol error).
+Regeldaten des Hosts sind beschaedigt (Hash).,Regeldaten des Hosts sind beschädigt (Hash).,The host's rule data is corrupted (hash).
+Resync fehlgeschlagen: ungueltige Snapshot-Daten.,Resync fehlgeschlagen: ungültige Snapshot-Daten.,Resync failed: invalid snapshot data.
+Resync fehlgeschlagen: Snapshot ungueltig.,Resync fehlgeschlagen: Snapshot ungültig.,Resync failed: invalid snapshot.
+Resync fehlgeschlagen: Snapshot passt nicht zum Hash des Hosts.,Resync fehlgeschlagen: Snapshot passt nicht zum Hash des Hosts.,Resync failed: snapshot does not match the host's hash.
+Verbindung fehlgeschlagen (Firewall/NAT?).,Verbindung fehlgeschlagen (Firewall/NAT?).,Connection failed (firewall/NAT?).
+DataChannel konnte nicht erzeugt werden.,DataChannel konnte nicht erzeugt werden.,Could not create the data channel.
+Schließen,Schließen,Close
+Die Basis ist gefallen,Die Basis ist gefallen,The base has fallen
+Neues Spiel,Neues Spiel,New game
+(+%d/s),(+%d/s),(+%d/s)
+Level %d   EXP %d / %d,Level %d   EXP %d / %d,Level %d   EXP %d / %d
+Welle %d  ·  nächste in %d s,Welle %d  ·  nächste in %d s,Wave %d  ·  next in %d s
+"%s
+%d Gold","%s
+%d Gold","%s
+%d gold"
+Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen,Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen,Click a tile to build  ·  Right-click/Esc: cancel
+Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben  ·  Gebäude anklicken: Upgrades,Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben  ·  Gebäude anklicken: Upgrades,Mouse wheel: zoom  ·  Middle mouse/WASD: pan  ·  Click a building: upgrades
+Erreichte Welle: %d   ·   Level %d   ·   Gegner besiegt: %d,Erreichte Welle: %d   ·   Level %d   ·   Gegner besiegt: %d,Wave reached: %d   ·   Level %d   ·   Enemies defeated: %d
+%s  (Stufe %d),%s  (Stufe %d),%s  (tier %d)
+Schaden %d · Reichweite %.1f · Cooldown %.2f s,Schaden %d · Reichweite %.1f · Cooldown %.2f s,Damage %d · Range %.1f · Cooldown %.2f s
+Schaden  %d → %d,Schaden  %d → %d,Damage  %d → %d
+Reichweite  %.1f → %.1f,Reichweite  %.1f → %.1f,Range  %.1f → %.1f
++%d %s alle %.1f s,+%d %s alle %.1f s,+%d %s every %.1f s
+Gold,Gold,Gold
+EXP,EXP,EXP
+Ertrag  %d → %d,Ertrag  %d → %d,Yield  %d → %d
+Cooldown  %.2f → %.2f s,Cooldown  %.2f → %.2f s,Cooldown  %.2f → %.2f s
+Cooldown  (Minimum),Cooldown  (Minimum),Cooldown  (minimum)
+%s   [%d Gold],%s   [%d Gold],%s   [%d gold]
+Level %d erreicht – wähle eine Belohnung%s,Level %d erreicht – wähle eine Belohnung%s,Level %d reached – choose a reward%s
+(+%d weitere),(+%d weitere),(+%d more)
+TD Rogue,TD Rogue,TD Rogue
+Solo,Solo,Solo
+Koop hosten,Koop hosten,Host co-op
+Koop beitreten,Koop beitreten,Join co-op
+Code hier einfügen,Code hier einfügen,Paste code here
+Einfügen,Einfügen,Paste
+Code kopieren,Code kopieren,Copy code
+Spiel starten,Spiel starten,Start game
+Zurück,Zurück,Back
+Weiteren Mitspieler einladen,Weiteren Mitspieler einladen,Invite another player
+"1. Schicke jedem Mitspieler seinen Einladungscode (bis zu 3 Mitspieler).
+2. Füge dessen Antwortcode ein und drücke Verbinden.
+3. Starte das Spiel.","1. Schicke jedem Mitspieler seinen Einladungscode (bis zu 3 Mitspieler).
+2. Füge dessen Antwortcode ein und drücke Verbinden.
+3. Starte das Spiel.","1. Send each player their invitation code (up to 3 players).
+2. Paste their reply code and press Connect.
+3. Start the game."
+"1. Füge den Einladungscode des Hosts ein.
+2. Schicke den erzeugten Antwortcode zurück.
+3. Der Host startet das Spiel.","1. Füge den Einladungscode des Hosts ein.
+2. Schicke den erzeugten Antwortcode zurück.
+3. Der Host startet das Spiel.","1. Paste the host's invitation code.
+2. Send the generated reply code back.
+3. The host starts the game."
+Antwortcode (an Host schicken):,Antwortcode (an Host schicken):,Reply code (send to host):
+Einladungscode des Hosts:,Einladungscode des Hosts:,Host's invitation code:
+Code übernehmen,Code übernehmen,Accept code
+Einladungscode wird erzeugt ...,Einladungscode wird erzeugt ...,Creating invitation code ...
+Warte auf Einladungscode.,Warte auf Einladungscode.,Waiting for invitation code.
+Kein weiterer Platz (max. 4 Spieler).,Kein weiterer Platz (max. 4 Spieler).,No more slots (max. 4 players).
+Mitspieler %d - Einladungscode (an ihn schicken):,Mitspieler %d - Einladungscode (an ihn schicken):,Player %d - invitation code (send to them):
+Neuer Code,Neuer Code,New code
+Antwortcode von Mitspieler %d:,Antwortcode von Mitspieler %d:,Reply code from player %d:
+Verbinden,Verbinden,Connect
+"Code übernommen, verbinde ...","Code übernommen, verbinde ...","Code accepted, connecting ..."
+Code bereit: kopieren und senden.,Code bereit: kopieren und senden.,Code ready: copy and send it.
+Antwortcode bereit: kopieren und an den Host senden. Dann warten ...,Antwortcode bereit: kopieren und an den Host senden. Dann warten ...,Reply code ready: copy it and send it to the host. Then wait ...
+Spieler verbunden: %d,Spieler verbunden: %d,Players connected: %d
+Warte auf Mitspieler ...,Warte auf Mitspieler ...,Waiting for players ...
+Verbunden. Warte auf den Start durch den Host ... (Spieler: %d),Verbunden. Warte auf den Start durch den Host ... (Spieler: %d),Connected. Waiting for the host to start ... (players: %d)
+Zurück zum Menü,Zurück zum Menü,Back to menu
+Ein Mitspieler hat die Verbindung verloren. Das Spiel ist pausiert.,Ein Mitspieler hat die Verbindung verloren. Das Spiel ist pausiert.,A player lost the connection. The game is paused.
+Host,Host,Host
+Spieler %d,Spieler %d,Player %d
+Synchronisiere mit dem Host ...,Synchronisiere mit dem Host ...,Synchronizing with the host ...
+Warte auf %s ...,Warte auf %s ...,Waiting for %s ...
++{v} EXP pro Sekunde,+{v} EXP pro Sekunde,+{v} EXP per second
++{v} Gold pro Sekunde,+{v} Gold pro Sekunde,+{v} gold per second
+"+{v} % Schaden
+Einzelturm","+{v} % Schaden
+Einzelturm","+{v} % damage
+Single tower"
+"+{v} % Schaden
+Flächenturm","+{v} % Schaden
+Flächenturm","+{v} % damage
+Area tower"
+Einzelturm,Einzelturm,Single tower
+Flächenturm,Flächenturm,Area tower
+Goldmine,Goldmine,Gold mine
+Erfahrungsquelle,Erfahrungsquelle,Experience source

@@ -1,0 +1,108 @@
+extends "res://tests/test_case.gd"
+## Uebersetzungen: Vollstaendigkeit (jede tr()-Zeichenkette im Code und jeder Text in den Daten hat
+## einen CSV-Schluessel mit de+en), gleiche Platzhalter, Laden im Projekt, Prefs-Persistenz.
+
+const CSV := "res://locale/translations.csv"
+
+func _rows() -> Dictionary:
+	var f := FileAccess.open(CSV, FileAccess.READ)
+	var rows := {}
+	if f == null:
+		failures.append("CSV fehlt")
+		return rows
+	f.get_csv_line()   # Kopfzeile
+	while not f.eof_reached():
+		var r := f.get_csv_line()
+		if r.size() >= 3 and r[0] != "":
+			rows[r[0]] = r
+	return rows
+
+func _gd_files(dir_path: String, out: Array[String]) -> void:
+	var d := DirAccess.open(dir_path)
+	if d == null:
+		return
+	for n in d.get_directories():
+		_gd_files(dir_path.path_join(n), out)
+	for n in d.get_files():
+		if n.ends_with(".gd"):
+			out.append(dir_path.path_join(n))
+
+func _placeholders(s: String) -> Array:
+	var re := RegEx.create_from_string("%[-+0-9.]*[sdfx]|\\{v\\}")
+	var l: Array = []
+	for m in re.search_all(s):
+		l.append(m.get_string())
+	l.sort()
+	return l
+
+func test_csv_rows_complete() -> void:
+	var rows := _rows()
+	assert_true(rows.size() > 50, "zu wenige Zeilen")
+	for k in rows:
+		var r: PackedStringArray = rows[k]
+		assert_true(r[1].strip_edges() != "", "de leer: %s" % k)
+		assert_true(r[2].strip_edges() != "", "en leer: %s" % k)
+		assert_eq(_placeholders(r[1]), _placeholders(r[2]), "Platzhalter de/en verschieden: %s" % k)
+
+func test_code_strings_have_keys() -> void:
+	var rows := _rows()
+	var files: Array[String] = []
+	_gd_files("res://scripts", files)
+	var re := RegEx.create_from_string("\\btr\\(\"((?:[^\"\\\\]|\\\\.)*)\"\\)")
+	for path in files:
+		var text := FileAccess.get_file_as_string(path)
+		for m in re.search_all(text):
+			var key := m.get_string(1).replace("\\n", "\n").replace("\\\"", "\"")
+			assert_true(rows.has(key), "%s: tr-Schluessel fehlt in CSV: %s" % [path.get_file(), key])
+
+func _walk_texts(o, rows: Dictionary, src: String) -> void:
+	if o is Dictionary:
+		for k in o:
+			if (k == "name" or k == "text") and o[k] is String:
+				assert_true(rows.has(o[k]), "%s: Text fehlt in CSV: %s" % [src, o[k]])
+			_walk_texts(o[k], rows, src)
+	elif o is Array:
+		for v in o:
+			_walk_texts(v, rows, src)
+
+func test_data_texts_have_keys() -> void:
+	var rows := _rows()
+	_walk_texts(Registry.load_json("res://data/rules.json"), rows, "rules")
+	var shop := Registry.load_dir("res://data/shop")
+	_walk_texts(shop, rows, "shop")
+
+func test_translations_loaded_in_project() -> void:
+	var old := TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	assert_eq(tr("Schließen"), "Close")
+	TranslationServer.set_locale("de")
+	assert_eq(tr("Schließen"), "Schließen")
+	assert_eq(tr("Zurück zum Menü"), "Zurück zum Menü")
+	TranslationServer.set_locale(old)
+
+func test_prefs_roundtrip_and_validation() -> void:
+	var old_path := UiPrefs.path
+	UiPrefs.path = "user://test_ui_prefs.cfg"
+	DirAccess.remove_absolute(UiPrefs.path)
+	UiPrefs.load_prefs()
+	assert_eq(UiPrefs.get_value("locale"), "de")
+	assert_eq(UiPrefs.get_value("tutorial_done"), false)
+	UiPrefs._values["locale"] = "en"
+	UiPrefs._values["ui_scale"] = 1.5
+	UiPrefs._values["tutorial_done"] = true
+	UiPrefs.save()
+	UiPrefs.load_prefs()
+	assert_eq(UiPrefs.get_value("locale"), "en")
+	assert_eq(UiPrefs.get_value("ui_scale"), 1.5)
+	assert_eq(UiPrefs.get_value("tutorial_done"), true)
+	# kaputte/unbekannte Werte fallen auf Defaults zurueck
+	var cf := ConfigFile.new()
+	cf.set_value("ui", "locale", "xx")
+	cf.set_value("ui", "ui_scale", "gross")
+	cf.save(UiPrefs.path)
+	UiPrefs.load_prefs()
+	assert_eq(UiPrefs.get_value("locale"), "de")
+	assert_eq(UiPrefs.get_value("ui_scale"), 1.0)
+	DirAccess.remove_absolute(UiPrefs.path)
+	UiPrefs.path = old_path
+	UiPrefs.load_prefs()

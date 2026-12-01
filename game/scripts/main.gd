@@ -11,6 +11,8 @@ var menu: MainMenu
 var net_overlay: NetOverlay
 
 func _ready() -> void:
+	UiPrefs.load_prefs()
+	UiPrefs.apply_all()
 	RenderingServer.set_default_clear_color(Color(0.08, 0.10, 0.12))
 	runner = LevelRunner.new()
 	add_child(runner)
