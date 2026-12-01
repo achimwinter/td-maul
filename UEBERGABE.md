@@ -2,7 +2,7 @@
 
 > Einstiegspunkt für frische Agents/Sessions nach `/clear`. Lies diese Datei **zuerst**, danach `CLAUDE.md`. Halte sie kurz (< 120 Zeilen) und aktuell: sie beschreibt den **Ist-Zustand**, nicht die Historie (die steht in Git/ADRs/Sprint-Notizen).
 
-**Zuletzt aktualisiert:** 2026-12-01 · **von:** Claude (Gameplay, Paket E: Fraktionen)
+**Zuletzt aktualisiert:** 2026-12-01 · **von:** Claude (Gameplay, Kaufmodell F1-F3)
 
 ## 1. Projekt in 3 Sätzen
 Maze-Tower-Defense (Fork TD Maul von TD Rogue) mit kooperativem Mazing, Godot 4.4 (GDScript), Web-Export auf GitHub Pages, Koop per WebRTC + deterministischem Lockstep. Repo: https://github.com/achimwinter/td-maul (Ursprung `td-rogue` nie anfassen).
