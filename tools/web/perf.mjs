@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const CHROME = process.env.CHROME_BIN || process.env.HOME + '/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome';
-const q = `?nettest=perf&towers=${process.env.TOWERS || 120}&enemies=${process.env.ENEMIES || 150}&secs=${process.env.SECS || 8}&reduce=${process.env.REDUCE || 0}&audio=${process.env.AUDIO || 0}`;
+const q = `?nettest=perf&towers=${process.env.TOWERS || 120}&enemies=${process.env.ENEMIES || 150}&secs=${process.env.SECS || 8}&reduce=${process.env.REDUCE || 0}&audio=${process.env.AUDIO || 0}&stalls=${process.env.STALLS || '0,10,20,40'}`;
 const URL = (process.env.GAME_URL || 'http://localhost:8011/index.html') + q;
 const PORT = 9363;
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));

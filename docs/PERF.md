@@ -22,7 +22,7 @@
 | Standard (vorher) | 0 | 0 | 1-2 Unterlaeufe | 113-127 Unterlaeufe (ca. 44 % Stille) |
 | 50 ms | 0 | 0 | 0 | 115 |
 | 70 ms | 0 | 0 | 0 | 0 |
-| **100 ms (jetzt)** | 0 | 0 | 0 | 0 |
+| 100 ms (PR #81) | 0 | 0 | 0 | 0 |
 | 200 ms | 0 | 0 | 0 | 0 |
 
 Real-Last (150 Tuerme, 143 Gegner, Frames ca. 80 ms in SwiftShader): bei 100 ms bleiben Unterlaeufe, weil die Frames dort viel laenger sind als
@@ -30,7 +30,7 @@ auf echter Hardware (Phase ohne Welt-Zeichnen: 0 Unterlaeufe bei 100 ms vs. 285 
 Kosten: SFX/Musikstart kommen bis ca. 100 ms spaeter (fuer ein TD unkritisch; Musik/Ambiente nicht betroffen).
 
 ## Massnahmen
-- `project.godot`: `audio/driver/output_latency.web=100` (Test `test_output_latency_is_buffered`).
+- `project.godot`: `audio/driver/output_latency.web=200` (Test `test_output_latency_is_buffered`, >= 150). PR #81 hatte 100.
 - `Audio`: globales Start-Budget fuer Welt-SFX (`VoiceBudget`: 6 Starts/100 ms, 3 bei "Visuelle Effekte reduzieren"), Pool 20 -> 12.
 - Option "Visuelle Effekte reduzieren" (vorhanden) wirkt nun auch auf SFX-Dichte.
 - `LevelRunner.step_usec` (Sim-Zeit je Frame) fuer Messung.
@@ -38,3 +38,21 @@ Kosten: SFX/Musikstart kommen bis ca. 100 ms spaeter (fuer ein TD unkritisch; Mu
 ## Was nur der PO hoeren/sehen kann
 Ob Musik jetzt auf seinem Rechner glatt laeuft, und ob die ca. 100 ms SFX-Verzoegerung stoert. Die Probe weist nach: Unterlaeufe verschwinden
 bis 40 ms zusaetzlicher Frame-Last; sie weist nicht nach, wie lang Frames auf seinem Geraet wirklich sind (dazu `?nettest=perf` im Debug-Export nutzen).
+
+## Nachtrag H1 (Issue #83): Puffer 200 ms, Musik, Frame-Spitzen-Toleranz
+Der PO hoerte mit 100 ms noch Aussetzer. Test mit Dauer-Last je Frame (zusaetzlich zum Grundframe, jede Zelle: Unterlaeufe / Anteil Stille;
+`STALLS=0,40,60,100,150 tools/web/perf.mjs`, `AUDIO=1`):
+
+| output_latency | 0 | 40 ms | 60 ms | 100 ms | 150 ms |
+|---|---|---|---|---|---|
+| 15 ms | 227 / 41 % | 139 / 86 % | 90 / 89 % | 61 / 94 % | 39 / 96 % |
+| 100 ms | 0 | 1 / 0 % | 73 / 28 % | 61 / 55 % | 38 / 69 % |
+| **200 ms (jetzt)** | 0 | 0 | 0 | 40 / 13 % | 37 / 39 % |
+| 300 ms | 0 | - | 0 | 0 | 0 |
+
+=> Mit 200 ms bleibt der Ton sauber, solange JEDER Frame bis ca. 60-70 ms dauert (einzelne Spitzen vertragen deutlich mehr);
+300 ms haelt auch Dauer-Frames von 150 ms, kostet aber 0,3 s SFX-Verzoegerung. Bei 15 ms (Engine-Standard) sind schon 0-ms-Last-Phasen gestoert (Start/Ladeluecken).
+- SFX mit kleinerer Latenz sind nicht moeglich: Web hat einen AudioContext/Ringpuffer fuer alle Busse; ein getrennter Player kann keinen eigenen Offset haben.
+  Akzeptiert und dokumentiert (SFX bis ca. 200 ms spaeter; UI-Klicks sind davon am ehesten spuerbar).
+- Musik-Dekodierung: nativ gemessen (Mix von `AudioStreamPlayback`): calm_loop.ogg 1,35 us je ms Audio (0,14 % CPU), wind_loop.ogg 0,5 us/ms.
+  Auch bei 5x Wasm-Faktor <1 % => Vorbis-Dekodierung ist KEINE Ursache; Vorab-Dekodieren als WAV wuerde +4,4 MB Download bringen und wurde verworfen.
