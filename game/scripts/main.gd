@@ -101,7 +101,7 @@ func _open_pause() -> void:
 	var coop := Net.in_coop()
 	pause_menu.coop = coop
 	if not coop:
-		_speed_before_pause = runner.speed if runner.speed > 0 else 1
+		_speed_before_pause = runner.speed   # exakt merken (auch 0 = vorher pausiert)
 		runner.speed = 0
 		_paused_by_menu = true
 	pause_menu.open()

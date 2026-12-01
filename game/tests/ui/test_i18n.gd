@@ -114,3 +114,21 @@ func test_auto_scale_for_small_windows() -> void:
 	assert_true(UiPrefs.auto_scale(Vector2(480, 800)) > 2.0)
 	assert_true(UiPrefs.auto_scale(Vector2(100, 100)) <= 2.5)
 	assert_eq(UiPrefs.auto_scale(Vector2.ZERO), 1.0)
+
+func test_scale_sanitized() -> void:
+	assert_eq(UiPrefs.sanitize_scale(0.0), 1.0)
+	assert_eq(UiPrefs.sanitize_scale(50.0), 1.5)
+	assert_eq(UiPrefs.sanitize_scale(-3), 1.0)
+	assert_eq(UiPrefs.sanitize_scale("x"), 1.0)
+	assert_eq(UiPrefs.sanitize_scale(NAN), 1.0)
+	assert_eq(UiPrefs.sanitize_scale(1.25), 1.25)
+	var old_path := UiPrefs.path
+	UiPrefs.path = "user://test_ui_prefs2.cfg"
+	var cf := ConfigFile.new()
+	cf.set_value("ui", "ui_scale", 50.0)
+	cf.save(UiPrefs.path)
+	UiPrefs.load_prefs()
+	assert_eq(UiPrefs.get_value("ui_scale"), 1.5)
+	DirAccess.remove_absolute(UiPrefs.path)
+	UiPrefs.path = old_path
+	UiPrefs.load_prefs()

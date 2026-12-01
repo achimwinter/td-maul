@@ -29,6 +29,7 @@ var _last_index := -1
 var _cam_ref_pos := Vector2.ZERO
 var _cam_ref_zoom := 1.0
 var _build_spot := Vector2i(-1, -1)
+var _pending_pace := -1   ## Zeitlauf des Schritts; wird nicht hinter einem offenen Menue angewandt
 
 func _init() -> void:
 	layer = 6
@@ -66,12 +67,27 @@ func _ready() -> void:
 	_extra.custom_minimum_size = Vector2(PANEL_W, 0)
 	_extra.add_theme_color_override("font_color", UiTheme.GOLD)
 	vb.add_child(_extra)
-	_next = _button(tr("Weiter"), func(): model.advance(), "Primary")
+	_next = _button("", func(): model.advance(), "Primary")
 	vb.add_child(_next)
-	_skip_step = _button(tr("Schritt überspringen"), func(): model.advance())
+	_skip_step = _button("", func(): model.advance())
 	vb.add_child(_skip_step)
-	_end = _button(tr("Tutorial beenden"), func(): model.skip_all())
+	_end = _button("", func(): model.skip_all())
 	vb.add_child(_end)
+
+## Setzt alle sprachabhaengigen Texte des aktuellen Schritts (bei Schrittwechsel und Sprachwechsel).
+func _apply_texts() -> void:
+	if model == null or _title == null:
+		return
+	var step := model.current()
+	_title.text = tr("Tutorial %d/%d") % [model.index + 1, model.count()]
+	_text.text = TutorialModel.step_text(String(step["id"]))
+	_next.text = tr("Los geht's!") if step["id"] == "finish" else tr("Weiter")
+	_skip_step.text = tr("Schritt überspringen")
+	_end.text = tr("Tutorial beenden")
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_apply_texts()
 
 func _button(text: String, cb: Callable, variation := "") -> Button:
 	var b := Button.new()
@@ -116,6 +132,7 @@ func _process(delta: float) -> void:
 	if w == null or w.is_lost():
 		stop()
 		return
+	_apply_pace()
 	model.update(_observe(w))
 	if model.finished:
 		_finish()
@@ -178,6 +195,15 @@ func _observe(w: SimWorld) -> Dictionary:
 
 # --- Schritte ---------------------------------------------------------------------
 
+func _apply_pace() -> void:
+	if _pending_pace < 0 or OverlayPanel.any_open():
+		return
+	match _pending_pace:
+		TutorialModel.Pace.PAUSE: runner.speed = 0
+		TutorialModel.Pace.RUN: runner.speed = 1
+		TutorialModel.Pace.FAST: runner.speed = 3
+	_pending_pace = -1
+
 func _enter_step() -> void:
 	_last_index = model.index
 	var step := model.current()
@@ -191,15 +217,11 @@ func _enter_step() -> void:
 			_cam_ref_zoom = cam.zoom.x
 		"place_tower":
 			_build_spot = _find_build_spot(w)
-	match int(step["pace"]):
-		TutorialModel.Pace.PAUSE: runner.speed = 0
-		TutorialModel.Pace.RUN: runner.speed = 1
-		TutorialModel.Pace.FAST: runner.speed = 3
-	_title.text = tr("Tutorial %d/%d") % [model.index + 1, model.count()]
-	_text.text = TutorialModel.step_text(String(step["id"]))
+	_pending_pace = int(step["pace"])
+	_apply_pace()
+	_apply_texts()
 	var info: bool = step["kind"] == "info"
 	_next.visible = info
-	_next.text = tr("Los geht's!") if step["id"] == "finish" else tr("Weiter")
 	_skip_step.visible = not info
 	_end.visible = step["id"] != "finish"
 

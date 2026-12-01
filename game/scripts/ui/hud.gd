@@ -32,6 +32,7 @@ var _over_label: Label
 var _hint: Label
 var _shop_panel: PanelContainer
 var _top_bar: PanelContainer
+var _static_tr: Array = []   ## [Control, Property, tr-Schluessel]: bei Sprachwechsel neu gesetzt
 var _hover: HoverInfo
 var _warn: PanelContainer     ## Basis-in-Gefahr-Banner
 var _warn_label: Label
@@ -123,16 +124,25 @@ func _build_top(root: Control) -> void:
 		b.icon = UiTheme.icon(icons[i])
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(48, 44)
-		b.tooltip_text = [tr("Pause (Leertaste)"), tr("Normal"), tr("Schnell"), tr("Sehr schnell")][i]
+		_reg(b, "tooltip_text", ["Pause (Leertaste)", "Normal", "Schnell", "Sehr schnell"][i])
 		b.pressed.connect(func(): runner.speed = i)
 		hb.add_child(b)
 		_speed_btns.append(b)
 	var mb := Button.new()
-	mb.text = tr("Menü")
+	_reg(mb, "text", "Menü")
 	mb.custom_minimum_size = Vector2(64, 44)
-	mb.tooltip_text = tr("Pausenmenü (Esc)")
+	_reg(mb, "tooltip_text", "Pausenmenü (Esc)")
 	mb.pressed.connect(func(): menu_requested.emit())
 	hb.add_child(mb)
+
+func _reg(c: Control, prop: String, key: String) -> void:
+	_static_tr.append([c, prop, key])
+	c.set(prop, tr(key))
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		for e in _static_tr:
+			(e[0] as Control).set(e[1], tr(e[2]))
 
 func _spacer(w: float) -> Control:
 	var c := Control.new()
@@ -187,14 +197,14 @@ func _build_upgrade_panel(root: Control) -> void:
 	for stat in ["power", "cooldown", "range"]:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(230, 44)
-		b.tooltip_text = {"power": tr("Erhöht Schaden bzw. Ertrag dauerhaft. Jedes Upgrade macht das nächste teurer."),
-			"cooldown": tr("Verkürzt die Pause zwischen zwei Aktionen."),
-			"range": tr("Vergrößert die Reichweite des Turms.")}[stat]
+		_reg(b, "tooltip_text", {"power": "Erhöht Schaden bzw. Ertrag dauerhaft. Jedes Upgrade macht das nächste teurer.",
+			"cooldown": "Verkürzt die Pause zwischen zwei Aktionen.",
+			"range": "Vergrößert die Reichweite des Turms."}[stat])
 		b.pressed.connect(func(): runner.upgrade(selected_building, stat))
 		vb.add_child(b)
 		_up_btns[stat] = b
 	var close := Button.new()
-	close.text = tr("Schließen")
+	_reg(close, "text", "Schließen")
 	close.custom_minimum_size = Vector2(0, 44)
 	close.pressed.connect(func(): select_building(0))
 	vb.add_child(close)
@@ -213,7 +223,8 @@ func _build_levelup(root: Control) -> void:
 	_lvl_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lvl_title.custom_minimum_size = Vector2(300, 0)
 	vb.add_child(_lvl_title)
-	_lvl_hint = _label(tr("Das Spiel läuft weiter – wähle bald!"), "Hint")
+	_lvl_hint = _label("", "Hint")
+	_reg(_lvl_hint, "text", "Das Spiel läuft weiter – wähle bald!")
 	_lvl_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_lvl_hint)
 	var hb := HBoxContainer.new()
@@ -262,14 +273,15 @@ func _build_game_over(root: Control) -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 16)
 	cc.add_child(vb)
-	var t := _label(tr("Die Basis ist gefallen"), "Huge")
+	var t := _label("", "Huge")
+	_reg(t, "text", "Die Basis ist gefallen")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
 	_over_label = _label("", "Big")
 	_over_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_over_label)
 	var b := Button.new()
-	b.text = tr("Neues Spiel")
+	_reg(b, "text", "Neues Spiel")
 	b.theme_type_variation = "Primary"
 	b.custom_minimum_size = Vector2(200, 50)
 	b.pressed.connect(func(): restart_requested.emit())

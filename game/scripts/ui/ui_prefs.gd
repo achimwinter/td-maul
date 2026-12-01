@@ -28,6 +28,7 @@ static func load_prefs() -> void:
 					_values[k] = v
 	if not LOCALES.has(_values["locale"]):
 		_values["locale"] = "de"
+	_values["ui_scale"] = sanitize_scale(_values["ui_scale"])
 	_loaded = true
 
 static func save() -> void:
@@ -47,6 +48,8 @@ static func set_value(key: String, value) -> void:
 		load_prefs()
 	if not DEFAULTS.has(key):
 		return
+	if key == "ui_scale":
+		value = sanitize_scale(value)
 	_values[key] = value
 	save()
 	apply(key)
@@ -85,3 +88,16 @@ static func refresh_scale() -> void:
 	var f := float(get_value("ui_scale")) * auto_scale(Vector2(loop.root.size))
 	if not is_equal_approx(loop.root.content_scale_factor, f):
 		loop.root.content_scale_factor = f
+
+## Erlaubt nur die angebotenen Stufen (SCALES); alles andere (0, NaN, 50 ...) -> naechste gueltige bzw. 1.0.
+static func sanitize_scale(v) -> float:
+	if not (v is float or v is int) or is_nan(float(v)) or is_inf(float(v)):
+		return 1.0
+	var best := 1.0
+	var best_d := INF
+	for s in SCALES:
+		var d := absf(float(s) - float(v))
+		if d < best_d:
+			best_d = d
+			best = s
+	return best

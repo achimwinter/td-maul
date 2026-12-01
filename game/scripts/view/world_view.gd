@@ -209,7 +209,8 @@ func _watch_enemies(w: SimWorld, delta: float) -> void:
 				var en := e as Enemy
 				var prev: int = _hp_seen.get(en.id, en.hp)
 				if en.hp < prev:
-					_flash[en.id] = 0.1
+					if not _reduce:   # kein Aufblitzen bei reduzierten Effekten (Photosensitivitaet)
+						_flash[en.id] = 0.1
 					Audio.play("hit", _ent_pos(en))
 				_hp_seen[en.id] = en.hp
 			elif e is Building and e.alive:

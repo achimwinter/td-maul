@@ -36,10 +36,11 @@ func _process(delta: float) -> void:
 	elif offset != Vector2.ZERO:
 		offset = Vector2.ZERO
 	var dir := Vector2.ZERO
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): dir.x -= 1
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): dir.x += 1
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): dir.y -= 1
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): dir.y += 1
+	var keys_ok := not OverlayPanel.any_open()   # Pfeiltasten gehoeren dem Overlay (Slider, Auswahl)
+	if keys_ok and (Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)): dir.x -= 1
+	if keys_ok and (Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)): dir.x += 1
+	if keys_ok and (Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)): dir.y -= 1
+	if keys_ok and (Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)): dir.y += 1
 	if dir != Vector2.ZERO:
 		position += dir.normalized() * PAN_SPEED * delta / zoom.x
 	position = position.clamp(bounds.position, bounds.end)
