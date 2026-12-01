@@ -17,9 +17,9 @@ func test_heavy_type_has_many_hp_and_is_slow() -> void:
 
 func test_armor_applies_to_physical_not_magic() -> void:
 	var w := MazeUtil.world()
-	var a := w.spawn_enemy(_idx(w, "armored"), 1000)   # 400 Promille
+	var a := w.spawn_enemy(_idx(w, "armored"), 1000)
 	a.take_damage(w, 100, 0)
-	assert_eq(a.hp, 1000 - 60, "physisch: -40 %")
+	assert_eq(a.hp, 1000 - 100 * (1000 - a.armor_permille) / 1000, "physisch: Ruestung wirkt")
 	var b := w.spawn_enemy(_idx(w, "armored"), 1000)
 	b.take_damage(w, 100, 0, true)
 	assert_eq(b.hp, 1000 - 100, "magisch ignoriert Ruestung")

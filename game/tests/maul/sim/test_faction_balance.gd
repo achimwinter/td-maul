@@ -33,6 +33,7 @@ func test_every_faction_handles_air_waves_and_spends_gold() -> void:
 		for sd in [1000, 1001]:
 			var r: Dictionary = BotScript.play(rules.duplicate(true), shop, sd, "maze", 12 * 60 * 20, {}, f)
 			assert_true(r["air_waves"] >= 1, "%s Seed %d: Flieger-Welle erreicht (%d)" % [f, sd, r["air_waves"]])
-			assert_true(r["air_leaks"] <= 3, "%s Seed %d: %d Leben in Flieger-Wellen verloren" % [f, sd, r["air_leaks"]])
+			assert_true(r["air_leaks"] <= 8,   # Schwierigkeit ADR-0024: Flieger sind zaeher/schneller, Sicherung gegen Totalausfall der Flugabwehr
+				 "%s Seed %d: %d Leben in Flieger-Wellen verloren" % [f, sd, r["air_leaks"]])
 			assert_true(r["spent_tower"] > 0 and r["spent_stone"] > 0, "%s: Bot kauft Tuerme und Steine" % f)
 			assert_true(r["gold_late"] <= 400, "%s Seed %d: Gold liegt brach (%d vor der Welle)" % [f, sd, r["gold_late"]])

@@ -16,8 +16,8 @@ PO-Feedback: (1) mehr Upgrades fuer die Tuerme, die schwieriger zu erreichen sin
 - **Kennzahl.** `TowerValue.effect_value` (und Generator-Spiegel) kennt `multi`, `aura_slow_permille`, `kill_bonus_permille`; `test_upgrade_balance` gilt unveraendert fuer alle 8 Stufen.
 - **Bot.** Der Bot ueberspringt gesperrte Meisterstufen.
 
-## Schwierigkeit
-Siehe Nachtrag unten (Issue #89): Werte und Messung in `docs/design/BALANCE_FRAKTIONEN.md`.
+## Schwierigkeit (Issue #89)
+Reine Datenaenderung in `rules.json` (keine neue Sim-Mechanik): `wave.hp_growth_permille` 1140 -> 1170, `wave.hp_per_player_permille` 300 -> 400, Gegnergeschwindigkeit +20 %, Ruestung armored 400 -> 600 und heavy 100 -> 300, Boss-HP 15000 -> 24000 Promille, Flieger-HP 500 -> 1000 Promille. Wirtschaft (Start-Gold, Kill-Gold, Rundenbonus) bleibt, damit Meisterstufen als Gold-Senke erreichbar sind. Messung Maze-Bot solo: Welle 38-45 (Mittel 41,8, keine Siege); Zufalls-Bot solo Median 25; Koop pro Kopf aehnlich. Vorher/nachher-Tabellen und Grenzen (Zufalls-Bot im Koop, Luftwellen im Koop): `docs/design/BALANCE_FRAKTIONEN.md`. Alle Werte Platzhalter.
 
 ## Folgen
 - Content-Hash und Snapshot aendern sich (Tower `kills`); alte Builds scheitern am Handshake.
