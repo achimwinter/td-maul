@@ -18,7 +18,7 @@ signal ended                              ## Game Over erreicht (Endzustand)
 
 enum Phase { LOBBY, STARTING, RUNNING, RESYNC, ENDED, FAILED }
 
-const PROTO := 1
+const PROTO := 2                 ## 2: Handshake mit Spielmodus (`mode`, ADR-0019)
 const MAX_PLAYERS := 4
 const HASH_EVERY := 20           ## Ticks (= 1 s)
 const HISTORY := 200             ## Ticks Eingabe-/Hash-Verlauf (fuer Resync)
@@ -49,6 +49,7 @@ var auto_resync := true
 var build_id := BuildInfo.id()    ## Build-Kennung fuer den Handshake (Tests duerfen sie ueberschreiben)
 var resync_count := 0
 var fail_text := ""
+var fail_code := ""             ## maschinenlesbarer Grund: "mode", "version", "content", "" (sonst)
 var rtt_ms: Dictionary = {}      ## player_id -> letzte gemessene Rundlaufzeit (nur Host)
 
 var _local := 0
@@ -157,14 +158,16 @@ func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int
 	input_delay = delay if delay >= 0 else _auto_delay()
 	phase = Phase.STARTING
 	var info := {"seed": p_seed, "rules": rules, "shop": shop, "delay": input_delay,
-		"players": players.duplicate(), "content": mode.content_hash(rules, shop)}
+		"players": players.duplicate(), "mode": mode.id, "content": mode.content_hash(rules, shop)}
 	_broadcast({"k": "start", "info": info})
 	started.emit(info)
 	return true
 
 ## Baut die Welt aus dem Start-Handshake (Runner/Tests). `null`, wenn die Daten ungueltig sind (#6).
 static func build_world(info: Dictionary, p_mode: GameMode = null) -> SimBase:
-	var m := p_mode if p_mode != null else ModeRegistry.default_mode()
+	var m := p_mode if p_mode != null else ModeRegistry.get_mode(str(info.get("mode", ModeRegistry.DEFAULT_ID)))
+	if m == null:
+		return null
 	var w := m.create_world(info["seed"])
 	if not w.setup(info["rules"].duplicate(true), info["shop"]):
 		return null
@@ -302,7 +305,7 @@ func _on_mismatch(t: int, p: int) -> void:
 # --- Eingehende Nachrichten ------------------------------------------------------------------
 func _on_peer_connected(peer: int) -> void:
 	if not is_host() and peer == Transport.HOST_ID:
-		_send_to(peer, {"k": "hello", "v": PROTO, "content": _content, "build": build_id})
+		_send_to(peer, {"k": "hello", "v": PROTO, "mode": mode.id, "content": _content, "build": build_id})
 
 func _on_peer_disconnected(peer: int) -> void:
 	var p := peer - 1
@@ -333,13 +336,17 @@ func _on_message(peer: int, data: PackedByteArray) -> void:
 	match m["k"]:
 		"hello": _on_hello(peer, m)
 		"welcome":
-			if m.get("p") is int and _valid_roster(m.get("players")):
+			if not _same(m.get("mode"), mode.id):
+				_fail_with("mode", tr("Anderer Spielmodus als der Host."))
+			elif m.get("p") is int and _valid_roster(m.get("players")):
 				_local = m["p"]
 				_set_roster(m["players"])
 		"roster":
 			if _valid_roster(m.get("players")):
 				_set_roster(m["players"])
-		"reject": _fail(str(m.get("reason", tr("Beitritt abgelehnt."))))
+		"reject":
+			fail_code = str(m.get("why", ""))
+			_fail(str(m.get("reason", tr("Beitritt abgelehnt."))).left(300))
 		"ping": _send_to(peer, {"k": "pong", "n": m.get("n", 0), "t": m.get("t", 0)})
 		"pong":
 			if is_host() and m.get("t") is int:
@@ -360,20 +367,27 @@ func _on_message(peer: int, data: PackedByteArray) -> void:
 func _on_hello(peer: int, m: Dictionary) -> void:
 	if not is_host():
 		return
-	if m.get("v") != PROTO or m.get("build") != build_id:
-		_send_to(peer, {"k": "reject", "reason": tr("Unterschiedliche Spielversion (Host: %s, Du: %s). Bitte beide Seiten neu laden.") % [build_id, str(m.get("build", "?"))]})
+	if not _same(m.get("v"), PROTO):
+		_send_to(peer, {"k": "reject", "why": "version", "reason": tr("Unterschiedliche Spielversion (Protokoll). Bitte beide Seiten neu laden.")})
 		return
-	if m.get("content") != _content:
-		_send_to(peer, {"k": "reject", "reason": tr("Unterschiedliche Spielversion oder Daten. Beide Seiten brauchen denselben Stand.")})
+	# Modus zuerst: Peers in verschiedenen Spielmodi tauschen nie Daten aus (ADR-0019).
+	if not _same(m.get("mode"), mode.id):
+		_send_to(peer, {"k": "reject", "why": "mode", "reason": tr("Anderer Spielmodus (Host: %s, Du: %s). Beide Seiten muessen denselben Modus waehlen.") % [mode.id, _mode_label(m.get("mode"))]})
+		return
+	if not _same(m.get("build"), build_id):
+		_send_to(peer, {"k": "reject", "why": "version", "reason": tr("Unterschiedliche Spielversion (Host: %s, Du: %s). Bitte beide Seiten neu laden.") % [build_id, str(m.get("build", "?"))]})
+		return
+	if not _same(m.get("content"), _content):
+		_send_to(peer, {"k": "reject", "why": "content", "reason": tr("Unterschiedliche Spielversion oder Daten. Beide Seiten brauchen denselben Stand.")})
 		return
 	if phase != Phase.LOBBY or players.size() >= MAX_PLAYERS:
-		_send_to(peer, {"k": "reject", "reason": tr("Das Spiel laeuft bereits oder ist voll.")})
+		_send_to(peer, {"k": "reject", "why": "full", "reason": tr("Das Spiel laeuft bereits oder ist voll.")})
 		return
 	var p := peer - 1
 	if not (p in players):
 		players.append(p)
 		players.sort()
-	_send_to(peer, {"k": "welcome", "p": p, "players": players})
+	_send_to(peer, {"k": "welcome", "p": p, "mode": mode.id, "players": players})
 	_broadcast({"k": "roster", "players": players})
 	roster_changed.emit()
 
@@ -387,6 +401,9 @@ func _on_start(m: Dictionary) -> void:
 	if is_host() or phase != Phase.LOBBY or not (m.get("info") is Dictionary):
 		return
 	var info: Dictionary = m["info"]
+	if not _same(info.get("mode"), mode.id):
+		_fail_with("mode", tr("Anderer Spielmodus als der Host."))
+		return
 	if not _valid_start(info):
 		_fail(tr("Ungueltiger Start (Protokollfehler)."))
 		return
@@ -527,6 +544,18 @@ func _on_snap_chunk(m: Dictionary) -> void:
 	phase = Phase.RUNNING
 	world_replaced.emit(w)
 	resynced.emit(w.tick)
+
+## Typsicherer Vergleich: Fremdwerte (int vs String) duerfen keinen Skriptfehler ausloesen.
+static func _same(a: Variant, b: Variant) -> bool:
+	return typeof(a) == typeof(b) and a == b
+
+static func _mode_label(v: Variant) -> String:
+	return str(v).left(32) if v is String else "?"
+
+func _fail_with(code: String, text: String) -> void:
+	if phase != Phase.FAILED:
+		fail_code = code
+	_fail(text)
 
 func _fail(text: String) -> void:
 	if phase == Phase.FAILED:

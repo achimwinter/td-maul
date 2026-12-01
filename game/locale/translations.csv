@@ -195,3 +195,6 @@ Trifft den nächsten Gegner und vergiftet ihn (Schaden über Zeit).,Trifft den n
 Verlangsamung %d %% für %.1f s,Verlangsamung %d %% für %.1f s,Slow %d %% for %.1f s
 "Gift %d alle 0,5 s für %.1f s","Gift %d alle 0,5 s für %.1f s",Poison %d every 0.5 s for %.1f s
 Stufe %d,Stufe %d,Tier %d
+Anderer Spielmodus als der Host.,Anderer Spielmodus als der Host.,Different game mode than the host.
+Unterschiedliche Spielversion (Protokoll). Bitte beide Seiten neu laden.,Unterschiedliche Spielversion (Protokoll). Bitte beide Seiten neu laden.,Different game version (protocol). Please reload both sides.
+"Anderer Spielmodus (Host: %s, Du: %s). Beide Seiten muessen denselben Modus waehlen.","Anderer Spielmodus (Host: %s, Du: %s). Beide Seiten muessen denselben Modus waehlen.","Different game mode (host: %s, you: %s). Both sides must pick the same mode."

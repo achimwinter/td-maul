@@ -16,7 +16,7 @@ class Rig:
 func _rig() -> Rig:
 	var r := Rig.new()
 	r.hub = LoopbackHub.new(5)
-	var content := SimWorld.content_hash_of(_rules, _shop)
+	var content := ModeRegistry.default_mode().content_hash(_rules, _shop)
 	r.th = r.hub.create_host()
 	r.tc = r.hub.create_client()
 	r.host = LockstepSession.new(r.th, content)
@@ -279,8 +279,8 @@ func test_local_queue_is_bounded() -> void:
 # --- Start-Handshake: Client prueft gegen eigene Daten und validiert die Regeln (#143) ---
 
 func _start_msg(rules: Dictionary, shop: Dictionary) -> Dictionary:
-	return {"k": "start", "info": {"seed": 1, "rules": rules, "shop": shop, "delay": 4, "players": [0, 1],
-		"content": SimWorld.content_hash_of(rules, shop)}}
+	return {"k": "start", "info": {"seed": 1, "rules": rules, "shop": shop, "delay": 4, "players": [0, 1], "mode": "maul",
+		"content": ModeRegistry.default_mode().content_hash(rules, shop)}}
 
 func test_client_rejects_start_with_foreign_content() -> void:
 	# selbstkonsistent (Hash passt zu den mitgeschickten Daten), aber nicht zu den Daten des Clients
@@ -307,7 +307,7 @@ func test_client_rejects_incomplete_or_absurd_rules() -> void:
 	for rules in broken:
 		var r := _rig()
 		# Client mit dem Hash der kaputten Daten: Hash-Pruefung allein wuerde durchgehen
-		r.client._content = SimWorld.content_hash_of(rules, _shop)
+		r.client._content = ModeRegistry.default_mode().content_hash(rules, _shop)
 		_pump(r)
 		_raw(r.th, _start_msg(rules, _shop))
 		_pump(r)
