@@ -29,7 +29,7 @@ func test_enemy_reaches_base_and_hurts() -> void:
 	var secs: int = e.road.size() - 1
 	w.run(secs * SimWorld.TICKS_PER_SECOND)
 	assert_true(not e.alive)
-	assert_eq(w.base_hp, 24)
+	assert_eq(w.base_hp, w.rules["base_hp"] - 1)
 
 func test_hp_grows_exponentially() -> void:
 	var d := WaveDirector.new(_rules()["wave"])
@@ -40,7 +40,7 @@ func test_hp_grows_exponentially() -> void:
 
 func test_wave_spawns_per_road_at_edge() -> void:
 	var w := _world()
-	w.run(200 + 1)  # erste Welle bei Tick 200
+	w.run(int(w.rules["wave"]["first_tick"]) + 1)  # erste Welle
 	assert_eq(w.wave_number(), 1)
 	assert_true(w.enemy_count() >= 4)  # je Straße mindestens der erste Gegner
 	for e in w.entities:

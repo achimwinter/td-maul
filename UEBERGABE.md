@@ -25,10 +25,12 @@ Roguelike-Tower-Defense mit Koop, Godot 4.4 (GDScript), Web-Export auf GitHub Pa
 
 ## 4. In Arbeit / als Nächstes
 - Laufende Rollen: gameplay-engineer (Sim-Issues #37-#43), technical-artist (View-Review-Issues #63-#69), qa-engineer (Balancing-Harness), lead-architect (Netcode-Review). Siehe offene Issues.
-- Danach: game-designer (Balancing aus `docs/balance/REPORT.md`), M5 Phase 2 Audio, M6 Inhalt/Balancing, M7 Release (devops-release: Bundle/Ladezeit, Kartengenerierung im Web #40, Relay-Signaling, Touch, PWA), M8 laut `docs/PLAN.md` (Polish/Stabilisierung).
+- Balancing-Paket v1 (game-designer, Branch `design/balance-v1`): Datenwerte geändert, Doku `docs/design/BALANCE_V1.md` (Tests anpassen, Bot-Runner-Nachmessung, Sim-Vorschläge). Noch NICHT gemessen/gemergt.
+- Danach: M5 Phase 2 Audio, M6 Inhalt/Balancing, M7 Release (devops-release: Bundle/Ladezeit, Kartengenerierung im Web #40, Relay-Signaling, Touch, PWA), M8 laut `docs/PLAN.md` (Polish/Stabilisierung).
 
 ## 5. Offene Entscheidungen / Fragen an PO (Achim)
 - Keine Branch-Protection auf `main` gesetzt (PO wünscht Prozess-Disziplin statt technischer Sperre).
+- Balancing v1: Kill-Gold konstant lassen oder leicht skalieren? Siehe `docs/design/BALANCE_V1.md` (offene Fragen).
 - Spielthema/Setting und Art-Stil noch offen (Voraussetzung für M6; für M2 genügen Platzhalter).
 
 ## 6. Bekannte Fallstricke

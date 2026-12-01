@@ -88,10 +88,10 @@ func test_choose_each_option_effect() -> void:
 	w.pending_choices.append(["dmg_area", "gold_per_sec", "exp_per_sec"])
 	w.submit(ChooseLevelUpCommand.make(0, w.tick, 0, 0))
 	w.step()
-	assert_eq(w.exp_per_sec, 1)
+	assert_eq(w.exp_per_sec, w.rules["levelup"]["options"][0]["amount"])
 	w.submit(ChooseLevelUpCommand.make(0, w.tick, 0, 0))
 	w.step()
-	assert_eq(w.damage_permille("area"), 1250)
+	assert_eq(w.damage_permille("area"), 1200)
 	assert_eq(w.pending_choices.size(), 0)
 	w.submit(ChooseLevelUpCommand.make(0, w.tick, 0, 0))  # nichts offen => ignoriert
 	w.step()
@@ -169,11 +169,11 @@ func test_data_driven_shop_and_levelup() -> void:
 	var w := _world()
 	assert_eq(w.shop_order(), ["single", "area", "gold_gen", "exp_gen"] as Array[String])
 	assert_eq(w.shop_name("single"), "Einzelturm")
-	assert_eq(w.levelup_value("dmg_single"), 25)
+	assert_eq(w.levelup_value("dmg_single"), 20)
 	assert_eq(w.levelup_option("gold_per_sec")["effect"], "gold_per_sec")
 	w.pending_choices = [["dmg_area", "gold_per_sec", "exp_per_sec"]]
 	assert_true(w.choose_levelup(0))
-	assert_eq(w.damage_permille("area"), 1250)
+	assert_eq(w.damage_permille("area"), 1200)
 
 func test_next_wave_tick() -> void:
 	var w := _world()

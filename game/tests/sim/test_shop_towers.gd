@@ -35,7 +35,7 @@ func test_buy_places_building_and_charges() -> void:
 	var c := _beside_road(w, 5)
 	_buy(w, "single", c)
 	w.step()
-	assert_eq(w.gold, 30)
+	assert_eq(w.gold, 50)
 	assert_true(w.building_at(c) is Tower)
 	assert_eq(w.price_of("single"), 23)
 
@@ -45,12 +45,12 @@ func test_invalid_purchases_rejected() -> void:
 	_buy(w, "single", w.map.base, 1)          # Basis
 	_buy(w, "nope", Vector2i(1, 1), 2)        # unbekannt
 	w.step()
-	assert_eq(w.gold, 50)
+	assert_eq(w.gold, 70)
 	var c := _beside_road(w, 5)
 	_buy(w, "single", c, 0)
 	_buy(w, "single", c, 1)                   # belegt
 	w.step()
-	assert_eq(w.gold, 30)
+	assert_eq(w.gold, 50)
 	w.gold = 5
 	_buy(w, "single", _beside_road(w, 9))     # zu teuer
 	w.step()
@@ -91,8 +91,8 @@ func test_area_tower_hits_group() -> void:
 	var far := w.spawn_enemy(0, 100)
 	far.set_road_index(3)
 	w.step()
-	assert_eq(a.hp, 97)
-	assert_eq(b.hp, 97)
+	assert_eq(a.hp, 95)
+	assert_eq(b.hp, 95)
 	assert_eq(far.hp, 100)
 
 func test_tower_kills_and_pays() -> void:
@@ -118,14 +118,14 @@ func test_utilities_generate_after_cooldown() -> void:
 	assert_eq(w.gold, g)
 	w.run(2)
 	assert_eq(w.gold, g + 2)
-	assert_eq(w.exp, 1)
+	assert_eq(w.exp, 2)   # exp_gen amount 2 (Balancing v1)
 
 func test_buy_command_serializes() -> void:
 	var w := _world()
 	var c := Command.from_dict(BuyCommand.make(1, 0, 0, "single", _beside_road(w, 5)).to_dict())
 	w.submit(c)
 	w.step()
-	assert_eq(w.gold, 30)
+	assert_eq(w.gold, 50)
 
 ## Regression #37: Periode == cooldown Ticks (nicht cooldown + 1).
 func test_utility_period_equals_cooldown() -> void:

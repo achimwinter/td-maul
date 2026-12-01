@@ -6,16 +6,16 @@
     "roads": 4,
     "margin": 12
   },
-  "start_gold": 50,
-  "base_hp": 25,
+  "start_gold": 70,
+  "base_hp": 50,
   "wave": {
-    "first_tick": 200,
+    "first_tick": 400,
     "interval_ticks": 600,
     "spawn_gap_ticks": 20,
-    "enemies_base": 5,
-    "extra_every_waves": 5,
+    "enemies_base": 3,
+    "extra_every_waves": 4,
     "hp0": 10,
-    "hp_growth_permille": 1150
+    "hp_growth_permille": 1120
   },
   "enemy": {
     "gold": 2,
@@ -35,10 +35,10 @@
   },
   "levelup": {
     "options": [
-      { "id": "exp_per_sec", "effect": "exp_per_sec", "amount": 1, "divisor": 1, "text": "+{v} EXP pro Sekunde" },
-      { "id": "gold_per_sec", "effect": "gold_per_sec", "amount": 1, "divisor": 1, "text": "+{v} Gold pro Sekunde" },
-      { "id": "dmg_single", "effect": "damage", "mode": "single", "amount": 250, "divisor": 10, "text": "+{v} % Schaden\nEinzelturm" },
-      { "id": "dmg_area", "effect": "damage", "mode": "area", "amount": 250, "divisor": 10, "text": "+{v} % Schaden\nFlächenturm" }
+      { "id": "exp_per_sec", "effect": "exp_per_sec", "amount": 3, "divisor": 1, "text": "+{v} EXP pro Sekunde" },
+      { "id": "gold_per_sec", "effect": "gold_per_sec", "amount": 4, "divisor": 1, "text": "+{v} Gold pro Sekunde" },
+      { "id": "dmg_single", "effect": "damage", "mode": "single", "amount": 200, "divisor": 10, "text": "+{v} % Schaden\nEinzelturm" },
+      { "id": "dmg_area", "effect": "damage", "mode": "area", "amount": 200, "divisor": 10, "text": "+{v} % Schaden\nFlächenturm" }
     ]
   }
 }

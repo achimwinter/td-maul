@@ -1,5 +1,5 @@
 { "id": "area", "name": "Flächenturm", "order": 2,
   "kind": "tower", "mode": "area",
   "cost": 40, "cost_growth_permille": 1150,
-  "damage": 3, "range": 4000, "radius": 1500, "cooldown": 20,
+  "damage": 5, "range": 4000, "radius": 2000, "cooldown": 20,
   "upgrade_cost": 25, "upgrade_growth_permille": 1300 }

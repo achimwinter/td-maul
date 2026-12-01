@@ -21,11 +21,11 @@
 
 ## Annahmen (nicht in der Kernidee festgelegt)
 1. **Endlos-Survival:** Kein Gewinnen; Spiel endet bei Basis-HP 0. Ergebnis = erreichte Welle.
-2. **Basis-HP: 25.** Anzahl Straßen: 4 (Maximum durch die Regel "nicht seitlich benachbart" an der Basis).
-3. **Wellen:** alle 30 s eine neue Welle; je Straße 5 Gegner (+1 je 5 Wellen), 1 s Abstand. Start-HP 10, Wachstum +15 % je Welle.
+2. **Basis-HP: 50** (Balancing v1, vorher 25). Anzahl Straßen: 4 (Maximum durch die Regel "nicht seitlich benachbart" an der Basis).
+3. **Wellen:** alle 30 s eine neue Welle; je Straße 3 Gegner (+1 je 4 Wellen), 1 s Abstand, erste Welle nach 20 s. Start-HP 10, Wachstum +12 % je Welle (Balancing v1, siehe `docs/design/BALANCE_V1.md`).
 4. **Gegner-Belohnung:** 2 Gold, 1 EXP je Gegner (konstant).
 5. **Bauen:** auf beliebigen freien Kacheln außer Straße und Basis; je Kachel ein Gebäude.
-6. **Start:** 50 Gold.
+6. **Start:** 70 Gold (genau 3 Einzeltürme).
 7. **Treffer sofort (Hitscan)**, keine Projektile. Darstellung zeigt nur Effekte.
 8. **Level-up pausiert nicht** die Sim (Lockstep-freundlich); offene Auswahlen sammeln sich in einer Warteschlange.
 9. **Koop:** gemeinsame Basis, gemeinsames Gold/EXP/Level; jeder Spieler darf kaufen/upgraden/wählen (Commands tragen `player_id`).

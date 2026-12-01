@@ -5,10 +5,10 @@ func test_start_with_rules_override() -> void:
 	var r := LevelRunner.new()
 	r.start(5, {"start_gold": 600})
 	assert_eq(r.world.gold, 600)
-	assert_eq(r.world.rules["base_hp"], 25)   # uebrige Regeln unveraendert
+	assert_eq(r.world.rules["base_hp"], Registry.load_json("res://data/rules.json")["base_hp"])   # uebrige Regeln unveraendert
 	var r2 := LevelRunner.new()
 	r2.start(5)
-	assert_eq(r2.world.gold, 50)
+	assert_eq(r2.world.gold, Registry.load_json("res://data/rules.json")["start_gold"])
 	assert_eq(r.world.map.base, r2.world.map.base)   # gleicher Seed => gleiche Karte
 	r.free()
 	r2.free()
