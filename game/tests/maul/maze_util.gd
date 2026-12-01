@@ -13,6 +13,9 @@ static func rules() -> Dictionary:
 	r["map"] = {"width": 40, "height": 40, "zone_radius": 2, "spawn": [2, 2], "goal": [37, 37],
 		"checkpoint_regions": [[4, 24, 14, 36], [24, 3, 36, 14], [4, 12, 16, 20]]}
 	r["wave"]["hp_per_player_permille"] = 0   # Gegnerstaerke je Spielerzahl nur in den eigenen Tests (test_player_scaling)
+	for t in r["enemy_types"]:   # Normaler Gegner: genau 1 Kachel/s (viele Tests rechnen Laufzeit = Weglaenge); Spielwerte: ADR-0024
+		if t["id"] == "normal":
+			t["speed"] = 1000
 	return r
 
 static func shop() -> Dictionary:

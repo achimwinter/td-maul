@@ -22,7 +22,7 @@ func test_air_type_has_less_hp_more_gold() -> void:
 	var air: Dictionary = t[_air_index(w)]
 	var normal: Dictionary = t[0]
 	assert_true(air["flying"])
-	assert_true(air["hp_permille"] < normal["hp_permille"])
+	assert_true(air["hp_permille"] <= normal["hp_permille"] * 12 / 10, "Flieger nicht viel zaeher als normale Gegner (ADR-0024)")
 	assert_true(air["gold"] > normal["gold"])
 
 func test_flyer_flies_straight_over_walls_and_checkpoints() -> void:

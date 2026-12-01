@@ -137,11 +137,12 @@ func test_kill_reward_goes_to_tower_owner_by_type() -> void:
 
 func test_armor_reduces_damage_but_not_below_one() -> void:
 	var w := MazeUtil.world()
-	var e := w.spawn_enemy(2, 1000)   # armored 400 Promille
+	var e := w.spawn_enemy(2, 1000)   # armored (Ruestung aus den Daten)
+	var dealt := 10 * (1000 - e.armor_permille) / 1000
 	e.take_damage(w, 10, 0)
-	assert_eq(e.hp, 1000 - 6)
+	assert_eq(e.hp, 1000 - dealt)
 	e.take_damage(w, 1, 0)
-	assert_eq(e.hp, 1000 - 6 - 1, "mindestens 1 Schaden")
+	assert_eq(e.hp, 1000 - dealt - 1, "mindestens 1 Schaden")
 
 func test_boss_costs_more_lives() -> void:
 	var w := MazeUtil.world()

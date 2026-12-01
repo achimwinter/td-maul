@@ -39,8 +39,8 @@
     "build_ticks": 600,
     "spawn_gap_ticks": 20,
     "hp0": 10,
-    "hp_growth_permille": 1140,
-    "hp_per_player_permille": 300,
+    "hp_growth_permille": 1170,
+    "hp_per_player_permille": 400,
     "cycle": ["normal", "fast", "heavy", "armored", "swarm", "normal", "armored"],
     "boss_every": 10,
     "boss_type": "boss",
@@ -49,12 +49,12 @@
     "win_wave": 50
   },
   "enemy_types": [
-    { "id": "normal", "hp_permille": 1000, "speed": 1000, "gold": 4, "damage": 1, "armor_permille": 0, "count": 10 },
-    { "id": "fast", "hp_permille": 600, "speed": 2000, "gold": 4, "damage": 1, "armor_permille": 0, "count": 10 },
-    { "id": "armored", "hp_permille": 2000, "speed": 800, "gold": 6, "damage": 1, "armor_permille": 400, "count": 8 },
-    { "id": "swarm", "hp_permille": 250, "speed": 1200, "gold": 1, "damage": 1, "armor_permille": 0, "count": 30, "gap_ticks": 8 },
-    { "id": "boss", "hp_permille": 15000, "speed": 600, "gold": 60, "damage": 5, "armor_permille": 200, "count": 1 },
-    { "id": "air", "hp_permille": 500, "speed": 1500, "gold": 10, "damage": 1, "armor_permille": 0, "count": 12, "gap_ticks": 14, "flying": true },
-    { "id": "heavy", "hp_permille": 3500, "speed": 700, "gold": 8, "damage": 1, "armor_permille": 100, "count": 6, "gap_ticks": 28 }
+    { "id": "normal", "hp_permille": 1000, "speed": 1200, "gold": 4, "damage": 1, "armor_permille": 0, "count": 10 },
+    { "id": "fast", "hp_permille": 600, "speed": 2400, "gold": 4, "damage": 1, "armor_permille": 0, "count": 10 },
+    { "id": "armored", "hp_permille": 2000, "speed": 960, "gold": 6, "damage": 1, "armor_permille": 600, "count": 8 },
+    { "id": "swarm", "hp_permille": 250, "speed": 1440, "gold": 1, "damage": 1, "armor_permille": 0, "count": 30, "gap_ticks": 8 },
+    { "id": "boss", "hp_permille": 24000, "speed": 720, "gold": 60, "damage": 5, "armor_permille": 200, "count": 1 },
+    { "id": "air", "hp_permille": 1000, "speed": 1800, "gold": 10, "damage": 1, "armor_permille": 0, "count": 12, "gap_ticks": 14, "flying": true },
+    { "id": "heavy", "hp_permille": 3500, "speed": 840, "gold": 8, "damage": 1, "armor_permille": 300, "count": 6, "gap_ticks": 28 }
   ]
 }

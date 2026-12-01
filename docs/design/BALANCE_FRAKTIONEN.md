@@ -1,6 +1,38 @@
-# Balancing-Kurzlauf je Fraktion (Kaufmodell ADR-0022, Upgrade-Pfade ADR-0023; Issues #66, #76)
+# Balancing-Kurzlauf je Fraktion (Kaufmodell ADR-0022, Upgrade-Pfade ADR-0023, Meisterstufen/Schwierigkeit ADR-0024; Issues #66, #76, #87-#89)
 
 Stand: 2026-12-01. **Alle Werte sind Annahmen (A) und Platzhalter**, zu bestaetigen mit dem PO.
+
+## Schwierigkeit anheben (ADR-0024, Issue #89)
+PO-Feedback: die Schwierigkeit soll steigen. Ziel (laut Auftrag): guter Bot (Maze) solo im Mittel Welle 38-46 von 50, Siege <= 25 %; Zufalls-Bot frueh (Welle 15-25); 4 Spieler pro Kopf etwa so schwer wie Solo.
+
+| Wert | vorher | nachher | Begruendung |
+|---|---|---|---|
+| `wave.hp_growth_permille` | 1140 | 1170 | Hauptstellschraube: Maze-Bot solo Welle 50 (Siege) -> Welle ca. 42 |
+| `wave.hp_per_player_permille` | 300 | 400 | 4 Spieler pro Kopf etwas zu leicht (Maze-Bot Welle 43,5 vs. 41,8 solo) |
+| Geschwindigkeit normal / fast / armored / swarm / boss / air / heavy | 1000 / 2000 / 800 / 1200 / 600 / 1500 / 700 | 1200 / 2400 / 960 / 1440 / 720 / 1800 / 840 | +20 % (weniger Zeit im Turmradius); weitet den Abstand Maze- zu Zufalls-Bot |
+| Ruestung armored / heavy | 400 / 100 | 600 / 300 | schwache Treffer (Zufalls-Bot, niedrige Stufen) verpuffen; magische Tuerme umgehen sie |
+| Boss-HP (`hp_permille`) | 15000 | 24000 | Boss-Wellen (10/20/30/40/50) als Haertetest |
+| Flieger-HP (`hp_permille`) | 500 | 1000 | Luftwellen (5/15/25/35/45) waren die leichteste Welle; nicht mehr schwaecher als normale Gegner |
+| `start_gold`, Kill-Gold, Rundenbonus, `air_every`, `boss_every` | - | unveraendert | Wirtschaft nicht gekuerzt, damit Meisterstufen (Gold-Senke) erreichbar bleiben |
+
+Messung: Maze-/Zufalls-Bot, 3 Seeds (1000-1002), 90 Min, Karte 26x26. Vor-/Nach-Sweep (Elfen solo, nur `hp_growth_permille`): 1140 -> Welle 50 (3/3 Siege); 1150 -> 50 (1 Sieg); 1170 -> 45; 1190 -> 40; 1210 -> 36 (Zufalls-Bot 39 / 35 / 31 / 25). Reines HP-Wachstum drueckt beide Bots fast gleich; erst Geschwindigkeit/Ruestung/Boss/Flieger weiten den Abstand (Elfen solo: 1160 mit Paket -> Maze 45, Zufall 25).
+
+### Ergebnis nachher (Spielwerte), Maze-/Zufalls-Bot, 3 Seeds
+| Fraktion | Spieler | Maze: Welle med (min-max) | Siege | Zufall: Welle med (min-max) | Verlust Flieger-Wellen (Maze, Summe) |
+|---|---|---|---|---|---|
+| Elfen | 1 | 42 (42-45) | 0/3 | 25 (25-25) | 25 |
+| Menschen | 1 | 40 (38-40) | 0/3 | 5 (5-21) | 27 |
+| Orks | 1 | 41 (40-45) | 0/3 | 25 (15-31) | 23 |
+| Untote | 1 | 44 (39-45) | 0/3 | 25 (25-35) | 29 |
+| Elfen | 4 | 45 (43-45) | 0/3 | 39 (35-39) | 161 |
+| Menschen | 4 | 40 (39-40) | 0/3 | 32 (28-39) | 68 |
+| Orks | 4 | 45 (45-45) | 0/3 | 35 (30-39) | 33 |
+| Untote | 4 | 44 (43-45) | 0/3 | 40 (40-42) | 141 |
+
+Mittel Maze-Bot solo 41,8 (Soll 38-46, keine Siege = unter 25 %), 4 Spieler 43,5. Zufalls-Bot solo Median 25 (Ziel 15-25; Menschen-Ausreisser Welle 5 mit einem Seed, vorher 7). **Nicht erreicht:** Zufalls-Bot im Koop (4 Spieler) kommt bis Welle 32-40, weil vier Spieler vier Mal so viel Gold zufaellig ausgeben; Zufalls-Bots sind dort kein Massstab. Kein Fraktions-Ausreisser: Maze-Bot 40-44 solo. Orks/Untote-Flugabwehr unveraendert (Verluste in Flieger-Wellen 23-29 ueber 3 Seeds; Tod in Luftwelle 45 kommt vor, gewollt als Haertetest); die Verluste im Koop (Elfen 161, Untote 141) zeigen, dass Luftwellen dort ueber das Spielende entscheiden: Kandidat fuer eine Luft-Anpassung nach PO-Playtest. Der Bot nutzt Meisterstufen praktisch nie (er verbessert die niedrigste Stufe zuerst, Freischaltung Welle 18+/Kills); menschliche Spieler mit Meisterstufen sind staerker als der Bot: Werte eher zu leicht als zu schwer einschaetzen.
+
+## Meisterstufen 6-8 (ADR-0024, Issue #87)
+Pro Pfad drei Stufen, Kosten 4,0 / 5,8 / 8,5 x Kaufpreis plus EW-Untergrenze (Grenze 0,95 / 0,90 / 0,85, Schaden wird im Generator auf EW-Gewinn je Gold ca. 0,55 / 0,50 / 0,45 des Neukaufs kalibriert). Freischaltung Stufe 6/7/8: Welle 18/26/34 und Kills mit dem Turm 12/30/60 (Einzelturm; Flaeche x1,6, Slow x0,4, Spezial x0,8). Gesamtkosten bis Stufe 8 etwa 480-2300 Gold je Turm (Mittel ca. 1300; Neukauf 20-45). EW relativ zu Stufe 5: Stufe 8 etwa 1,5-4,6x, jedes Upgrade <= 0,95 des Neukaufs je Gold (Test `test_upgrade_balance`). Volle Tabelle: `godot --headless --path game -s tools/upgrade_report.gd`.
 
 ## Kosten-Balance der Upgrades (G1/G3)
 **Kennzahl Effektwert (EW)** (`game/tools/tower_value.gd`, Spiegel im Generator): effektiver Schaden/s inkl. Streuung/Kette, Gift, Rüstungsdurchschlag, Luftfaehigkeit (x1,2) und Luftbonus, Hinrichtung, Kopfgeld, Reichweite; Slow zaehlt als Unterstuetzung (40 EW je 100 % bei voller Abdeckung). **EW-Gewinn je Gold** eines Upgrades wird mit dem EW je Gold des Neukaufs (Stufe 1 desselben Typs) verglichen (relativ: 1,00 = gleich effizient).
@@ -30,7 +62,7 @@ Bot (`game/tools/bot.gd`: kaufen, platzieren, verbessern, verkaufen; Pfadwahl al
 | `wave.hp_per_player_permille` (neu, optional) | - | 300 (= +30 % HP je Zusatzspieler, 4 Spieler: x1,9) | 4 Spieler hatten viermal so viel Gold bei gleichen Gegnern; saubere Datenregel (Roster steht vor Tick 0, kein neuer Zustand) |
 | `start_gold`, `hp_growth_permille`, Kill-Gold, Rundenbonus | 120 / 1140 | unveraendert | Maze-Bot gewinnt weiter knapp, Zufalls-Bot verliert teils |
 
-## Ergebnis Solo (1 Spieler), nachher
+## Ergebnis Solo (1 Spieler), Stand G3 (vor ADR-0024)
 | Fraktion | Strategie | Seeds | Welle med | min | max | Kills med | Leben med | Tuerme med | Weglaenge med | Siege | Limit erreicht | Gold vor Welle med | Gold letztes Drittel med | Verlust in Flieger-Wellen |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | elves | maze | 3 | 50 | 50 | 50 | 520 | 25 | 148 | 230 | 3 | 0 | 26 | 36 | 7 |
@@ -42,7 +74,7 @@ Bot (`game/tools/bot.gd`: kaufen, platzieren, verbessern, verkaufen; Pfadwahl al
 | undead | maze | 3 | 50 | 50 | 50 | 516 | 26 | 148 | 218 | 2 | 1 | 24 | 40 | 14 |
 | undead | random | 3 | 50 | 48 | 50 | 496 | 0 | 256 | 156 | 1 | 0 | 5 | 7 | 25 |
 
-## Ergebnis Koop (4 Spieler, gleiche Fraktion, gemeinsames Maze, +30 % HP je Zusatzspieler), nachher
+## Ergebnis Koop (4 Spieler), Stand G3 (vor ADR-0024, +30 % HP je Zusatzspieler)
 | Fraktion | Strategie | Seeds | Welle med | min | max | Kills med | Leben med | Tuerme med | Weglaenge med | Siege | Limit erreicht | Gold vor Welle med | Gold letztes Drittel med | Verlust in Flieger-Wellen |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | elves | maze | 3 | 50 | 50 | 50 | 519 | 28 | 232 | 336 | 3 | 0 | 24 | 34 | 7 |
