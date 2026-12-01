@@ -1,1 +1,1 @@
-{"id": "slow_3", "name": "Frostturm III", "order": 32, "kind": "tower", "mode": "slow", "type": "slow", "tier": 3, "buyable": false, "cost": 180, "damage": 12, "range": 3500, "radius": 0, "cooldown": 12, "slow_permille": 600, "slow_ticks": 60}
+{"id": "slow_3", "name": "Frostturm III", "order": 32, "kind": "tower", "mode": "slow", "type": "slow", "tier": 3, "buyable": false, "cost": 180, "damage": 12, "range": 3500, "radius": 0, "cooldown": 12, "slow_permille": 600, "slow_ticks": 60, "targets": "both"}

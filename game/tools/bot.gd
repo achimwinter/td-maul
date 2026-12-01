@@ -110,12 +110,18 @@ func _best_to_keep(p: int) -> Vector2i:
 	for b in world.buildings:
 		if b.alive and b.owner_id == p and not world.drawn[p].has(b.id):
 			have[b.def_id] = int(have.get(b.def_id, 0)) + 1
+	var has_air := false   # Luftziel-Turm vorhanden? Sonst bevorzugt behalten (Flieger-Wellen)
+	for b in world.buildings:
+		if b.alive and b.owner_id == p and not world.drawn[p].has(b.id) and (b as Tower).targets == "both":
+			has_air = true
 	var best := Vector2i(-1, -1)
 	var best_n := -1
 	for id in world.drawn[p]:
 		var b := world.get_entity(id) as Building
 		if b != null and b.alive:
 			var n: int = have.get(b.def_id, 0)
+			if not has_air and (b as Tower).targets == "both":
+				n += 100
 			if n > best_n:
 				best_n = n
 				best = b.cell

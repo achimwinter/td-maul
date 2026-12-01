@@ -22,3 +22,13 @@ func test_every_shop_item_has_description() -> void:
 	for id in shop:
 		assert_true(ItemInfo.role_text(shop[id]) != "", id)
 		assert_true(ItemInfo.stat_line(shop[id]) != "" or shop[id]["mode"] == "stone", id)
+
+func test_target_kind_shown_in_tooltip_and_stats() -> void:
+	var shop := Registry.load_dir("res://data/maul/shop")
+	assert_ne(ItemInfo.targets_text("both"), ItemInfo.targets_text("ground"))
+	assert_true(ItemInfo.stat_line(shop["single"]).contains(ItemInfo.targets_text("both")))
+	assert_true(ItemInfo.stat_line(shop["area"]).contains(ItemInfo.targets_text("ground")))
+	var w := MazeUtil.world()
+	w.try_build(0, "stone", Vector2i(20, 20))
+	var t := Tower.new(shop["single"], Vector2i(21, 20), 0)
+	assert_true(ItemInfo.building_stats(t).contains(ItemInfo.targets_text("both")))

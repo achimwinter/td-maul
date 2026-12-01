@@ -126,6 +126,7 @@ const _RULE_INTS := {
 const _TYPE_INTS := {"hp_permille": [1, Fx.SAT], "speed": [1, 1 << 20], "gold": [0, Fx.SAT], "damage": [0, Fx.SAT],
 	"armor_permille": [0, 999], "count": [1, 100000]}
 const _SHOP_INTS := ["cost", "cooldown"]
+const _SHOP_TARGETS := ["ground", "both"]
 const _SHOP_MODES := ["single", "area", "slow", "poison", "stone"]
 ## Optionale Turm-Effektwerte mit Bereich (Verlangsamung, Gift).
 const _SHOP_OPT_INTS := {"slow_permille": [0, 900], "slow_ticks": [0, 1 << 16], "poison_dmg": [0, Fx.SAT], "poison_ticks": [0, 1 << 16]}
@@ -196,7 +197,20 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 				return "rules.enemy_types.%s.%s ausserhalb [%d, %d]" % [t["id"], k, _TYPE_INTS[k][0], _TYPE_INTS[k][1]]
 		if t.has("gap_ticks") and not (t["gap_ticks"] is int and t["gap_ticks"] >= 0 and t["gap_ticks"] <= 1 << 20):
 			return "rules.enemy_types.%s.gap_ticks ungueltig" % t["id"]
+	for t in types:
+		if t.has("flying") and not t["flying"] is bool:
+			return "rules.enemy_types.%s.flying kein bool" % t["id"]
 	var w: Dictionary = p_rules["wave"]
+	if w.has("air_every"):
+		if not (w["air_every"] is int and w["air_every"] >= 0 and w["air_every"] <= 1 << 20):
+			return "rules.wave.air_every ungueltig"
+		if w["air_every"] > 0:
+			var air_ok := false
+			for t in types:
+				if t["id"] == w.get("air_type") and t.get("flying", false) == true:
+					air_ok = true
+			if not air_ok:
+				return "rules.wave.air_type: kein fliegender Typ"
 	var cyc = w.get("cycle")
 	if not (cyc is Array and not cyc.is_empty() and cyc.size() <= 64):
 		return "rules.wave.cycle fehlt"
@@ -218,6 +232,8 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 		if not (sd.get("type") is String and sd["type"] != "" and sd["type"].length() <= 32 and sd.get("tier") is int
 				and sd["tier"] >= 1 and sd["tier"] <= 9 and sd.get("buyable") is bool):
 			return "shop.%s: type/tier/buyable fehlen" % id
+		if sd.has("targets") and not (sd["targets"] is String and sd["targets"] in _SHOP_TARGETS):
+			return "shop.%s.targets ungueltig (ground|both)" % id
 		for k in _SHOP_OPT_INTS:
 			if sd.has(k) and not (sd[k] is int and sd[k] >= _SHOP_OPT_INTS[k][0] and sd[k] <= _SHOP_OPT_INTS[k][1]):
 				return "shop.%s.%s ungueltig" % [id, k]
@@ -299,7 +315,7 @@ func _build_check(player: int, item_id: String, cell: Vector2i, dry := false, fr
 	if not from_hand and golds[player] < def["cost"]:
 		return "gold"
 	for e in enemies:
-		if e.alive and (e.cur == cell or e.nxt == cell):
+		if e.alive and not e.flying and (e.cur == cell or e.nxt == cell):
 			return "enemy"
 	if dry:
 		return "" if map.can_block(cell, _fields_ok) else "blocked"
@@ -325,7 +341,7 @@ func in_build_phase() -> bool:
 ## aus sein aktuelles Teilziel verlieren.
 func _fields_ok(f: Array[PackedInt32Array]) -> bool:
 	for e in enemies:
-		if e.alive and MapDef.field_in(f, e.leg, e.nxt, map.width) < 0:
+		if e.alive and not e.flying and MapDef.field_in(f, e.leg, e.nxt, map.width) < 0:
 			return false
 	return true
 
@@ -708,7 +724,7 @@ func _cell_of(x: int, y: int) -> int:
 
 ## Nächster lebender Gegner im Radius (Fixed-Point); bei Gleichstand gewinnt die kleinste id.
 ## Gültig in Phase 2 des Ticks (Raster steht).
-func nearest_enemy(x: int, y: int, radius: int) -> Enemy:
+func nearest_enemy(x: int, y: int, radius: int, air_ok := true) -> Enemy:
 	var best: Enemy = null
 	var best_d2 := radius * radius + 1
 	var x0 := clampi((x - radius) / GRID_CELL, 0, _grid_w - 1)
@@ -719,7 +735,7 @@ func nearest_enemy(x: int, y: int, radius: int) -> Enemy:
 		var row := cy * _grid_w
 		for k in range(_grid_start[row + x0], _grid_start[row + x1 + 1]):  # Zellen einer Zeile liegen zusammenhängend
 			var e: Enemy = _grid_items[k]
-			if not e.alive:
+			if not e.alive or (e.flying and not air_ok):
 				continue
 			var dx := e.x - x
 			var dy := e.y - y
@@ -730,7 +746,7 @@ func nearest_enemy(x: int, y: int, radius: int) -> Enemy:
 	return best
 
 ## Alle lebenden Gegner im Kreis (inkl. Rand). Reihenfolge unspezifiziert (Aufrufer darf nur kommutativ wirken).
-func enemies_in_radius(x: int, y: int, radius: int) -> Array[Enemy]:
+func enemies_in_radius(x: int, y: int, radius: int, air_ok := true) -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	var r2 := radius * radius
 	var x0 := clampi((x - radius) / GRID_CELL, 0, _grid_w - 1)
@@ -741,7 +757,7 @@ func enemies_in_radius(x: int, y: int, radius: int) -> Array[Enemy]:
 		var row := cy * _grid_w
 		for k in range(_grid_start[row + x0], _grid_start[row + x1 + 1]):
 			var e: Enemy = _grid_items[k]
-			if e.alive:
+			if e.alive and (air_ok or not e.flying):
 				var dx := e.x - x
 				var dy := e.y - y
 				if dx * dx + dy * dy <= r2:
@@ -960,7 +976,7 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 	return ""
 
 ## Karten-abhaengige Pruefung (Kachelindizes, Nachbarschaft), nach `setup` der Karte.
-static func _map_error(d: Dictionary, m: MapDef) -> String:
+static func _map_error(d: Dictionary, m: MapDef, p_rules: Dictionary) -> String:
 	var cells := {}
 	for ed in d["entities"]:
 		match ed["kind"]:
@@ -971,6 +987,10 @@ static func _map_error(d: Dictionary, m: MapDef) -> String:
 					return "Gegner ausserhalb der Karte/Nachbarschaft"
 				if ed["leg"] >= m.leg_count():
 					return "Gegner mit ungueltiger Teilstrecke"
+				if p_rules.get("enemy_types", [{}])[ed["ti"]].get("flying", false):   # Flieger: Position liegt im Feld, cur = Kachel darunter
+					if not (ed["x"] < m.width * Fx.ONE and ed["y"] < m.height * Fx.ONE and ed["x"] / Fx.ONE == cur.x
+							and ed["y"] / Fx.ONE == cur.y and cur == nxt):
+						return "Flieger: Position passt nicht zur Kachel"
 			"wave_director":
 				pass
 			_:
@@ -1001,7 +1021,7 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 	if not w.setup(p_rules, p_shop):   # erzeugt Karte (Checkpoints deterministisch aus dem Seed)
 		push_warning("Snapshot abgelehnt: ungueltige Daten")
 		return null
-	err = _map_error(d, w.map)
+	err = _map_error(d, w.map, p_rules)
 	if err != "":
 		push_warning("Snapshot abgelehnt: " + err)
 		return null
@@ -1073,7 +1093,7 @@ static func _path_error(w: SimWorld) -> String:
 	if not w.map.path_exists():
 		return "Weg Spawn -> Checkpoints -> Ziel versperrt"
 	for e in w.enemies:
-		if not e.alive:
+		if not e.alive or e.flying:
 			continue
 		if w.map.is_solid(e.cur) or w.map.is_solid(e.nxt):
 			return "Gegner auf einer Turmkachel"

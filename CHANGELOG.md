@@ -3,6 +3,7 @@
 Alle spielerrelevanten Änderungen. Format: Keep a Changelog.
 
 ## [Unreleased]
+- TD Maul (Flieger): Jede 5. Welle fliegt: Flieger ignorieren Mauern, Türme und Felsen, fliegen Luftlinie über die Checkpoints zum Ziel, haben weniger HP, geben mehr Gold. Türme haben jetzt eine Zielart (nur Boden oder Boden und Luft, im Tooltip sichtbar): Einzelziel und Frost treffen Flieger, Fläche und Gift nicht.
 - TD Maul (Karte): kleineres Feld (26x26) mit natürlichen Felsen (Mauern mit Engstellen und Brocken, pro Seed anders). Felsen sind unbebaubar und für Gegner undurchlaufbar; der Weg zum Ziel bleibt immer frei.
 - TD Maul (Oekonomie): Gold je Kill steigt mit der Welle der Gegner, zusätzlich gibt es nach jeder abgeschlossenen Runde einen Rundenbonus (wächst mit der Welle). Werte in `rules.economy`.
 - Intern (ADR-0019, Migration zu zwei Spielmodi): Pfade nach `sim_maul/` usw., `GameMode`/`SimBase`/`ModeRegistry`, Netz-Handshake mit Spielmodus (`PROTO` 2: alte Clients werden sauber abgelehnt, Spielversion muss auf beiden Seiten gleich sein).

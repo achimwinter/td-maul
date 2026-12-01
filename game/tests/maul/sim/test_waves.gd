@@ -59,12 +59,12 @@ func test_hp_saturates_instead_of_overflowing() -> void:
 		prev = hp
 	assert_eq(d.hp_for_wave(599), WaveDirector.MAX_HP)
 
-func test_type_schedule_cycle_and_boss_every_10th() -> void:
+func test_type_schedule_cycle_air_every_5th_and_boss_every_10th() -> void:
 	var d := WaveDirector.new(_cfg(), _types())
 	var names: Array[String] = []
 	for n in 12:
 		names.append(_types()[d.type_for_wave(n)]["id"])
-	assert_eq(names, ["normal", "fast", "armored", "swarm", "normal", "fast", "armored", "swarm", "normal", "boss", "armored", "swarm"])
+	assert_eq(names, ["normal", "fast", "armored", "swarm", "air", "fast", "armored", "swarm", "normal", "boss", "armored", "swarm"])
 	assert_true(d.is_boss_wave(9) and d.is_boss_wave(19) and not d.is_boss_wave(10))
 
 func test_build_phase_then_wave_then_build_phase() -> void:
