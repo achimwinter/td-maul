@@ -19,7 +19,7 @@ jobs:
     container:
       image: barichello/godot-ci:4.4
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Projekt importieren
         run: cd game && godot --headless --import || true
       - name: Bot-Laeufe
@@ -33,7 +33,7 @@ jobs:
             --csv=../balance-out/runs.csv --md=../balance-out/summary.md 2>&1 | tee ../balance-out/log.txt
           if grep -q 'SCRIPT ERROR' ../balance-out/log.txt; then echo 'Skriptfehler'; exit 1; fi
           cat ../balance-out/summary.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: balance
           path: balance-out/

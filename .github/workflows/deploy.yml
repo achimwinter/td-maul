@@ -9,30 +9,30 @@ permissions:
   pages: write
   id-token: write
 
+# Ein Deploy zugleich, ein laufender wird nie abgebrochen (halber Pages-Deploy);
+# bei schnellen Merges bleibt nur der neueste wartende Lauf uebrig, so deployt nie ein aelterer Stand nach.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   export-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     container:
       image: barichello/godot-ci:4.4
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Export-Templates einrichten
-        run: |
-          mkdir -p "$HOME/.local/share/godot" "$HOME/.config/godot"
-          cp -r /root/.local/share/godot/export_templates "$HOME/.local/share/godot/"
-          ls "$HOME/.local/share/godot/export_templates"/*
+      - uses: actions/checkout@v7
+      # Gate: schlagen Tests oder ein SCRIPT ERROR fehl, laeuft der Export/Deploy nicht.
+      - uses: ./.github/actions/run-tests
       - name: Web-Export
         run: ./tools/web/build.sh release
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: build
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

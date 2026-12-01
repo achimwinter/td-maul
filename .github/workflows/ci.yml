@@ -3,28 +3,18 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-and-export:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     container:
       image: barichello/godot-ci:4.4
     steps:
-      - uses: actions/checkout@v4
-      - name: Export-Templates einrichten
-        run: |
-          mkdir -p "$HOME/.local/share/godot" "$HOME/.config/godot"
-          cp -r /root/.local/share/godot/export_templates "$HOME/.local/share/godot/"
-      - name: Projekt importieren
-        run: cd game && godot --headless --import || true
-      - name: Tests (falls vorhanden)
-        shell: bash
-        run: |
-          if [ -f game/tests/run_tests.gd ]; then
-            cd game && godot --headless --path . -s tests/run_tests.gd 2>&1 | tee ../test.log
-            test ${PIPESTATUS[0]} -eq 0
-            if grep -q 'SCRIPT ERROR' ../test.log; then echo 'Skriptfehler im Testlauf'; exit 1; fi
-          else
-            echo "Noch keine Tests vorhanden (wird ab M1 Pflicht)."
-          fi
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/run-tests
       - name: Web-Export Smoke (Build-ID, Shell, OG-Bild)
         run: ./tools/web/build.sh release
