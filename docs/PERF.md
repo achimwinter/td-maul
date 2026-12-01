@@ -56,3 +56,18 @@ Der PO hoerte mit 100 ms noch Aussetzer. Test mit Dauer-Last je Frame (zusaetzli
   Akzeptiert und dokumentiert (SFX bis ca. 200 ms spaeter; UI-Klicks sind davon am ehesten spuerbar).
 - Musik-Dekodierung: nativ gemessen (Mix von `AudioStreamPlayback`): calm_loop.ogg 1,35 us je ms Audio (0,14 % CPU), wind_loop.ogg 0,5 us/ms.
   Auch bei 5x Wasm-Faktor <1 % => Vorbis-Dekodierung ist KEINE Ursache; Vorab-Dekodieren als WAV wuerde +4,4 MB Download bringen und wurde verworfen.
+
+## Nachtrag: Pegelschwankung und WSLg-Fallstrick (PO: "Musik wird lauter/leiser")
+- **WSLg-Ton:** Alle bisherigen Messlaeufe liefen mit headless Chrome OHNE `--mute-audio`; WSLg leitete deren Ton an den Windows-Ausgang des PO
+  (Erklaerung fuer "Ton laeuft trotz Musik aus" und teils wechselnde Lautstaerke). Seit `tools/web/chrome.mjs` (siehe docs/RELEASE.md) laufen alle
+  Browser stumm. Die Stall-Tabelle oben wurde stumm neu erhoben: 15 ms: 0/136/101/59 Unterlaeufe bei 0/40/60/100 ms Last, 200 ms: 0/0/0/42 - gleiche
+  Aussage; nur die 227 Unterlaeufe bei Last 0 (15 ms) traten mit parallelen Laeufen auf und sind in der stummen Wiederholung weg.
+- **Gefundener Asset-Fehler:** `wind_loop.ogg` war durch einen instabilen Tiefpass (Grenzfrequenz bis -100 Hz => Ueberlauf) praktisch stumm
+  (nur 4532 von 882000 Samples ungleich 0) mit einem Knall bei 35,7 s - alle 40 s ein lautes Rauschen. Neu erzeugt (Cutoff >= 120 Hz, sanftere
+  Modulation), `AMBIENCE_DB` -2 -> -10 (ca. -35 dBFS RMS).
+- **Musik-Pegel:** `calm_loop.ogg` schwankte im 1-s-RMS um 2,3 dB (Akkordwechsel/Bass). `tools/audio/gen_audio.py` glaettet die Huellkurve offline
+  (`level()`, zirkulaer, kein Laufzeit-Effekt): 0,8 dB; Spitzenpegel unveraendert. Test `test_music_levels.gd` (RMS-Spreizung < 1,5 dB, Wind ohne Ausfall).
+- **Kein Pumpen durch SFX:** SFX liegen auf dem eigenen Bus; Pegel des Musik-Busses mit/ohne Dauer-SFX (`SPAM=1 AUDIO=1 STALLS=0 SECS=45 tools/web/perf.mjs`,
+  1-s-Spitzenpegel, ohne Seed-Effekt): 4,8 dB vs 5,1 dB (beides Eigenstruktur der Musik), nach der Glaettung 3,2 dB. Keine Bus-Effekte (Kompressor/Limiter) im Projekt,
+  keine Tweens ausser dem 3-s-Fade-in beim Entsperren; das Sicherheitsnetz in `Audio._process` startet nur gestoppte Loops neu (kein Lautstaerkesprung).
+- Nur der PO kann hoeren, ob das An-/Abschwellen weg ist; ein weiterer moeglicher Faktor ist Windows/Brave (44,1/48 kHz-Resampling im Browser, nicht messbar in WSL).

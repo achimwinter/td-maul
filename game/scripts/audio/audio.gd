@@ -13,8 +13,9 @@ const MUSIC_PATH := "res://assets/audio/music/calm_loop.ogg"
 const AMBIENCE_PATH := "res://assets/audio/music/wind_loop.ogg"
 ## Die generierte Musik ist leise (Mittel ca. -19 dBFS, Wind ca. -38 dBFS); frueher -2/-10 dB bei Music-Bus 0,5
 ## ergab im Browser praktisch Stille. Spitzen bleiben mit +4 dB bei ca. -2 dBFS.
+## Wind (neu erzeugt, vorher war die Datei durch einen instabilen Filter fast stumm mit einem Knall): ca. -26 dBFS RMS -> mit -10 dB ca. -36.
 const MUSIC_DB := 4.0
-const AMBIENCE_DB := -2.0
+const AMBIENCE_DB := -10.0
 const BUSES := ["Master", "Music", "SFX"]
 
 var _pool: Array[AudioStreamPlayer] = []

@@ -148,6 +148,24 @@ def add_wrap(buf, start, x):
     np.add.at(buf, idx, x)
 
 
+def _circ_ma(a, n):
+    """Gleitender Mittelwert (zentriert, zirkulaer: Loop-Naht bleibt stetig)."""
+    ext = np.concatenate([a[-n:], a, a[:n]])
+    c = np.cumsum(np.concatenate([[0.0], ext]))
+    out = (c[n:] - c[:-n]) / n
+    start = n - n // 2
+    return out[start:start + len(a)]
+
+
+def level(x, win=0.5, smooth=0.25, lim=(0.5, 2.0)):
+    """Statischer Pegelglaetter (offline, keine Laufzeitkosten): gleicht die RMS-Huellkurve an. Die Musik schwankte von Sekunde zu
+    Sekunde um 2,3 dB (Akkordwechsel/Bass), das klang wie An-/Abschwellen; danach 0,8 dB. Spitzenpegel bleibt gleich."""
+    env = np.sqrt(_circ_ma(x ** 2, int(SR * win)))
+    gain = np.clip(np.mean(env) / np.maximum(env, 1e-6), *lim)
+    y = x * _circ_ma(gain, int(SR * smooth))
+    return y * (np.max(np.abs(x)) / np.max(np.abs(y)))
+
+
 def music(bars=16, bpm=64):
     beat = 60.0 / bpm
     bar = 4 * beat
@@ -176,7 +194,7 @@ def music(bars=16, bpm=64):
                 if lrng.random() < (0.85 if b >= 4 else 1.0):
                     m = chord[(k * 2 + b) % 3] + 12 * int(lrng.integers(1, 3))
                     add_wrap(buf, start + int(SR * beat * k / 2), note(hz(m), 1.4, 0.35, "bell") * 0.16)
-    return norm(buf, 0.5)
+    return level(norm(buf, 0.5))
 
 
 def ambience(dur=40.0, fade=3.0):
@@ -185,8 +203,9 @@ def ambience(dur=40.0, fade=3.0):
     x = rng.uniform(-1, 1, n)
     t = np.arange(n) / SR
     cutoff = 450 + 350 * np.sin(2 * np.pi * t / 13.0) + 200 * np.sin(2 * np.pi * t / 5.3 + 1.0)
+    cutoff = np.maximum(cutoff, 120.0)   # war bis -100 Hz => instabiler Filter (Ueberlauf), Datei war fast stumm mit einem Knall
     y = lowpass(x, cutoff)
-    y *= 0.7 + 0.3 * np.sin(2 * np.pi * t / 9.0 + 2.0)
+    y *= 0.85 + 0.15 * np.sin(2 * np.pi * t / 9.0 + 2.0)   # sanfter: kein hoerbares An-/Abschwellen
     f = int(SR * fade)
     # Loop-Bild: [0 .. dur): Mitte unverändert, Anfang = Kopf + Schwanz (überblendet)
     out = y[:int(SR * dur)].copy()
