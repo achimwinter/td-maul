@@ -420,3 +420,12 @@ Seelenjäger V,Seelenjäger V,Soul hunter V
 Wähle einen Spezialisierungspfad (A oder B).,Wähle einen Spezialisierungspfad (A oder B).,Choose a specialization path (A or B).
 Pfad %s: %s (%d Gold),Pfad %s: %s (%d Gold),Path %s: %s (%d gold)
 Pfadwahl ist dauerhaft.,Pfadwahl ist dauerhaft.,The path choice is permanent.
+Boden + Luft,Boden + Luft,Ground + air
+Nur Boden,Nur Boden,Ground only
+Stufe %d Pfad %s: greift jetzt auch Luft an,Stufe %d Pfad %s: greift jetzt auch Luft an,Tier %d path %s: now also attacks air
+Stufe %d: greift jetzt auch Luft an,Stufe %d: greift jetzt auch Luft an,Tier %d: now also attacks air
+Ziele: %s → %s,Ziele: %s → %s,Targets: %s → %s
+Stufe 2: %d Gold,Stufe 2: %d Gold,Tier 2: %d gold
+Pfad %s (%s): %s Gold,Pfad %s (%s): %s Gold,Path %s (%s): %s gold
+ab Stufe %d auch Luft,ab Stufe %d auch Luft,also air from tier %d
+Stufe %d · Pfad %s,Stufe %d · Pfad %s,Tier %d · path %s

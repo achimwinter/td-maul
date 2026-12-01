@@ -27,6 +27,7 @@ var _sel_row: HBoxContainer
 var _sel_label: Label
 var _sell_btn: Button
 var _upgrade_btn: Button
+var _sel_air: TextureRect     # Symbol "greift Luft an" neben dem Namen des gewaehlten Turms
 var _upgrade_btn2: Button   # zweite Option bei der Pfadwahl (Pfad B)
 var _cards_sig := ""
 var _card_ids: Array[String] = []     ## Reihenfolge der Shop-Knoepfe (Tasten 1..n)
@@ -191,18 +192,21 @@ func _build_shop(root: Control) -> void:
 	vb.add_child(_sel_row)
 	_sel_label = _label("", "Big")
 	_sel_row.add_child(_sel_label)
+	_sel_air = AirIcon.make_rect(22.0)
+	_sel_air.visible = false
+	_sel_row.add_child(_sel_air)
 	_upgrade_btn = Button.new()
 	_upgrade_btn.theme_type_variation = "Primary"
-	_upgrade_btn.custom_minimum_size = Vector2(190, 44)
+	_upgrade_btn.custom_minimum_size = Vector2(230, 54)
 	_upgrade_btn.pressed.connect(upgrade_selected.bind(0))
 	_sel_row.add_child(_upgrade_btn)
 	_upgrade_btn2 = Button.new()
 	_upgrade_btn2.theme_type_variation = "Primary"
-	_upgrade_btn2.custom_minimum_size = Vector2(190, 44)
+	_upgrade_btn2.custom_minimum_size = Vector2(230, 54)
 	_upgrade_btn2.pressed.connect(upgrade_selected.bind(1))
 	_sel_row.add_child(_upgrade_btn2)
 	_sell_btn = Button.new()
-	_sell_btn.custom_minimum_size = Vector2(190, 44)
+	_sell_btn.custom_minimum_size = Vector2(230, 54)
 	_sell_btn.pressed.connect(sell_selected)
 	_sel_row.add_child(_sell_btn)
 	var hb := HFlowContainer.new()   # bei schmalem Fenster (Hochformat) in mehrere Zeilen umbrechen
@@ -232,6 +236,12 @@ func _refresh_cards(w: SimWorld) -> void:
 		b.icon = TowerLook.icon(w.shop_defs[id])
 		b.add_theme_color_override("icon_normal_color", TowerLook.body_mod(w.shop_defs[id]))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if w.shop_defs[id].get("targets", "ground") == "both" and w.shop_defs[id]["mode"] != "stone":
+			var air := AirIcon.make_rect(18.0)   # Symbol "greift Luft an" oben rechts am Knopf
+			air.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			air.position = Vector2(-22, 3)
+			air.size = Vector2(18, 18)
+			b.add_child(air)
 		b.pressed.connect(_on_shop_pressed.bind(id))
 		_shop_row.add_child(b)
 		_shop_btns[id] = b
@@ -425,6 +435,8 @@ func _process(delta: float) -> void:
 		var b: Button = _shop_btns[id]
 		var price := w.price_of(id)
 		b.text = tr("[%d] %s\n%d Gold") % [int(b.get_meta("index")) + 1, tr(w.shop_name(id)), price]
+		if w.shop_defs[id]["mode"] != "stone":
+			b.text += " · " + ItemInfo.targets_short(w.shop_defs[id].get("targets", "ground"))
 		b.disabled = not building
 		b.modulate = Color.WHITE if gold >= price else Color(1, 0.6, 0.6)
 		b.set_pressed_no_signal(selected_item == id)
@@ -433,7 +445,7 @@ func _process(delta: float) -> void:
 		while nid != "":
 			ups.append(w.shop_defs[nid]["cost"])
 			nid = w.next_tier_id(nid)
-		var tip := ItemInfo.shop_tooltip(tr(w.shop_name(id)), w.shop_defs[id], price, int(b.get_meta("index")) + 1, ups)
+		var tip := ItemInfo.shop_tooltip(tr(w.shop_name(id)), w.shop_defs[id], price, int(b.get_meta("index")) + 1, ups, ItemInfo.path_overview(w, id))
 		if b.tooltip_text != tip:
 			b.tooltip_text = tip
 	_update_selection(w)
@@ -471,6 +483,8 @@ func _update_selection(w: SimWorld) -> void:
 			btn.disabled = not opts[i]["enabled"]
 			btn.tooltip_text = opts[i]["tip"]
 	_sel_label.text = info["text"]
+	_sel_air.visible = b is Tower and (b as Tower).targets == "both" and (b as Tower).mode != "stone"
+	_sel_air.tooltip_text = ItemInfo.targets_text("both")
 	_sell_btn.visible = info["can_sell"]
 	_sell_btn.text = info["sell_text"]
 	_sell_btn.disabled = not info["sell_enabled"]

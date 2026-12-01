@@ -581,6 +581,11 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 				var hp := p + Vector2(0, dy + bob)
 				_spr(hname, hp, Vector2(s, s), tint)
 				_add_glow(hp, Color(accent.r * 0.9, accent.g * 0.8, accent.b * 0.6, 0.35 + 0.3 * rc), 0.9 + 0.5 * rc)
+	if tw != null and tw.mode != "stone" and tw.targets == "both":   # kleines Luft-Symbol oben rechts: dieser Turm greift Flieger an
+		var ac := p + Vector2(TILE * 0.5 - 5.0, -TILE * 0.5 + 5.0)
+		for poly in AirIcon.polys(ac, 4.6):
+			draw_colored_polygon(poly, AirIcon.COLOR)
+			draw_polyline(poly + PackedVector2Array([poly[0]]), AirIcon.OUTLINE, 0.8, true)
 	if tw != null and tw.mode != "stone" and tw.tier >= 2:   # Stufenpunkte: Sterne unter dem Turm
 		for si in tw.tier - 1:
 			_draw_star(p + Vector2((float(si) - float(tw.tier - 2) * 0.5) * 9.0, 13.0), 4.2, Color(1.0, 0.86, 0.3))
