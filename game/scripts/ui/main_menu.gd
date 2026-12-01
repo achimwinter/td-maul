@@ -38,8 +38,9 @@ func _init() -> void:
 	layer = 20
 
 func _ready() -> void:
-	_rules = Registry.load_json("res://data/maul/rules.json")
-	_shop = Registry.load_dir("res://data/maul/shop")
+	var mode := Game.current_mode()
+	_rules = mode.load_rules()
+	_shop = mode.load_shop()
 	_root = ColorRect.new()
 	(_root as ColorRect).color = Color(0.06, 0.08, 0.11, 1.0)
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)

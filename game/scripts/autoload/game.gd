@@ -6,8 +6,10 @@ extends Node
 var run_seed: int = 0
 var mode_id: String = "maul"   ## gewaehlter Spielmodus (ADR-0019, ModeRegistry); Menue setzt ihn ab PR 6
 
+## Aktiver Modus; bei unbekannter `mode_id` der Standardmodus (nie null).
 func current_mode() -> GameMode:
-	return ModeRegistry.get_mode(mode_id)
+	var m := ModeRegistry.get_mode(mode_id)
+	return m if m != null else ModeRegistry.default_mode()
 
 func new_run(seed_value: int = randi()) -> void:
 	run_seed = seed_value

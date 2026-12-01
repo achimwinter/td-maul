@@ -11,6 +11,8 @@ signal path_toggled(on: bool)
 signal combine_started(from_cell: Vector2i)
 
 var runner: LevelRunner
+var sim_world: SimWorld:   ## die Maul-Welt des Runners (der Runner selbst kennt nur SimBase)
+	get: return runner.sim as SimWorld
 var _shop_row: HFlowContainer   # Shop-Buttons entstehen aus world.shop_order() (Daten), sobald eine Welt existiert
 var selected_item := ""
 var selected_building := 0
@@ -289,12 +291,12 @@ func toast(text: String) -> void:
 
 ## Von main pro Frame: Mausposition in Kacheln/Zelle fuer das Hover-Info-Panel.
 func update_hover(tile_pos: Vector2, cell: Vector2i) -> void:
-	if runner == null or runner.world == null:
+	if runner == null or sim_world == null:
 		return
 	var vp := get_viewport()
 	var over_ui := vp.gui_get_hovered_control() != null
-	var active := not over_ui and selected_item == "" and not OverlayPanel.any_open() and not runner.world.is_lost()
-	_hover.update_for(runner.world, tile_pos, cell, vp.get_mouse_position(), active)
+	var active := not over_ui and selected_item == "" and not OverlayPanel.any_open() and not sim_world.is_lost()
+	_hover.update_for(sim_world, tile_pos, cell, vp.get_mouse_position(), active)
 
 func _build_game_over(root: Control) -> void:
 	_over = ColorRect.new()
@@ -331,9 +333,9 @@ func is_mouse_over_ui() -> bool:
 	return get_viewport().gui_get_hovered_control() != null
 
 func toggle_ready() -> void:
-	if runner == null or runner.world == null:
+	if runner == null or sim_world == null:
 		return
-	runner.ready(not runner.world.is_ready(runner.local_player))
+	MaulActions.ready(runner, not sim_world.is_ready(runner.local_player))
 
 func set_show_path(on: bool) -> void:
 	show_path = on
@@ -342,18 +344,18 @@ func set_show_path(on: bool) -> void:
 
 ## Ausgewaehlten Turm der offenen Ziehung behalten (Command; die Sim entscheidet).
 func keep_selected() -> void:
-	if runner == null or runner.world == null or selected_building == 0:
+	if runner == null or sim_world == null or selected_building == 0:
 		return
-	var b := runner.world.get_entity(selected_building) as Building
+	var b := sim_world.get_entity(selected_building) as Building
 	if b != null and b.alive and b.owner_id == runner.local_player:
-		runner.keep(b.cell)
+		MaulActions.keep(runner, b.cell)
 	select_building(0)
 
 ## Kombinieren starten: der gewaehlte Turm bleibt (hoehere Stufe), als Naechstes wird der Partner angeklickt.
 func begin_combine() -> void:
-	if runner == null or runner.world == null or selected_building == 0:
+	if runner == null or sim_world == null or selected_building == 0:
 		return
-	var b := runner.world.get_entity(selected_building) as Building
+	var b := sim_world.get_entity(selected_building) as Building
 	if b == null or not b.alive or b.owner_id != runner.local_player:
 		return
 	combine_from = Vector2i(-1, -1) if combine_from == b.cell else b.cell
@@ -365,11 +367,11 @@ func cancel_combine() -> void:
 
 ## Ausgewaehlten eigenen Turm verkaufen (Command; die Sim entscheidet).
 func sell_selected() -> void:
-	if runner == null or runner.world == null or selected_building == 0:
+	if runner == null or sim_world == null or selected_building == 0:
 		return
-	var b := runner.world.get_entity(selected_building) as Building
+	var b := sim_world.get_entity(selected_building) as Building
 	if b != null and b.alive and b.owner_id == runner.local_player:
-		runner.sell(b.cell)
+		MaulActions.sell(runner, b.cell)
 	select_building(0)
 
 ## Unterkante der Kopfzeile (wird bei kleinen Fenstern zweizeilig).
@@ -396,7 +398,7 @@ func target_rect(name: String) -> Rect2:
 
 ## Tastaturkuerzel 1-4: n-tes Shop-Gebaeude (Reihenfolge wie in den Daten) waehlen bzw. abwaehlen.
 func select_shop_index(i: int) -> void:
-	if runner == null or runner.world == null:
+	if runner == null or sim_world == null:
 		return
 	if i >= 0 and i < _card_ids.size():
 		_on_shop_pressed(_card_ids[i])
@@ -419,9 +421,9 @@ func select_building(id: int) -> void:
 # --- Aktualisierung --------------------------------------------------------
 
 func _process(delta: float) -> void:
-	if runner == null or runner.world == null:
+	if runner == null or sim_world == null:
 		return
-	var w := runner.world
+	var w := sim_world
 	_shop_panel.custom_minimum_size.x = minf(get_viewport().get_visible_rect().size.x - 16.0, 840.0)
 	var gold := w.gold_of(runner.local_player)
 	_gold.text = "%d" % gold

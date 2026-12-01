@@ -47,13 +47,22 @@ func content_hash(rules: Dictionary, shop: Dictionary) -> int:
 	var v := h.value()
 	return v if v != 0 else 1
 
-func create_hud() -> Node:
+## Darstellung/Eingabe des Modus (HUD, Welt-Ansicht, Tutorial, Tastatur/Klick); null = kein Modus.
+## `Main` kennt nur `ModeController` (modes/mode_controller.gd), nie Hud/WorldView eines Modus.
+func create_controller() -> ModeController:
 	return null
 
-func create_view() -> Node:
-	return null
+## Meldung fuer den lokalen Spieler zu einem Sim-Ereignis (abgelehnte Aktion): {"reason", "cell"} oder {}.
+## Der `LevelRunner` leitet das als Signal `build_rejected` weiter, ohne Ereignistypen zu kennen.
+func rejection_of(_ev: Dictionary, _local_player: int) -> Dictionary:
+	return {}
 
-func create_tutorial() -> Node:
+## Web-Messwert (`?nettest=bench`, Debug-Export): Ergebnis-Dictionary; leer, wenn der Modus keinen hat.
+func web_bench() -> Dictionary:
+	return {}
+
+## Eine harmlose Beispielaktion (Netz-Selbsttest im Browser); null, wenn der Modus keine hat.
+func sample_command(_player: int) -> Command:
 	return null
 
 # --- gemeinsame Helfer -----------------------------------------------------------------

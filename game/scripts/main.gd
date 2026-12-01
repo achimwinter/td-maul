@@ -3,19 +3,16 @@ extends Node2D
 ## Dev-Hook: `-- --shot=/pfad.png` speichert nach kurzem Autoplay einen Screenshot und beendet.
 
 var runner: LevelRunner
-var view: WorldView
+var ctl: ModeController   ## Darstellung/Eingabe des gewaehlten Modus (ADR-0019); Main kennt keine Modus-Klassen
 var cam: CameraRig
-var hud: Hud
 var _loading: Label
 var menu: MainMenu
 var net_overlay: NetOverlay
 var options_menu: OptionsMenu
-var help_panel: HelpPanel
+var help_panel: OverlayPanel
 var pause_menu: PauseMenu
-var tutorial: Tutorial
 var _speed_before_pause := 1
 var _paused_by_menu := false
-var _touch_cell := Vector2i(-1, -1)   ## Touch: erster Tipp zeigt die Vorschau, zweiter auf dieselbe Kachel baut
 
 func _ready() -> void:
 	UiPrefs.load_prefs()
@@ -23,22 +20,21 @@ func _ready() -> void:
 	get_window().size_changed.connect(UiPrefs.refresh_scale)
 	RenderingServer.set_default_clear_color(Color(0.08, 0.10, 0.12))
 	var mode := Game.current_mode()
+	if mode == null:
+		push_error("Unbekannter Spielmodus: " + Game.mode_id)
+		mode = ModeRegistry.default_mode()
+		Game.mode_id = mode.id
 	runner = LevelRunner.new()
 	runner.mode = mode
 	add_child(runner)
-	view = mode.create_view() as WorldView
-	add_child(view)
 	cam = CameraRig.new()
+	ctl = mode.create_controller()
+	add_child(ctl)       # Ansicht vor der Kamera (Zeichenreihenfolge wie bisher)
 	add_child(cam)
 	cam.make_current()
-	hud = mode.create_hud() as Hud
-	add_child(hud)
-	hud.setup(runner)
-	view.setup(runner)
-	hud.restart_requested.connect(func(): _back_to_menu() if Net.in_coop() else _new_game(false))
-	hud.shop_item_changed.connect(func(id): view.ghost_item = id; _touch_cell = Vector2i(-1, -1))
-	hud.path_toggled.connect(func(on): view.show_path = on)
-	hud.selection_changed.connect(func(id): view.selected_id = id)
+	ctl.setup(runner, cam)
+	ctl.restart_requested.connect(func(): _back_to_menu() if Net.in_coop() else _new_game(false))
+	ctl.dev_before_shot.connect(_dev_open_overlay)
 	_loading = Label.new()
 	_loading.text = tr("Karte wird erzeugt …")
 	_loading.add_theme_font_size_override("font_size", 28)
@@ -53,18 +49,16 @@ func _ready() -> void:
 	menu = MainMenu.new()
 	add_child(menu)
 	options_menu = OptionsMenu.new(40)
-	help_panel = HelpPanel.new(40)
+	help_panel = ctl.create_help(40)
 	pause_menu = PauseMenu.new(35)
 	for o in [pause_menu, options_menu, help_panel]:
 		add_child(o)
 	pause_menu.setup(options_menu, help_panel)
 	pause_menu.tutorial_available = true
 	pause_menu.tutorial_requested.connect(func(): _new_game(true))
-	tutorial = mode.create_tutorial() as Tutorial
-	add_child(tutorial)
 	pause_menu.closed.connect(_on_pause_closed)
 	pause_menu.menu_requested.connect(_back_to_menu)
-	hud.menu_requested.connect(_open_pause)
+	ctl.menu_requested.connect(_open_pause)
 	menu.options_requested.connect(options_menu.open)
 	menu.help_requested.connect(help_panel.open)
 	menu.solo_chosen.connect(func(): _new_game(not bool(UiPrefs.get_value("tutorial_done"))))   # erster Start: Tutorial
@@ -95,12 +89,11 @@ func _menu_shot(path: String) -> void:   # Dev-Hook: Screenshot des Hauptmenues
 	get_tree().quit()
 
 func _set_game_visible(v: bool) -> void:
-	hud.visible = v
-	view.visible = v
+	ctl.set_game_visible(v)
 	menu.visible = not v
 
 func _open_pause() -> void:
-	if runner.world == null or pause_menu.visible:
+	if runner.sim == null or pause_menu.visible:
 		return
 	var coop := Net.in_coop()
 	pause_menu.coop = coop
@@ -116,9 +109,9 @@ func _on_pause_closed() -> void:
 		runner.speed = _speed_before_pause
 
 func _back_to_menu() -> void:
-	tutorial.stop()
+	ctl.stop_tutorial()
 	net_overlay.unbind()
-	runner.world = null
+	runner.sim = null
 	runner.tick_source = null
 	_set_game_visible(false)
 	menu.show_menu()
@@ -136,10 +129,10 @@ func _new_game(with_tutorial := false) -> void:
 		return
 	_enter_game()
 	if with_tutorial and _shot_path() == "":
-		tutorial.start(runner, hud, cam)
+		ctl.start_tutorial()
 		_dev_tutorial_shot()
 	else:
-		tutorial.stop()
+		ctl.stop_tutorial()
 
 func _new_coop(info: Dictionary) -> void:
 	_loading.visible = true
@@ -157,110 +150,29 @@ func _new_coop(info: Dictionary) -> void:
 	_enter_game()
 
 func _enter_game() -> void:
-	_set_game_visible(true)
-	view.ghost_item = ""
-	view.selected_id = 0
-	hud.selected_item = ""
-	hud.selected_building = 0
-	view.show_path = hud.show_path
-	_touch_cell = Vector2i(-1, -1)
-	cam.bounds = view.map_rect()
-	cam.fit(view.map_rect(), 80.0, 118.0)   # ganzes Feld im Blick (HUD oben/unten abgezogen)
+	ctl.enter_game()
 	_loading.visible = false
 	runner.speed = 1
 	_dev_hook()
 
 func _process(_delta: float) -> void:
-	if runner.world == null:
+	if runner.sim == null:
 		return
-	var mp := view.get_global_mouse_position()
-	view.hover_cell = Vector2i(-1, -1) if hud.is_mouse_over_ui() else view.cell_at(mp)   # kein Geisterbild unter dem HUD
-	hud.preview = view.preview
-	view.combine_targets = _combine_targets()
-	hud.update_hover(mp / WorldView.TILE, view.cell_at(mp))
-
-## Moegliche Partner des Kombinierens (fuer die Hervorhebung); leer, wenn kein Kombinieren laeuft.
-func _combine_targets() -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	if hud.combine_from.x < 0:
-		return out
-	var w := runner.world
-	for b in w.buildings:
-		if b.alive and w.preview_combine(runner.local_player, hud.combine_from, b.cell) == "":
-			out.append(b.cell)
-	return out
+	ctl.update_frame()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if runner.world == null or runner.world.is_lost() or OverlayPanel.any_open():
+	if runner.sim == null or runner.sim.is_lost() or OverlayPanel.any_open():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		var key := (event as InputEventKey).keycode
-		match key:
+		match (event as InputEventKey).keycode:
 			KEY_ESCAPE:
-				if hud.combine_from.x >= 0:
-					hud.cancel_combine()
-				elif hud.selected_item != "" or hud.selected_building != 0:
-					hud.select_item("")
-					hud.select_building(0)
-				else:
+				if not ctl.cancel_selection():
 					_open_pause()
+				return
 			KEY_SPACE:
 				runner.speed = 0 if runner.speed != 0 else 1
-			KEY_B:
-				hud.toggle_ready()
-			KEY_P:
-				hud.set_show_path(not hud.show_path)
-			KEY_X, KEY_DELETE:
-				hud.sell_selected()
-			KEY_K:
-				hud.keep_selected()
-			KEY_C:
-				hud.begin_combine()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4:
-				hud.select_shop_index(_digit(key) - 1)
-	elif event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		var touch := mb.device == InputEvent.DEVICE_ID_EMULATION   # vom Touchscreen emuliert
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
-			hud.select_item("")
-			hud.select_building(0)
-		elif mb.button_index == MOUSE_BUTTON_LEFT:
-			# Maus: beim Druecken. Touch: erst beim Loslassen und nur ohne Ziehen/Zoomen (Pan-Geste).
-			if touch and not mb.pressed and not cam.touch_moved:
-				_click_cell(view.cell_at(view.get_global_mouse_position()), true)
-			elif not touch and mb.pressed:
-				_click_cell(view.cell_at(view.get_global_mouse_position()), false)
-
-static func _digit(key: int) -> int:
-	return key - KEY_1 + 1 if key >= KEY_1 and key <= KEY_9 else key - KEY_KP_1 + 1
-
-## Linksklick/Tipp auf eine Kachel: mit gewähltem Turm bauen (Vorschau prüft; ungültig => Grund als Meldung),
-## sonst eigenen Turm auswählen (Verkaufen im HUD). Touch: erster Tipp zeigt nur die Vorschau.
-func _click_cell(cell: Vector2i, touch := false) -> void:
-	var w := runner.world
-	if hud.selected_item != "":
-		if touch and cell != _touch_cell:
-			_touch_cell = cell
-			view.hover_cell = cell
-			return
-		_touch_cell = Vector2i(-1, -1)
-		var p := BuildPreview.evaluate(w, runner.local_player, hud.selected_item, cell)
-		if p.ok:
-			runner.build(hud.selected_item, cell)
-		else:
-			hud.toast(p.summary())
-			view.flash_cell(cell)
-	elif hud.combine_from.x >= 0:
-		var reason := w.preview_combine(runner.local_player, hud.combine_from, cell)
-		if reason == "":
-			runner.combine(hud.combine_from, cell)
-			hud.cancel_combine()
-		else:
-			hud.toast(BuildPreview.reason_text(reason))
-			view.flash_cell(cell)
-	else:
-		var b := w.building_at(cell)
-		hud.select_building(b.id if b != null else 0)
+				return
+	ctl.handle_input(event)
 
 # --- Entwickler-Hook: Autoplay + Screenshot -----------------------------------
 func _shot_path() -> String:
@@ -275,35 +187,8 @@ func _dev_rules() -> Dictionary:
 
 func _dev_hook() -> void:
 	var path := _shot_path()
-	if path == "":
-		return
-	var w := runner.world
-	var maze_path := w.map.path_cells()
-	var items: Array = w.hands[runner.local_player].duplicate()   # Zug-Mechanik: Hand platzieren, Steine kaufen
-	items.append_array(["stone", "stone", "stone"])
-	var kept := Vector2i(-1, -1)
-	for k in items.size():
-		var base_cell: Vector2i = maze_path[6 + k * 2]
-		for d in Pathing.DIRS:
-			if w.can_build_at(base_cell + d):
-				runner.build(items[k], base_cell + d)
-				if kept.x < 0 and k < w.hands[runner.local_player].size():
-					kept = base_cell + d
-				break
-	await get_tree().create_timer(1.0).timeout
-	if kept.x >= 0:
-		runner.keep(kept)
-	runner.speed = 3
-	cam.focus(Vector2(maze_path[10]) * WorldView.TILE, 1.1)
-	await get_tree().create_timer(14.0).timeout
-	view.selected_id = w.entities.filter(func(e): return e is Tower)[0].id
-	hud.select_building(view.selected_id)
-	_dev_open_overlay()
-	await get_tree().create_timer(0.5).timeout
-	var img := get_viewport().get_texture().get_image()
-	img.save_png(path)
-	print("screenshot gespeichert: ", path)
-	get_tree().quit()
+	if path != "":
+		ctl.dev_screenshot(path)
 
 ## Dev: `--open=pause|options|help` oeffnet vor dem Screenshot ein Overlay; `--scale=1.5` setzt die UI-Skala.
 func _dev_open_overlay() -> void:
@@ -331,8 +216,7 @@ func _dev_tutorial_shot() -> void:
 	if path == "":
 		return
 	var n := int(_arg("--tutstep="))
-	for i in n:
-		tutorial.model.advance()
+	ctl.advance_tutorial(n)
 	await get_tree().create_timer(1.5).timeout
 	get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit()

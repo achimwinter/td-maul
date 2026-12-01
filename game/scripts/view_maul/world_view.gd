@@ -10,6 +10,8 @@ const EXPLOSION_TTL := 0.36
 const SPARK_TTL := 0.22
 
 var runner: LevelRunner
+var sim_world: SimWorld:   ## die Maul-Welt des Runners (der Runner selbst kennt nur SimBase)
+	get: return runner.sim as SimWorld
 var hover_cell := Vector2i(-1, -1)
 var ghost_item := ""            ## Shop-Gegenstand, der gerade platziert wird
 var selected_id := 0            ## ausgewähltes Gebäude
@@ -114,7 +116,7 @@ func _ready() -> void:
 func setup(p_runner: LevelRunner) -> void:
 	runner = p_runner
 	runner.world_created.connect(_on_world_created)
-	if runner.world != null:
+	if sim_world != null:
 		_on_world_created()
 
 ## Rotes Aufblitzen einer Kachel (abgelehnter Bauversuch).
@@ -125,7 +127,7 @@ func cell_at(world_pos: Vector2) -> Vector2i:
 	return Vector2i(floori(world_pos.x / TILE), floori(world_pos.y / TILE))
 
 func map_rect() -> Rect2:
-	var m := runner.world.map
+	var m := sim_world.map
 	return Rect2(0, 0, m.width * TILE, m.height * TILE)
 
 func fx_to_px(v: int) -> float:
@@ -150,7 +152,7 @@ func _on_world_created() -> void:
 	_aim.clear()
 	_recoil.clear()
 	_lives_last = -1
-	_terrain.build(runner.world.map)
+	_terrain.build(sim_world.map)
 
 func _ent_pos(e) -> Vector2:
 	return Vector2(fx_to_px(e.x), fx_to_px(e.y))
@@ -159,9 +161,9 @@ func _ent_pos(e) -> Vector2:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if runner == null or runner.world == null:
+	if runner == null or sim_world == null:
 		return
-	var w := runner.world
+	var w := sim_world
 	var vis := _visible_rect()
 	_update_preview(w)
 	_consume_shots(w, vis)
@@ -330,9 +332,9 @@ func _spr(name: String, center: Vector2, scale := Vector2.ONE, color := Color.WH
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw() -> void:
-	if runner == null or runner.world == null:
+	if runner == null or sim_world == null:
 		return
-	var w := runner.world
+	var w := sim_world
 	var vis := _visible_rect()
 	_glow_pos.resize(0)
 	_glow_col.resize(0)
@@ -387,7 +389,7 @@ func _draw_grid_hint(vis: Rect2) -> void:
 	var cam := get_viewport().get_camera_2d()
 	if cam == null or cam.zoom.x < 0.6:
 		return
-	var m := runner.world.map
+	var m := sim_world.map
 	var c := Color(1, 1, 1, 0.10)
 	var x0 := maxi(0, floori(vis.position.x / TILE))
 	var x1 := mini(m.width, ceili(vis.end.x / TILE))
@@ -486,7 +488,7 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 				var hp := p + Vector2(0, -21 + bob)
 				_spr(_N_HEAD_AREA[tier], hp, Vector2(s, s), tint)
 				_add_glow(hp, Color(tint.r * 0.9, tint.g * 0.6, tint.b * 0.25, 0.55 + 0.3 * rc), 0.9 + 0.5 * rc)
-	if runner.world.drawn[runner.local_player].has(b.id):   # offene Ziehung: pulsierender Ring "noch nicht entschieden"
+	if sim_world.drawn[runner.local_player].has(b.id):   # offene Ziehung: pulsierender Ring "noch nicht entschieden"
 		var pu := 0.5 + 0.5 * sin(_t * 5.0)
 		draw_arc(p, TILE * 0.62, 0.0, TAU, 28, Color(1.0, 0.85, 0.3, 0.55 + 0.4 * pu), 2.5, true)
 	if combine_targets.has(b.cell):
@@ -629,7 +631,7 @@ func _draw_ghost(w: SimWorld) -> void:
 
 ## Additive Ebene: Blitze, Glühen, Explosionskern.
 func _draw_fx() -> void:
-	if runner == null or runner.world == null:
+	if runner == null or sim_world == null:
 		return
 	var atlas := Art.atlas()
 	var glow := Art.region("fx/glow")

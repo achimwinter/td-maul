@@ -427,6 +427,7 @@ func test_draw_data_validation_rejects_bad_pool() -> void:
 	assert_eq(SimWorld.data_error(MazeUtil.rules(), shop), "")
 
 func test_commands_roundtrip_through_wire() -> void:
+	CommandCatalog.register_all()
 	var k := Command.from_dict(KeepCommand.make(2, 5, 3, Vector2i(7, 8)).to_dict())
 	assert_true(k is KeepCommand and k.cell == Vector2i(7, 8) and k.player_id == 2)
 	var c := Command.from_dict(CombineCommand.make(1, 6, 4, Vector2i(1, 2), Vector2i(3, 4)).to_dict())
@@ -435,24 +436,24 @@ func test_commands_roundtrip_through_wire() -> void:
 func test_runner_api_places_keeps_and_combines() -> void:
 	var r := LevelRunner.new()
 	assert_true(r.start(11))
-	var w := r.world
+	var w := (r.sim as SimWorld)
 	w.hands[0] = ["single", "single", "area"]
 	var cells: Array[Vector2i] = [Vector2i(20, 20), Vector2i(21, 20), Vector2i(22, 20)]
 	var items := ["single", "single", "area"]
 	for i in 3:   # ein Command je Frame (Budget: 2 wegrechnende Aktionen je Spieler und Tick)
-		r.build(items[i], cells[i])
+		MaulActions.build(r, items[i], cells[i])
 		r._process(LevelRunner.TICK_DT)
 	for i in 30:
 		r._process(LevelRunner.TICK_DT)
 	assert_eq(w.drawn[0].size(), 3, "drei platziert")
-	r.keep(cells[0])
+	MaulActions.keep(r, cells[0])
 	for i in 30:
 		r._process(LevelRunner.TICK_DT)
 	assert_eq(w.building_at(cells[0]).def_id, "single")
 	assert_eq(w.building_at(cells[1]).def_id, "stone")
 	# zweiter gleicher Turm: ueber die direkte API (die Hand ist verfallen), dann Kombinieren per Runner
 	w.try_build(0, "single", Vector2i(23, 20))
-	r.combine(cells[0], Vector2i(23, 20))
+	MaulActions.combine(r, cells[0], Vector2i(23, 20))
 	for i in 30:
 		r._process(LevelRunner.TICK_DT)
 	assert_eq(w.building_at(cells[0]).def_id, "single_2")

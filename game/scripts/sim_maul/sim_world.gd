@@ -51,7 +51,6 @@ var _content_hash := 0
 func _init(p_seed: int) -> void:
 	run_seed = p_seed
 	rng = RngStreams.new(p_seed)
-	CommandCatalog.register_all()
 
 ## Spiel aus Regeldaten aufbauen (data/rules.json): Karte (Checkpoints aus dem Seed), Startwerte, Wellen.
 ## Gibt false zurueck (Welt bleibt leer/unbrauchbar, `data_err` gesetzt), wenn die Daten ungueltig sind (#6).
