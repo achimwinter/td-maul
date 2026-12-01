@@ -19,6 +19,20 @@
   "lives": 30,
   "sell_permille": 500,
   "economy": { "kill_gold_growth_permille": 60, "round_bonus_base": 10, "round_bonus_per_wave": 2 },
+  "factions": [
+    { "id": "elves", "name": "Elfen", "text": "Schnelle Schützen und Magie: starke Luftabwehr, Kettenschaden.",
+      "pool": ["elves_ranger", "elves_starfall", "elves_vine", "elves_prism"],
+      "kill_gold_permille": 1000, "round_bonus_permille": 1000, "start_gold_bonus": 0 },
+    { "id": "humans", "name": "Menschen", "text": "Solide Technik und Gold: mehr Kill- und Rundengold, Söldner mit Kopfgeld.",
+      "pool": ["humans_crossbow", "humans_cannon", "humans_net", "humans_mercenary"],
+      "kill_gold_permille": 1150, "round_bonus_permille": 1100, "start_gold_bonus": 0 },
+    { "id": "orcs", "name": "Orks", "text": "Rohe Kraft: durchschlagende Bodentürme, Hinrichtung, weniger Rundengold, Startbonus.",
+      "pool": ["orcs_axe", "orcs_catapult", "orcs_drum", "orcs_totem"],
+      "kill_gold_permille": 1000, "round_bonus_permille": 900, "start_gold_bonus": 30 },
+    { "id": "undead", "name": "Untote", "text": "Gift und Seelen: Schaden über Zeit, Seuchenflächen, stetiges Rundengold.",
+      "pool": ["undead_ghost", "undead_cauldron", "undead_frost", "undead_reaper"],
+      "kill_gold_permille": 900, "round_bonus_permille": 1250, "start_gold_bonus": 0 }
+  ],
   "draw": { "count": 5, "pool": ["single", "area", "slow", "poison"], "stone": "stone" },
   "wave": {
     "first_build_ticks": 1200,

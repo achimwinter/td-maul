@@ -12,24 +12,31 @@ const STONE_COLOR := Color(0.55, 0.56, 0.6)
 
 static var _stone_icon: ImageTexture
 
-static func sprite_base(type_id: String) -> String:
-	return BASE.get(type_id, "single")
+## Look aus der Definition: `look_sprite`/`look_head`/`look_tint` (Fraktionsturm-Daten, Paket E), sonst die Tabellen
+## je Turmtyp (neutrale Tuerme). `def` ist die Shop-Definition (Dictionary).
+static func sprite_base(def: Dictionary) -> String:
+	return def.get("look_sprite", BASE.get(type_of(def), "single"))
 
-static func head_kind(type_id: String) -> String:
-	return HEAD.get(type_id, "single")
+static func head_kind(def: Dictionary) -> String:
+	return def.get("look_head", HEAD.get(type_of(def), "single"))
 
-static func tint(type_id: String) -> Color:
-	return TINT.get(type_id, Color.WHITE)
+static func tint(def: Dictionary) -> Color:
+	var t = def.get("look_tint")
+	if t is String and t.length() == 7:
+		return Color.html(t)
+	return TINT.get(type_of(def), Color.WHITE)
+
+static func type_of(def: Dictionary) -> String:
+	return def.get("type", def.get("id", ""))
 
 static func tier_index(tier: int) -> int:
 	return clampi(tier - 1, 0, 3)
 
 ## Icon fuer Buttons (Stein: gezeichnet, sonst Atlas-Sprite).
 static func icon(def: Dictionary) -> Texture2D:
-	var type_id: String = def.get("type", def.get("id", ""))
-	if type_id == "stone":
+	if type_of(def) == "stone":
 		return stone_icon()
-	return Art.tex("building/%s/%d" % [sprite_base(type_id), tier_index(int(def.get("tier", 1)))])
+	return Art.tex("building/%s/%d" % [sprite_base(def), tier_index(int(def.get("tier", 1)))])
 
 static func stone_icon() -> Texture2D:
 	if _stone_icon == null:

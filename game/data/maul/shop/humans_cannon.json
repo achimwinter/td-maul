@@ -1,0 +1,1 @@
+{"id": "humans_cannon", "name": "Kanone", "order": 210, "kind": "tower", "mode": "area", "type": "humans_cannon", "tier": 1, "buyable": false, "cost": 45, "damage": 7, "range": 4200, "radius": 2000, "cooldown": 26, "targets": "ground", "damage_type": "physical", "category": "splash", "faction": "humans", "look_sprite": "area", "look_head": "area", "look_tint": "#c9c9d6"}

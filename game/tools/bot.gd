@@ -180,9 +180,16 @@ func _pick_cell_maze() -> Vector2i:
 	return Vector2i(-1, -1)
 
 ## Komplettes Spiel (headless). Liefert eine Ergebniszeile fuer Auswertung/Tests.
-static func play(rules: Dictionary, shop: Dictionary, run_seed: int, strategy_name: String, max_ticks: int, overrides: Dictionary = {}) -> Dictionary:
+## `faction` ("" = neutraler Pool): alle Slots spielen diese Fraktion (Paket E).
+static func play(rules: Dictionary, shop: Dictionary, run_seed: int, strategy_name: String, max_ticks: int, overrides: Dictionary = {}, faction := "") -> Dictionary:
 	var w := SimWorld.new(run_seed)
 	w.setup(rules, shop)
+	if faction != "":
+		var ids: Array = range(w.golds.size())
+		var facs: Array = []
+		facs.resize(ids.size())
+		facs.fill(faction)
+		w.set_factions(ids, facs)
 	var bot := TdBot.new(w, strategy_name, run_seed * 31 + 7, overrides)
 	var first_leak := -1
 	var start_lives := w.lives
@@ -197,7 +204,7 @@ static func play(rules: Dictionary, shop: Dictionary, run_seed: int, strategy_na
 		if b.alive:
 			towers += 1
 	return {
-		"strategy": strategy_name, "seed": run_seed, "wave": w.wave_number(), "kills": w.kills, "ticks": w.tick,
+		"strategy": strategy_name, "faction": faction, "seed": run_seed, "wave": w.wave_number(), "kills": w.kills, "ticks": w.tick,
 		"capped": not w.is_over(), "won": w.is_won(), "lost": w.is_lost(), "lives": w.lives, "towers": towers,
 		"gold": w.golds.duplicate(), "spent": bot.spent, "path_len": w.map.path_length(), "first_leak": first_leak,
 		"hash": w.state_hash(),

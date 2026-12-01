@@ -1,0 +1,1 @@
+{"id": "orcs_catapult_2", "name": "Katapult II", "order": 311, "kind": "tower", "mode": "area", "type": "orcs_catapult", "tier": 2, "buyable": false, "cost": 110, "damage": 21, "range": 4500, "radius": 2400, "cooldown": 28, "targets": "ground", "damage_type": "physical", "category": "splash", "faction": "orcs", "look_sprite": "area", "look_head": "area", "look_tint": "#d08a4a"}

@@ -1,0 +1,1 @@
+{"id": "undead_ghost", "name": "Klagender Geist", "order": 400, "kind": "tower", "mode": "single", "type": "undead_ghost", "tier": 1, "buyable": false, "cost": 20, "damage": 4, "range": 4000, "radius": 0, "cooldown": 10, "targets": "both", "damage_type": "magic", "category": "single", "faction": "undead", "look_sprite": "single", "look_head": "single", "look_tint": "#b9a8e8"}

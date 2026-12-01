@@ -39,13 +39,25 @@ static func targets_text(targets: String) -> String:
 static func damage_type_text(dt: String) -> String:
 	return tr_("Schadensart: magisch (ignoriert Rüstung)") if dt == "magic" else tr_("Schadensart: physisch (Rüstung wirkt)")
 
-## Zusatzzeile fuer Verlangsamung/Gift (leer bei anderen Turmtypen).
+## Zusatzzeilen fuer Effekte (Verlangsamung, Gift und die Fraktions-Spezialeffekte); leer, wenn der Turm keine hat.
+## Die Zeilen folgen den Datenfeldern, nicht dem Modus (ein Flaechenturm kann auch vergiften).
 static func effect_line(def: Dictionary) -> String:
-	if def.get("mode", "") == "slow":
-		return "\n" + tr_("Verlangsamung %d %% für %.1f s") % [int(def["slow_permille"]) / 10, float(def["slow_ticks"]) / TPS]
-	if def.get("mode", "") == "poison":
-		return "\n" + tr_("Gift %d alle 0,5 s für %.1f s") % [int(def["poison_dmg"]), float(def["poison_ticks"]) / TPS]
-	return ""
+	var s := ""
+	if int(def.get("slow_permille", 0)) > 0:
+		s += "\n" + tr_("Verlangsamung %d %% für %.1f s") % [int(def["slow_permille"]) / 10, float(def["slow_ticks"]) / TPS]
+	if int(def.get("poison_dmg", 0)) > 0:
+		s += "\n" + tr_("Gift %d alle 0,5 s für %.1f s") % [int(def["poison_dmg"]), float(def["poison_ticks"]) / TPS]
+	if int(def.get("armor_pierce_permille", 0)) > 0:
+		s += "\n" + tr_("Durchschlag: ignoriert %d %% der Rüstung") % (int(def["armor_pierce_permille"]) / 10)
+	if int(def.get("air_bonus_permille", 0)) > 0:
+		s += "\n" + tr_("Luftbonus: +%d %% Schaden gegen Flieger") % (int(def["air_bonus_permille"]) / 10)
+	if int(def.get("execute_below_permille", 0)) > 0:
+		s += "\n" + tr_("Hinrichtung: +%d %% Schaden gegen Gegner unter %d %% HP") % [int(def["execute_bonus_permille"]) / 10, int(def["execute_below_permille"]) / 10]
+	if int(def.get("chain", 0)) > 0:
+		s += "\n" + tr_("Kettenschaden: %d weitere Ziele mit %d %% Schaden") % [int(def["chain"]), int(def["chain_permille"]) / 10]
+	if int(def.get("kill_bonus", 0)) > 0:
+		s += "\n" + tr_("Kopfgeld: +%d Gold je Kill") % int(def["kill_bonus"])
+	return s
 
 ## Mehrzeiliger Tooltip fuer einen Shop-Button.
 static func shop_tooltip(name: String, def: Dictionary, price: int, hotkey: int) -> String:
@@ -56,10 +68,10 @@ static func building_stats(b: Building) -> String:
 	if t.mode == "stone":
 		return tr_("Reiner Wegblocker: schießt nicht, ist aber verkaufbar.")
 	var s := tr_("Schaden %d · Reichweite %.1f · Cooldown %.2f s") % [t.damage, Fx.to_float(t.range_fx), float(t.cooldown) / TPS]
-	if t.mode == "slow":
-		s += "\n" + tr_("Verlangsamung %d %% für %.1f s") % [t.slow_permille / 10, float(t.slow_ticks) / TPS]
-	elif t.mode == "poison":
-		s += "\n" + tr_("Gift %d alle 0,5 s für %.1f s") % [t.poison_dmg, float(t.poison_ticks) / TPS]
+	s += effect_line({"slow_permille": t.slow_permille, "slow_ticks": t.slow_ticks, "poison_dmg": t.poison_dmg,
+		"poison_ticks": t.poison_ticks, "armor_pierce_permille": t.armor_pierce, "air_bonus_permille": t.air_bonus,
+		"execute_below_permille": t.execute_below, "execute_bonus_permille": t.execute_bonus, "chain": t.chain,
+		"chain_permille": t.chain_permille, "kill_bonus": t.kill_bonus})
 	return s + "\n" + damage_type_text(t.damage_type) + "\n" + targets_text(t.targets) + "\n" + tr_("Stufe %d") % t.tier
 
 static func enemy_stats(e: Enemy) -> String:
