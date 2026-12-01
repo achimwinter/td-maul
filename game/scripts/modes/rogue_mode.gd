@@ -5,6 +5,7 @@ extends GameMode
 func _init() -> void:
 	id = "rogue"
 	title_key = "Rogue"
+	subtitle_key = "Roguelike-TD: Gegner folgen der Straße, kaufe und verbessere Türme."
 	data_dir = "res://data/rogue"
 
 func command_catalog() -> Array[GDScript]:

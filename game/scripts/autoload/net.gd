@@ -19,6 +19,7 @@ func open(as_host: bool, p_rules: Dictionary, p_shop: Dictionary) -> String:
 	if not WebRtcTransport.is_available():
 		return WebRtcTransport.unavailable_message()
 	signaling = CopyPasteSignaling.new()
+	signaling.mode_id = Game.current_mode().id
 	transport = WebRtcTransport.new()
 	if as_host:
 		transport.open_host(signaling)

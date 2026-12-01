@@ -260,3 +260,10 @@ Oben läuft der Countdown bis zur nächsten Welle. Jede Welle bringt mehr und st
 "Besiegte Gegner geben Erfahrung (violette Leiste). Ist sie voll, steigst du auf. Die Zeit läuft jetzt schneller; baue währenddessen weiter aus.","Besiegte Gegner geben Erfahrung (violette Leiste). Ist sie voll, steigst du auf. Die Zeit läuft jetzt schneller; baue währenddessen weiter aus.","Defeated enemies give experience (purple bar). When it is full, you level up. Time runs faster now; keep building meanwhile."
 Stufe aufgestiegen! Wähle eine von drei Belohnungen. Sie wirkt sofort und dauerhaft.,Stufe aufgestiegen! Wähle eine von drei Belohnungen. Sie wirkt sofort und dauerhaft.,Level up! Choose one of three rewards. It takes effect immediately and permanently.
 "Geschafft! Baue Türme, rüste auf, sammle Gold und Erfahrung. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!","Geschafft! Baue Türme, rüste auf, sammle Gold und Erfahrung. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!","Done! Build towers, upgrade, collect gold and experience. You can repeat the tutorial any time from the menu. Good luck!"
+Maul,Maul,Maul
+Rogue,Rogue,Rogue
+Spielmodus,Spielmodus,Game mode
+"Maze-TD: Baue mit deinen Türmen ein Labyrinth, die Gegner nehmen den kürzesten Weg.","Maze-TD: Baue mit deinen Türmen ein Labyrinth, die Gegner nehmen den kürzesten Weg.","Maze TD: build a maze with your towers, enemies take the shortest path."
+"Roguelike-TD: Gegner folgen der Straße, kaufe und verbessere Türme.","Roguelike-TD: Gegner folgen der Straße, kaufe und verbessere Türme.","Roguelike TD: enemies follow the road, buy and upgrade towers."
+Dieser Code gehört zu einem anderen Spielmodus (%s). Wähle im Menü denselben Modus wie dein Partner.,Dieser Code gehört zu einem anderen Spielmodus (%s). Wähle im Menü denselben Modus wie dein Partner.,This code belongs to a different game mode (%s). Pick the same mode as your partner in the menu.
+Modus: %s,Modus: %s,Mode: %s

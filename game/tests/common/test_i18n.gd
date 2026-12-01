@@ -102,19 +102,36 @@ func test_translations_loaded_in_project() -> void:
 
 func test_prefs_roundtrip_and_validation() -> void:
 	var old_path := UiPrefs.path
+	var old_fmt := UiPrefs.mode_path_fmt
+	var old_mode := UiPrefs.mode_id
 	UiPrefs.path = "user://test_ui_prefs.cfg"
+	UiPrefs.mode_path_fmt = "user://test_%s_prefs.cfg"
+	UiPrefs.mode_id = "maul"
 	DirAccess.remove_absolute(UiPrefs.path)
+	DirAccess.remove_absolute(UiPrefs.mode_path())
+	DirAccess.remove_absolute("user://test_rogue_prefs.cfg")
 	UiPrefs.load_prefs()
 	assert_eq(UiPrefs.get_value("locale"), "de")
 	assert_eq(UiPrefs.get_value("tutorial_done"), false)
 	UiPrefs._values["locale"] = "en"
 	UiPrefs._values["ui_scale"] = 1.5
-	UiPrefs._values["tutorial_done"] = true
+	UiPrefs._mode_values["tutorial_done"] = true
 	UiPrefs.save()
 	UiPrefs.load_prefs()
 	assert_eq(UiPrefs.get_value("locale"), "en")
 	assert_eq(UiPrefs.get_value("ui_scale"), 1.5)
 	assert_eq(UiPrefs.get_value("tutorial_done"), true)
+	# Tutorial-Status ist je Modus getrennt gespeichert
+	UiPrefs.set_mode("rogue")
+	assert_eq(UiPrefs.get_value("tutorial_done"), false, "Rogue hat eigenen Tutorial-Status")
+	UiPrefs.set_value("tutorial_done", true)
+	assert_true(FileAccess.file_exists("user://test_rogue_prefs.cfg"))
+	UiPrefs.set_mode("maul")
+	assert_eq(UiPrefs.get_value("tutorial_done"), true)
+	assert_eq(UiPrefs.get_value("mode"), "maul")
+	UiPrefs.set_value("mode", "rogue")
+	UiPrefs.load_prefs()
+	assert_eq(UiPrefs.get_value("mode"), "rogue")
 	# kaputte/unbekannte Werte fallen auf Defaults zurueck
 	var cf := ConfigFile.new()
 	cf.set_value("ui", "locale", "xx")
@@ -124,7 +141,11 @@ func test_prefs_roundtrip_and_validation() -> void:
 	assert_eq(UiPrefs.get_value("locale"), "de")
 	assert_eq(UiPrefs.get_value("ui_scale"), 1.0)
 	DirAccess.remove_absolute(UiPrefs.path)
+	DirAccess.remove_absolute("user://test_maul_prefs.cfg")
+	DirAccess.remove_absolute("user://test_rogue_prefs.cfg")
 	UiPrefs.path = old_path
+	UiPrefs.mode_path_fmt = old_fmt
+	UiPrefs.mode_id = old_mode
 	UiPrefs.load_prefs()
 
 func test_auto_scale_for_small_windows() -> void:
