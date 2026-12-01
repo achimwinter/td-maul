@@ -34,7 +34,7 @@ func test_every_faction_tower_file_has_existing_sprites() -> void:
 		if TowerLook.projectile(d) != "":
 			assert_true(Art.has("fx/proj/" + TowerLook.projectile(d)), "%s: Projektil" % d["id"])
 		assert_true(ParticleFx.KINDS.has(TowerLook.hit_kind(d)), "%s: Treffer-Partikel" % d["id"])
-	assert_eq(n, 48, "16 Basisdesigns x 3 Stufen")
+	assert_eq(n, 16 * 8, "16 Basisdesigns x 8 Definitionen (Stufe 1, 2, 3-5 je Pfad A/B)")
 
 func test_sixteen_base_designs_are_pairwise_different() -> void:
 	var seen := {}
