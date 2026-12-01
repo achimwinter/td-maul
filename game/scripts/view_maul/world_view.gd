@@ -202,15 +202,19 @@ func _consume_shots(w: SimWorld, vis: Rect2) -> void:
 		_recoil[id] = 1.0
 		var on_screen := vis.has_point(from) or vis.has_point(to)
 		Audio.play(SoundMap.for_shot(tw.mode), from)
+		var look: Dictionary = sim_world.shop_defs.get(tw.def_id, {})
+		var col := TowerLook.tint(look).lerp(Color.WHITE, 0.35)
+		var tier := tw.tier
+		var ttl := minf(BOLT_TTL, 0.9 * float(maxi(tw.cooldown, 1)) / float(SimWorld.TICKS_PER_SECOND))   # kurze Blitze bei hoher Feuerrate
 		if tw.mode == "area":
 			var r := fx_to_px(tw.radius_fx)
-			_effects.append({"type": "explosion", "pos": to, "radius": r, "age": 0.0, "ttl": EXPLOSION_TTL})
+			_effects.append({"type": "explosion", "pos": to, "radius": r, "age": 0.0, "ttl": minf(EXPLOSION_TTL, ttl * 3.0), "tint": col, "tier": tier})
 			if on_screen and not _reduce:
 				_particles.burst("spark", to)
 				_particles.burst("smoke", to, Color(1, 1, 1, 0.8))
 		else:
 			var tip := from + Vector2(0, -17) + Vector2.from_angle(_aim.get(id, -PI * 0.5)) * 14.0
-			_effects.append({"type": "bolt", "from": tip, "to": to, "age": 0.0, "ttl": BOLT_TTL})
+			_effects.append({"type": "bolt", "from": tip, "to": to, "age": 0.0, "ttl": ttl, "tint": col, "tier": tier})
 			_effects.append({"type": "spark", "pos": to, "age": 0.0, "ttl": SPARK_TTL})
 	runner.shots.clear()
 
@@ -322,7 +326,9 @@ func _watch_buildings(delta: float) -> void:
 		if _pop[id] <= 0.0:
 			_pop.erase(id)
 	for id in _recoil.keys():
-		_recoil[id] = maxf(0.0, _recoil[id] - delta * 7.0)
+		var tw: Tower = sim_world.get_entity(id) as Tower if sim_world != null else null
+		var rate := 7.0 if tw == null else clampf(20.0 / float(maxi(tw.cooldown, 1)) * 0.9, 3.0, 20.0)   # schneller Schuss: kuerzerer Rueckstoss
+		_recoil[id] = maxf(0.0, _recoil[id] - delta * rate)
 
 func _visible_rect() -> Rect2:
 	var cam := get_viewport().get_camera_2d()
@@ -504,7 +510,13 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 	else:
 		tier = TowerLook.tier_index(tw.tier if tw != null else 1)   # Stufe bestimmt die Sprite-Variante
 		var look: Dictionary = sim_world.shop_defs.get(b.def_id, {})
-		var tint := TowerLook.tint(look)
+		var tint := TowerLook.tier_tint(look, tw.tier if tw != null else 1)   # hoehere Stufen leuchten staerker
+		var ts := TowerLook.tier_scale(tw.tier if tw != null else 1)           # ... und sind groesser
+		sx *= ts
+		sy *= ts
+		sprite_center += Vector2(0, -(ts - 1.0) * 14.0)
+		if tw != null and tw.tier >= 2:
+			_add_glow(p + Vector2(0, -4), Color(tint.r, tint.g, tint.b, 0.16 * float(tw.tier)), 0.9 + 0.3 * float(tw.tier))
 		_spr(_building_name(TowerLook.sprite_base(look), tier), sprite_center, Vector2(sx, sy), tint)
 		if tw != null:
 			var rc: float = _recoil.get(b.id, 0.0)
@@ -518,6 +530,9 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 				var hp := p + Vector2(0, -21 + bob)
 				_spr(_N_HEAD_AREA[tier], hp, Vector2(s, s), tint)
 				_add_glow(hp, Color(tint.r * 0.9, tint.g * 0.6, tint.b * 0.25, 0.55 + 0.3 * rc), 0.9 + 0.5 * rc)
+	if tw != null and tw.mode != "stone" and tw.tier >= 2:   # Stufenpunkte: Sterne unter dem Turm
+		for si in tw.tier - 1:
+			_draw_star(p + Vector2((float(si) - float(tw.tier - 2) * 0.5) * 9.0, 13.0), 4.2, Color(1.0, 0.86, 0.3))
 	if selected:
 		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
 		draw_rect(Rect2(p - Vector2(TILE, TILE) * 0.5, Vector2(TILE, TILE)).grow(2), Color(1, 1, 1, 0.55 + 0.35 * pulse), false, 2.0)
@@ -525,6 +540,16 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 			var r := fx_to_px((b as Tower).range_fx)
 			draw_circle(p, r, Color(1, 1, 1, 0.06))
 			draw_arc(p, r, 0.0, TAU, 72, Color(1, 1, 1, 0.5), 2.0, true)
+
+## Kleiner Stern (Stufenanzeige), dunkler Rand fuer Lesbarkeit.
+func _draw_star(c: Vector2, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var a := -PI * 0.5 + TAU * float(i) / 10.0
+		var rr := r if i % 2 == 0 else r * 0.45
+		pts.append(c + Vector2(cos(a), sin(a)) * rr)
+	draw_colored_polygon(pts, col)
+	draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.2, 0.12, 0.05, 0.9), 1.0, true)
 
 ## Stein: grauer Brocken (reiner Wegblocker).
 func _draw_stone(p: Vector2, sx: float, sy: float) -> void:
@@ -725,9 +750,17 @@ func _draw_fx() -> void:
 		var a: float = 1.0 - float(e["age"]) / float(e["ttl"])
 		match e["type"]:
 			"bolt":
-				_fx.draw_line(e["from"], e["to"], Color(0.45, 0.7, 1.0, 0.45 * a), 7.0, true)
-				_fx.draw_line(e["from"], e["to"], Color(0.85, 0.95, 1.0, a), 2.2, true)
-				_fx.draw_texture_rect_region(atlas, Rect2(e["from"] - glow.size * 0.3, glow.size * 0.6), glow, Color(0.6, 0.8, 1.0, a))
+				var bt: int = e.get("tier", 1)
+				var bc: Color = e.get("tint", Color(0.6, 0.8, 1.0))   # Farbe des Turms; hoehere Stufe: breiter, mit zweitem Strahl
+				var wide := 7.0 + 3.0 * float(bt - 1)
+				_fx.draw_line(e["from"], e["to"], Color(bc.r, bc.g, bc.b, 0.45 * a), wide, true)
+				_fx.draw_line(e["from"], e["to"], Color(0.95, 0.98, 1.0, a), 2.2 + 0.8 * float(bt - 1), true)
+				if bt >= 2:
+					var off: Vector2 = (e["to"] - e["from"]).orthogonal().normalized() * 3.0
+					_fx.draw_line(e["from"] + off, e["to"] + off, Color(bc.r, bc.g, bc.b, 0.6 * a), 1.4, true)
+					if bt >= 3:
+						_fx.draw_line(e["from"] - off, e["to"] - off, Color(bc.r, bc.g, bc.b, 0.6 * a), 1.4, true)
+				_fx.draw_texture_rect_region(atlas, Rect2(e["from"] - glow.size * 0.3, glow.size * 0.6), glow, Color(bc.r, bc.g, bc.b, a))
 			"spark":
 				var f := mini(3, int(float(e["age"]) / float(e["ttl"]) * 4.0))
 				var r := Art.region("fx/spark/%d" % f)
@@ -736,4 +769,5 @@ func _draw_fx() -> void:
 				var f := mini(5, int(float(e["age"]) / float(e["ttl"]) * 6.0))
 				var r := Art.region("fx/explosion/%d" % f)
 				var s: float = maxf(0.6, float(e["radius"]) / 30.0)
-				_fx.draw_texture_rect_region(atlas, Rect2(e["pos"] - r.size * 0.5 * s, r.size * s), r, Color(1, 1, 1, 0.9))
+				var ec: Color = e.get("tint", Color.WHITE)
+				_fx.draw_texture_rect_region(atlas, Rect2(e["pos"] - r.size * 0.5 * s, r.size * s), r, Color(ec.r, ec.g, ec.b, 0.9))

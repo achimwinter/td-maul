@@ -256,7 +256,6 @@ Spielmodus,Spielmodus,Game mode
 "Roguelike-TD: Gegner folgen der Straße, kaufe und verbessere Türme.","Roguelike-TD: Gegner folgen der Straße, kaufe und verbessere Türme.","Roguelike TD: enemies follow the road, buy and upgrade towers."
 Dieser Code gehört zu einem anderen Spielmodus (%s). Wähle im Menü denselben Modus wie dein Partner.,Dieser Code gehört zu einem anderen Spielmodus (%s). Wähle im Menü denselben Modus wie dein Partner.,This code belongs to a different game mode (%s). Pick the same mode as your partner in the menu.
 Modus: %s,Modus: %s,Mode: %s
-Ziele: Boden und Luft,Ziele: Boden und Luft,Targets: ground and air
 Ziele: nur Boden,Ziele: nur Boden,Targets: ground only
 Flieger: ignoriert Mauern; nur Türme mit Luftziel treffen ihn.,Flieger: ignoriert Mauern; nur Türme mit Luftziel treffen ihn.,Flyer: ignores walls; only towers that can target air hit it.
 Fremder Bereich: hier baut ein anderer Spieler.,Fremder Bereich: hier baut ein anderer Spieler.,Foreign area: another player builds here.
@@ -330,3 +329,11 @@ Ewiger Frost,Ewiger Frost,Eternal frost
 Seelenernter,Seelenernter,Soul reaper
 Seelenschnitter,Seelenschnitter,Soul harvester
 Seelenfürst,Seelenfürst,Soul lord
+Ziele: Boden + Luft,Ziele: Boden + Luft,Targets: ground + air
+Verbesserungen: %s Gold,Verbesserungen: %s Gold,Upgrades: %s gold
+Schaden %d → %d,Schaden %d → %d,Damage %d → %d
+Cooldown %.2f s → %.2f s,Cooldown %.2f s → %.2f s,Cooldown %.2f s → %.2f s
+Reichweite %.1f → %.1f,Reichweite %.1f → %.1f,Range %.1f → %.1f
+Explosionsradius %.1f → %.1f,Explosionsradius %.1f → %.1f,Blast radius %.1f → %.1f
+Kosten: %d Gold,Kosten: %d Gold,Cost: %d gold
+"Gold hast du auch für Verbesserungen: Turm anklicken und Verbessern (Taste U) wählen, bis Stufe 3. Höhere Stufen schießen schneller und bekommen neue Effekte. Verkaufen erstattet die Hälfte des investierten Golds. Alles nur in der Bauphase.","Gold hast du auch für Verbesserungen: Turm anklicken und Verbessern (Taste U) wählen, bis Stufe 3. Höhere Stufen schießen schneller und bekommen neue Effekte. Verkaufen erstattet die Hälfte des investierten Golds. Alles nur in der Bauphase.","Gold is also for upgrades: click a tower and choose Upgrade (key U), up to tier 3. Higher tiers fire faster and gain new effects. Selling refunds half of the gold invested. Everything only during the build phase."

@@ -419,7 +419,12 @@ func _process(delta: float) -> void:
 		b.disabled = not building
 		b.modulate = Color.WHITE if gold >= price else Color(1, 0.6, 0.6)
 		b.set_pressed_no_signal(selected_item == id)
-		var tip := ItemInfo.shop_tooltip(tr(w.shop_name(id)), w.shop_defs[id], price, int(b.get_meta("index")) + 1)
+		var ups: Array = []
+		var nid := w.next_tier_id(id)
+		while nid != "":
+			ups.append(w.shop_defs[nid]["cost"])
+			nid = w.next_tier_id(nid)
+		var tip := ItemInfo.shop_tooltip(tr(w.shop_name(id)), w.shop_defs[id], price, int(b.get_meta("index")) + 1, ups)
 		if b.tooltip_text != tip:
 			b.tooltip_text = tip
 	_update_selection(w)
