@@ -16,7 +16,8 @@ Offene Bauflaeche, Gegner laufen von einem Spawn ueber feste Checkpoints zum Zie
 
 ## Wellen
 - Bauphase (Timer, ueberspringbar wenn alle bereit) -> Wellenphase. Gegner kommen in einer Reihe aus dem Spawn.
-- Gegnertypen: normal, schnell, gepanzert, Schwarm (viele schwache), **Luft** (ignoriert Maze, fliegt direkt), Boss alle 10 Wellen. HP waechst exponentiell, Gold je Kill je Typ konstant.
+- Gegnertypen: normal, schnell, gepanzert, Schwarm (viele schwache), **Luft** (ignoriert Maze, fliegt direkt), Boss alle 10 Wellen. HP waechst exponentiell.
+- **Oekonomie (PO-Wunsch):** Gold je Kill steigt mit der Welle der Einheit (`rules.economy.kill_gold_growth_permille`, linear: Basis * (1000 + Wachstum * Welle) / 1000), zusaetzlich **Rundenbonus** an jeden Spieler nach jeder abgeschlossenen Welle (`round_bonus_base + round_bonus_per_wave * (Welle-1)`). Handtuerme bleiben gratis (ADR-0018). Alle Werte in den Daten, Werte (A) per Bot-Balancing.
 - Gegner, die das Ziel erreichen: 1 Leben (Boss: mehr). Leben 0 => Niederlage; (A) Sieg bei Welle 50.
 
 ## Tuerme (Roguelike-Teil)
