@@ -15,10 +15,12 @@ Zustaendig: devops-release. Hosting-Entscheidung: ADR-0002 (GitHub Pages, Single
 - Der Deploy-Lauf nach einem Merge zeigt, ob neue Action-Versionen funktionieren (PRs deployen nicht).
 
 ## CI-Haertung und Supply-Chain
-- **Rechte**: Default `contents: read`. `release.yml` vergibt `contents: write` nur im Job `release` (der Build-Job fuehrt Tag-Code aus und hat nur read).
+- **Rechte**: Alle Workflows setzen explizit `permissions: contents: read` (deploy zusaetzlich `pages`/`id-token: write`). `release.yml` vergibt `contents: write` nur im Job `release` (der Build-Job fuehrt Tag-Code aus und hat nur read).
 - **Eingaben**: `workflow_dispatch`-Inputs (`balance.yml`) laufen nur ueber `env:`, werden gequotet und per Regex validiert, nie direkt in `run:` interpoliert.
 - **Pinning**: Alle Actions stehen als volle Commit-SHA mit Versionskommentar (`# v7`). Der Container ist per Index-Digest gepinnt (`barichello/godot-ci:4.4@sha256:595e6173...`, Stand 2026-12-01, ermittelt per Registry-API `docker-content-digest` fuer Tag 4.4).
-- **Aktualisieren**: `.github/dependabot.yml` (github-actions, woechentlich, gruppiert) schlaegt neue Action-SHAs vor. Dependabot liest `container:` in Workflows nicht: den Container-Digest bei Godot-Updates von Hand erneuern (`curl -sI` mit Bearer-Token gegen `registry-1.docker.io/v2/barichello/godot-ci/manifests/4.4`, Header `docker-content-digest`) und in ci/deploy/release/balance.yml gleichlautend ersetzen. Das Tag 4.4 kann upstream auf neue Patch-Versionen zeigen; der Digest friert den getesteten Stand ein.
+- **Aktualisieren**: `.github/dependabot.yml` (github-actions, woechentlich, gruppiert) schlaegt neue Action-SHAs vor. Dependabot liest `container:` in Workflows nicht: den Container-Digest bei Godot-Updates von Hand erneuern (`curl -sI` mit Bearer-Token gegen `registry-1.docker.io/v2/barichello/godot-ci/manifests/4.4`, Header `docker-content-digest`) und in ci/deploy/release/balance.yml gleichlautend ersetzen. - **Digest-Konsistenz**: `container.image` kann keine Composite-Action nutzen (Repo-Variablen waeren eine Einstellung ausserhalb des Codes). Massgeblich ist `EXPECTED` in `tools/ci/check-digests.sh`; `ci.yml` ruft das Skript in jedem PR auf und schlaegt fehl, wenn ein Workflow abweicht. Erneuern: neuen Digest in `EXPECTED` und in allen vier Workflows eintragen, Skript lokal ausfuehren.
+- **Tag-Schutz (PO-Entscheidung, nicht aktiviert)**: `release.yml` laeuft bei jedem `v*`-Tag. Aktivieren: GitHub -> Settings -> Rules -> Rulesets -> New ruleset -> New tag ruleset; Enforcement Active; Target tags, Muster `v*`; Regeln "Restrict creations", "Restrict updates", "Restrict deletions" (Bypass nur fuer Repo-Admin/PO). Ohne Ruleset prueft nur die `main`-Ahnenpruefung im Workflow.
+- Das Tag 4.4 kann upstream auf neue Patch-Versionen zeigen; der Digest friert den getesteten Stand ein.
 
 ## Export lokal
 ```bash

@@ -12,6 +12,10 @@ on:
         description: "Strategien (Komma-Liste oder all)"
         default: "all"
 
+# Minimal: Artifact-Upload und Job-Summary brauchen keine Token-Rechte.
+permissions:
+  contents: read
+
 jobs:
   bots:
     runs-on: ubuntu-latest
