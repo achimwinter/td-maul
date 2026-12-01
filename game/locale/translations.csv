@@ -117,6 +117,7 @@ Der Turm ist nicht ausgewählt: wähle ihn zuerst im Shop (Taste 1).,Der Turm is
 Bauphase: %d s,Bauphase: %d s,Build phase: %d s
 Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben,Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben,Mouse wheel: zoom  ·  Middle mouse/WASD: pan
 Sperrzone: hier darf nicht gebaut werden.,Sperrzone: hier darf nicht gebaut werden.,Restricted zone: you cannot build here.
+Felsen: hier kann nicht gebaut werden.,Felsen: hier kann nicht gebaut werden.,Rocks: you cannot build here.
 Hier kann nicht gebaut werden.,Hier kann nicht gebaut werden.,You cannot build here.
 Die Kachel ist schon belegt.,Die Kachel ist schon belegt.,This tile is already occupied.
 Zu teuer: es fehlen %d Gold.,Zu teuer: es fehlen %d Gold.,Too expensive: %d gold missing.

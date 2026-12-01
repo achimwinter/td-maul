@@ -4,8 +4,8 @@ extends RefCounted
 ## `enemy_count` unsterblichen Gegnern auf dem Feld (nachgespawnt).
 
 ## Liefert {avg_us, max_us, enemies, towers, rebuilds}. Misst `ticks` Ticks.
-static func run(seed_value: int, tower_count: int, enemy_count: int, ticks: int) -> Dictionary:
-	var rules: Dictionary = Registry.load_json("res://data/maul/rules.json")
+static func run(seed_value: int, tower_count: int, enemy_count: int, ticks: int, base_rules: Dictionary = {}) -> Dictionary:
+	var rules: Dictionary = base_rules if not base_rules.is_empty() else Registry.load_json("res://data/maul/rules.json")
 	rules["wave"]["first_build_ticks"] = 100000000   # keine Welle: Gegner kommen aus dem Szenario
 	rules["lives"] = 1000000000
 	rules["start_gold"] = 1000000000

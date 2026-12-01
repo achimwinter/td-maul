@@ -2,8 +2,17 @@ class_name MazeUtil
 extends RefCounted
 ## Testhilfen fuer Maze-Tests (kein Test selbst: Dateiname ohne test_-Praefix).
 
-static func rules() -> Dictionary:
+## Regeln der Spieldaten (data/maul/rules.json): kleine Karte mit Felsen.
+static func game_rules() -> Dictionary:
 	return Registry.load_json("res://data/maul/rules.json")
+
+## Klassische Testkarte (40x40, Zonenradius 2, keine Felsen) fuer Tests der Bau-/Weg-/Wellenlogik: feste Testkacheln
+## wie (20, 20) sind dort frei, unabhaengig vom Seed. Alles andere (Wellen, Gold, Tuerme) kommt aus den Spieldaten.
+static func rules() -> Dictionary:
+	var r := game_rules()
+	r["map"] = {"width": 40, "height": 40, "zone_radius": 2, "spawn": [2, 2], "goal": [37, 37],
+		"checkpoint_regions": [[4, 24, 14, 36], [24, 3, 36, 14], [4, 12, 16, 20]]}
+	return r
 
 static func shop() -> Dictionary:
 	return Registry.load_dir("res://data/maul/shop")

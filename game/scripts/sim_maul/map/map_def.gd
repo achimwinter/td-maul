@@ -12,7 +12,8 @@ var checkpoints: Array[Vector2i] = []
 var zone_radius := 2
 var fields_version := 0          ## zaehlt Neuberechnungen (Tests/Bench, nicht im Hash)
 var _zone := PackedByteArray()   ## 1 = nicht bebaubar
-var _solid := PackedByteArray()  ## 1 = Turm
+var _solid := PackedByteArray()  ## 1 = Turm oder Fels (beides blockiert Gegner und Bau)
+var _rock := PackedByteArray()   ## 1 = natuerlicher Fels (unbebaubar, unueberquerbar, bleibt immer)
 var _fields: Array[PackedInt32Array] = []   ## je Teilstrecke: Distanz zum jeweiligen Ziel
 var _targets: Array[Vector2i] = []          ## CP1, CP2, CP3, Ziel
 var _fingerprint := 0
@@ -27,6 +28,7 @@ static func generate(rng: RngStreams, m: Dictionary) -> MapDef:
 	d.goal = g["goal"]
 	d.checkpoints = g["checkpoints"]
 	d._init_grid()
+	d._place_rocks(rng, m)
 	return d
 
 func _init_grid() -> void:
@@ -42,6 +44,16 @@ func _init_grid() -> void:
 		for y in range(maxi(0, c.y - zone_radius), mini(height, c.y + zone_radius + 1)):
 			for x in range(maxi(0, c.x - zone_radius), mini(width, c.x + zone_radius + 1)):
 				_zone[y * width + x] = 1
+	_rock.resize(width * height)
+	_rock.fill(0)
+	rebuild_fields()
+
+func _place_rocks(rng: RngStreams, m: Dictionary) -> void:
+	_rock = MapGen.rocks(rng, m, _zone, spawn, _targets)
+	for i in _rock.size():
+		if _rock[i] != 0:
+			_solid[i] = 1
+	_fingerprint = 0
 	rebuild_fields()
 
 ## Ziele der Teilstrecken: Checkpoints in Reihenfolge, zuletzt das Ziel.
@@ -56,6 +68,15 @@ func in_bounds(cell: Vector2i) -> bool:
 
 func is_zone(cell: Vector2i) -> bool:
 	return in_bounds(cell) and _zone[cell.y * width + cell.x] != 0
+
+func is_rock(cell: Vector2i) -> bool:
+	return in_bounds(cell) and _rock[cell.y * width + cell.x] != 0
+
+func rock_count() -> int:
+	var n := 0
+	for v in _rock:
+		n += v
+	return n
 
 func is_solid(cell: Vector2i) -> bool:
 	return in_bounds(cell) and _solid[cell.y * width + cell.x] != 0
@@ -243,6 +264,9 @@ func fingerprint() -> int:
 		h.add_all([width, height, zone_radius, spawn.x, spawn.y, goal.x, goal.y, checkpoints.size()])
 		for c in checkpoints:
 			h.add_all([c.x, c.y])
+		for i in _rock.size():
+			if _rock[i] != 0:
+				h.add(i)
 		_fingerprint = h.value()
 		if _fingerprint == 0:
 			_fingerprint = 1

@@ -64,7 +64,7 @@ func test_registry_rejects_non_integer_numbers() -> void:
 	assert_true(ok is Dictionary and typeof(ok["n"]) == TYPE_INT)
 
 func test_zero_values_in_data_do_not_crash() -> void:
-	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
+	var r: Dictionary = MazeUtil.rules()
 	r["wave"]["spawn_gap_ticks"] = 0
 	r["wave"]["boss_every"] = 0
 	r["wave"]["build_ticks"] = 1

@@ -1,7 +1,7 @@
 extends "res://tests/test_case.gd"
 ## Snapshot/Restore (Resync, ADR-0014), Dedup/Tie-Break in submit, Content-Hash.
 
-var _rules: Dictionary = Registry.load_json("res://data/maul/rules.json")
+var _rules: Dictionary = MazeUtil.rules()
 var _shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 
 func _world(seed_value: int) -> SimWorld:

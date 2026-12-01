@@ -342,6 +342,7 @@ func _draw() -> void:
 	_glow_col.resize(0)
 	_glow_scale.resize(0)
 	_draw_grid_hint(vis)
+	_draw_rocks(w, vis)
 	_draw_zones(w)
 	_draw_path(w)
 	_draw_markers(w)
@@ -539,6 +540,33 @@ func _text_at(pos: Vector2, text: String, color: Color, base_size := 16) -> void
 	var at := pos - Vector2(w * 0.5, 0.0)
 	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0.08, 0.06, 0.1, 0.9))
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+## Natuerliche Felsen (unbebaubar, fuer Gegner undurchlaufbar): unregelmaessige graue Brocken mit Licht/Schatten.
+func _draw_rocks(w: SimWorld, vis: Rect2) -> void:
+	var m := w.map
+	for y in m.height:
+		for x in m.width:
+			var c := Vector2i(x, y)
+			if not m.is_rock(c):
+				continue
+			var r := _cell_rect(c)
+			if not vis.intersects(r):
+				continue
+			var h := (x * 73856093) ^ (y * 19349663)
+			var j := func(k: int) -> float: return float(((h >> k) & 7)) / 7.0 * 0.12
+			var p0 := r.position
+			var s := r.size
+			var pts := PackedVector2Array([
+				p0 + Vector2(s.x * (0.08 + j.call(0)), s.y * (0.20 + j.call(3))),
+				p0 + Vector2(s.x * (0.45 + j.call(6)), s.y * (0.04 + j.call(9))),
+				p0 + Vector2(s.x * (0.92 - j.call(12)), s.y * (0.18 + j.call(15))),
+				p0 + Vector2(s.x * (0.96 - j.call(18)), s.y * (0.80 - j.call(21))),
+				p0 + Vector2(s.x * (0.50 + j.call(2)), s.y * (0.96 - j.call(5))),
+				p0 + Vector2(s.x * (0.06 + j.call(8)), s.y * (0.84 - j.call(11)))])
+			var shade := 0.42 + float((h >> 4) & 7) / 7.0 * 0.08
+			draw_colored_polygon(pts, Color(shade, shade * 0.98, shade * 1.04))
+			draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.17, 0.17, 0.2, 0.9), 1.5 * _ui_scale())
+			draw_colored_polygon(PackedVector2Array([pts[0], pts[1], pts[2], p0 + s * Vector2(0.5, 0.42)]), Color(1, 1, 1, 0.14))
 
 func _zone_rect(c: Vector2i, r: int) -> Rect2:
 	return Rect2(Vector2(c - Vector2i(r, r)) * TILE, Vector2.ONE * float(2 * r + 1) * TILE)
