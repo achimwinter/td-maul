@@ -103,34 +103,30 @@ func test_without_factions_rules_still_valid() -> void:
 	assert_true(not w.set_factions([0], ["elves"]), "ohne rules.factions ist keine Fraktion waehlbar")
 	assert_true(w.set_factions([0], [""]))
 
-# --- Wahl und Zug-Pool -----------------------------------------------------------------------
-func test_set_factions_deals_from_faction_pool() -> void:
+# --- Wahl und Kaufpool -----------------------------------------------------------------------
+func test_shop_items_come_from_faction_pool() -> void:
 	for f in FACTIONS:
 		var w := MazeUtil.world(7)
 		assert_true(w.set_factions([0, 1, 2, 3], [f, f, f, f]))
 		for p in 4:
 			assert_eq(w.faction_of(p), f)
-			assert_eq(w.hands[p].size(), 5)
-			for c in w.hands[p]:
-				assert_true(_pool(w, f).has(c), "%s zieht fremde Karte %s" % [f, c])
+			var items := w.shop_items(p)
+			assert_eq(items.size(), 5, "4 Fraktionstuerme + Stein")
+			assert_eq(items[4], "stone")
+			for c in items.slice(0, 4):
+				assert_true(_pool(w, f).has(c), "%s kauft fremden Turm %s" % [f, c])
 
-func test_hands_in_later_build_phases_stay_in_pool() -> void:
-	var r := MazeUtil.rules()
-	r["wave"]["first_build_ticks"] = 5
-	r["wave"]["build_ticks"] = 5
-	var w := SimWorld.new(3)
-	w.setup(r, _shop)
-	w.set_factions([0, 1, 2, 3], ["elves", "humans", "orcs", "undead"])
-	var seen := {}
-	for i in 3000:
-		w.step()
-		for p in 4:
-			for c in w.hands[p]:
-				assert_true(_pool(w, FACTIONS[p]).has(c), "Slot %d: %s" % [p, c])
-				seen[c] = true
-		if w.is_over():
-			break
-	assert_true(seen.size() >= 8, "mehrere Kartenarten gezogen")
+func test_cannot_buy_other_factions_tower() -> void:
+	var w := MazeUtil.world(7)
+	w.set_factions([0, 1], ["elves", "orcs"])
+	w.submit(BuildCommand.make(0, 0, 0, "orcs_axe", Vector2i(20, 20)))   # Elfen kaufen keine Ork-Tuerme
+	w.submit(BuildCommand.make(1, 0, 0, "orcs_axe", Vector2i(21, 20)))
+	w.submit(BuildCommand.make(0, 0, 1, "elves_ranger_2", Vector2i(22, 20)))   # Upgrade-Stufen sind nicht kaufbar
+	w.step()
+	assert_true(w.building_at(Vector2i(20, 20)) == null)
+	assert_true(w.building_at(Vector2i(21, 20)) != null)
+	assert_true(w.building_at(Vector2i(22, 20)) == null)
+	assert_eq(w.try_build(0, "orcs_axe", Vector2i(20, 20), true), "unavailable")
 
 func test_mixed_factions_per_player() -> void:
 	var w := MazeUtil.world(5)
@@ -138,8 +134,8 @@ func test_mixed_factions_per_player() -> void:
 	assert_eq(w.faction_of(0), "orcs")
 	assert_eq(w.faction_of(1), "")
 	assert_eq(w.faction_of(2), "undead")
-	for c in w.hands[1]:
-		assert_true(w.rules["draw"]["pool"].has(c), "unbelegter Slot nutzt den neutralen Pool")
+	for c in w.shop_items(1).slice(0, 4):
+		assert_true(w.rules["shop"]["pool"].has(c), "unbelegter Slot nutzt den neutralen Pool")
 
 func test_set_factions_rejects_invalid_and_changes_nothing() -> void:
 	var w := MazeUtil.world(5)
@@ -315,7 +311,8 @@ func test_ground_towers_cannot_hit_flyers_both_can() -> void:
 
 func test_slow_tower_both_air_and_ground_defs() -> void:
 	assert_eq(_shop["orcs_drum"]["targets"], "both")
-	assert_eq(_shop["humans_net"]["targets"], "ground")
+	assert_eq(_shop["humans_net"]["targets"], "both", "mindestens zwei Luftziel-Typen je Fraktion")
+	assert_eq(_shop["orcs_axe"]["targets"], "ground")
 
 # --- Snapshot ---------------------------------------------------------------------------------
 func _play_world(seed_value: int, facs: Array, ticks: int) -> SimWorld:
@@ -359,9 +356,6 @@ func test_snapshot_rejects_bad_factions() -> void:
 	bad = d.duplicate(true)
 	bad.erase("factions")
 	assert_ne(SimWorld.snapshot_error(bad, _shop, rules), "")
-	bad = d.duplicate(true)
-	bad["hands"][0] = ["orcs_axe"]   # Karte einer anderen Fraktion in der Elfen-Hand
-	assert_ne(SimWorld.snapshot_error(bad, _shop, rules), "", "Hand muss zum Pool der Fraktion passen")
 	assert_eq(SimWorld.snapshot_error(d, _shop, rules), "")
 
 # --- Bot ---------------------------------------------------------------------------------------

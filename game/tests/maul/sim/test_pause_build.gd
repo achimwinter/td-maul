@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## Pause-Bauen (ADR-0021): im Solo-Pausemodus (Tempo 0) wirken Bauen/Verkaufen/Behalten/Kombinieren sofort, ohne
+## Pause-Bauen (ADR-0021): im Solo-Pausemodus (Tempo 0) wirken Bauen/Verkaufen/Verbessern sofort, ohne
 ## Spielzeit und ohne dass das Sim-Budget (MAX_FIELD_OPS_PER_TICK) schnelle Klicks ablehnt.
 
 func _free_cells(w: SimWorld, n: int) -> Array[Vector2i]:
@@ -82,7 +82,7 @@ func test_frozen_equals_normal_tick_hash() -> void:
 	a.free()
 	b.free()
 
-func test_paused_sell_keep_combine_and_enemies_do_not_move() -> void:
+func test_paused_sell_upgrade_and_enemies_do_not_move() -> void:
 	var w := MazeUtil.world(3)
 	var r := LevelRunner.new()
 	# Welt direkt in den Runner haengen (Solo-Quelle)
@@ -97,19 +97,12 @@ func test_paused_sell_keep_combine_and_enemies_do_not_move() -> void:
 	var cur := e.cur
 	var xy := [e.x, e.y]
 	var cells := _free_cells(w, 4)
-	# Hand platzieren, dann behalten
-	var hand: Array = w.hands[0].duplicate()
+	var items := w.shop_items(0)
 	for i in 3:
-		MaulActions.build(r, hand[i], cells[i])
+		MaulActions.build(r, items[i], cells[i])
 	assert_eq(w.buildings.size(), 3)
-	MaulActions.keep(r, cells[0])
-	assert_eq(w.drawn[0].size(), 0)
-	assert_eq(w.hands[0].size(), 0, "Rest wird zu Steinen")
-	var stones := 0
-	for b in w.buildings:
-		if b.def_id == "stone":
-			stones += 1
-	assert_eq(stones, 2)
+	MaulActions.upgrade(r, cells[0])
+	assert_eq((w.building_at(cells[0]) as Tower).tier, 2, "Upgrade wirkt in der Pause sofort")
 	MaulActions.sell(r, cells[1])
 	assert_true(w.building_at(cells[1]) == null, "verkauft ist sofort weg")
 	assert_eq(w.buildings.size(), 2, "Eintrag bereits entfernt")
@@ -119,7 +112,7 @@ func test_paused_sell_keep_combine_and_enemies_do_not_move() -> void:
 	assert_eq(w.tick, 0)
 	r.free()
 
-func test_combine_paused() -> void:
+func test_upgrade_paused() -> void:
 	var w := MazeUtil.world(3)
 	var r := LevelRunner.new()
 	r.mode = ModeRegistry.default_mode()
@@ -128,11 +121,9 @@ func test_combine_paused() -> void:
 	r.tick_source = SoloTickSource.new()
 	r.tick_source.world = w
 	w.try_build(0, "single", Vector2i(20, 20))
-	w.try_build(0, "single", Vector2i(22, 20))
 	r.speed = 0
-	MaulActions.combine(r, Vector2i(20, 20), Vector2i(22, 20))
+	MaulActions.upgrade(r, Vector2i(20, 20))
 	assert_eq(w.building_at(Vector2i(20, 20)).def_id, "single_2")
-	assert_true(w.building_at(Vector2i(22, 20)) == null)
 	assert_eq(w.tick, 0)
 	r.free()
 

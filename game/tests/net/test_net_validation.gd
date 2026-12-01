@@ -95,9 +95,10 @@ func test_decode_commands_dedup_and_schema() -> void:
 		{"t": "build", "s": 2, "i": "single", "cx": "a", "cy": 1},      # falscher Typ
 		{"t": "sell", "s": 3, "cx": "x", "cy": 1},
 		{"t": "sell", "s": 4},
-		{"t": "keep", "s": 8, "cx": 1},
-		{"t": "combine", "s": 9, "cx": 1, "cy": 1, "ox": 2},
-		{"t": "combine", "s": 10, "cx": 1, "cy": 1, "ox": 2, "oy": 1e12},
+		{"t": "upgrade", "s": 8, "cx": 1},
+		{"t": "upgrade", "s": 9, "cx": 1, "cy": 1e12},
+		{"t": "keep", "s": 10, "cx": 1, "cy": 1},      # entfernte Commands (ADR-0022)
+		{"t": "combine", "s": 11, "cx": 1, "cy": 1, "ox": 2, "oy": 1},
 		{"t": "build", "s": 5, "i": "x".repeat(500), "cx": 1, "cy": 1}, # zu lang
 		{"t": "build", "s": "6", "i": "single", "cx": 1, "cy": 1},
 		{"t": "unbekannt", "s": 7},
@@ -114,8 +115,7 @@ func test_every_registered_command_type_passes_the_wire() -> void:
 		BuildCommand.make(0, 0, 0, "single", Vector2i(3, 4)),
 		SellCommand.make(0, 0, 1, Vector2i(5, 5)),
 		ReadyCommand.make(0, 0, 3, true),
-		KeepCommand.make(0, 0, 4, Vector2i(6, 6)),
-		CombineCommand.make(0, 0, 5, Vector2i(6, 6), Vector2i(7, 6)),
+		UpgradeCommand.make(0, 0, 4, Vector2i(6, 6)),
 	]
 	var types := {}
 	for c in samples:

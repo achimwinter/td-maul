@@ -1,1 +1,1 @@
-{"id": "single", "name": "Einzelturm", "order": 10, "kind": "tower", "mode": "single", "type": "single", "tier": 1, "buyable": false, "cost": 20, "damage": 5, "range": 4000, "radius": 0, "cooldown": 10, "targets": "both", "damage_type": "physical", "category": "single", "faction": ""}
+{"id": "single", "name": "Einzelturm", "order": 10, "kind": "tower", "mode": "single", "type": "single", "tier": 1, "buyable": true, "cost": 20, "damage": 5, "range": 4000, "radius": 0, "cooldown": 10, "targets": "both", "damage_type": "physical", "category": "single", "faction": ""}

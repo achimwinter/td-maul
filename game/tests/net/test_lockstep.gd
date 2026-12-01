@@ -71,10 +71,15 @@ func _buyer(i: int, s: LockstepSession) -> void:
 		var p := s.local_player()
 		var cell := MazeUtil.cell_near_path(w, t / 40, p)
 		if cell.x >= 0:
-			var item: String = w.hands[p][0] if not w.hands[p].is_empty() else "stone"
-			s.submit_local(BuildCommand.make(0, 0, 0, item, cell))
-			if w.hands[p].is_empty() and not w.drawn[p].is_empty():
-				s.submit_local(KeepCommand.make(0, 0, 0, (w.get_entity(w.drawn[p][0]) as Building).cell))
+			var items: Array = w.shop_items(p)
+			s.submit_local(BuildCommand.make(0, 0, 0, items[(t / 40) % items.size()], cell))
+			if (t / 40) % 3 == 0:
+				var own: Array[Building] = []
+				for b in w.buildings:
+					if b.alive and b.owner_id == p:
+						own.append(b)
+				if not own.is_empty():
+					s.submit_local(UpgradeCommand.make(0, 0, 0, own[0].cell))
 	if t % 200 == 150 + i and w.building_at(Vector2i(5, 5)) == null:
 		s.submit_local(SellCommand.make(0, 0, 0, Vector2i(5, 5)))   # wirkungslos (ungueltig), muss trotzdem synchron bleiben
 

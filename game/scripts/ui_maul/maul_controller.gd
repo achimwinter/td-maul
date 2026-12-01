@@ -1,6 +1,6 @@
 extends ModeController
 ## Darstellung und Eingabe des Maul-Modus (aus `Main` herausgeloest, ADR-0019): Welt-Ansicht, HUD, Tutorial,
-## Bauen/Verkaufen/Behalten/Kombinieren per Maus, Touch und Tasten, Dev-Screenshot-Hook.
+## Kaufen/Bauen/Verbessern/Verkaufen per Maus, Touch und Tasten, Dev-Screenshot-Hook.
 
 var view: WorldView
 var hud: Hud
@@ -49,27 +49,12 @@ func update_frame() -> void:
 	var mp := view.get_global_mouse_position()
 	view.hover_cell = Vector2i(-1, -1) if hud.is_mouse_over_ui() else view.cell_at(mp)   # kein Geisterbild unter dem HUD
 	hud.preview = view.preview
-	view.combine_targets = _combine_targets()
 	hud.update_hover(mp / WorldView.TILE, view.cell_at(mp))
 
 func is_mouse_over_ui() -> bool:
 	return hud.is_mouse_over_ui()
 
-## Moegliche Partner des Kombinierens (fuer die Hervorhebung); leer, wenn kein Kombinieren laeuft.
-func _combine_targets() -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	if hud.combine_from.x < 0:
-		return out
-	var w := _runner.sim as SimWorld
-	for b in w.buildings:
-		if b.alive and w.preview_combine(_runner.local_player, hud.combine_from, b.cell) == "":
-			out.append(b.cell)
-	return out
-
 func cancel_selection() -> bool:
-	if hud.combine_from.x >= 0:
-		hud.cancel_combine()
-		return true
 	if hud.selected_item != "" or hud.selected_building != 0:
 		hud.select_item("")
 		hud.select_building(0)
@@ -86,11 +71,9 @@ func handle_input(event: InputEvent) -> void:
 				hud.set_show_path(not hud.show_path)
 			KEY_X, KEY_DELETE:
 				hud.sell_selected()
-			KEY_K:
-				hud.keep_selected()
-			KEY_C:
-				hud.begin_combine()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4:
+			KEY_U:
+				hud.upgrade_selected()
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9:
 				hud.select_shop_index(_digit(key) - 1)
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -124,14 +107,6 @@ func _click_cell(cell: Vector2i, touch := false) -> void:
 		else:
 			hud.toast(p.summary())
 			view.flash_cell(cell)
-	elif hud.combine_from.x >= 0:
-		var reason := w.preview_combine(_runner.local_player, hud.combine_from, cell)
-		if reason == "":
-			MaulActions.combine(_runner, hud.combine_from, cell)
-			hud.cancel_combine()
-		else:
-			hud.toast(BuildPreview.reason_text(reason))
-			view.flash_cell(cell)
 	else:
 		var b := w.building_at(cell)
 		hud.select_building(b.id if b != null else 0)
@@ -146,24 +121,22 @@ func advance_tutorial(steps: int) -> void:
 	for i in steps:
 		tutorial.model.advance()
 
-## Dev: Autoplay (Hand platzieren, Steine kaufen, behalten), Screenshot nach kurzer Laufzeit.
+## Dev: Autoplay (Tuerme kaufen und platzieren, verbessern), Screenshot nach kurzer Laufzeit.
 func dev_screenshot(path: String) -> void:
 	var w := _runner.sim as SimWorld
 	var maze_path := w.map.path_cells()
-	var items: Array = w.hands[_runner.local_player].duplicate()   # Zug-Mechanik: Hand platzieren, Steine kaufen
-	items.append_array(["stone", "stone", "stone"])
-	var kept := Vector2i(-1, -1)
-	for k in items.size():
+	var items := w.shop_items(_runner.local_player)
+	var cells: Array[Vector2i] = []
+	for k in 8:
 		var base_cell: Vector2i = maze_path[6 + k * 2]
 		for d in Pathing.DIRS:
 			if w.can_build_at(base_cell + d):
-				MaulActions.build(_runner, items[k], base_cell + d)
-				if kept.x < 0 and k < w.hands[_runner.local_player].size():
-					kept = base_cell + d
+				MaulActions.build(_runner, items[k % (items.size() - 1)], base_cell + d)
+				cells.append(base_cell + d)
 				break
 	await get_tree().create_timer(1.0).timeout
-	if kept.x >= 0:
-		MaulActions.keep(_runner, kept)
+	for c in cells.slice(0, 2):
+		MaulActions.upgrade(_runner, c)
 	_runner.speed = 3
 	_cam.focus(Vector2(maze_path[10]) * WorldView.TILE, 1.1)
 	await get_tree().create_timer(14.0).timeout

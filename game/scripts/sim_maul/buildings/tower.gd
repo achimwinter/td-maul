@@ -14,7 +14,7 @@ var category := ""                 ## single | splash | slow | special (nur Anze
 var faction := ""                  ## Fraktion (Paket E): elves | humans | orcs | undead; "" = neutral
 var targets := "ground"            ## Zielart (Daten): "ground" = nur Bodeneinheiten, "both" = Boden und Luft
 var type_id := ""                  ## Turmtyp (single/area/slow/poison/stone), aus den Daten
-var tier := 1                      ## Stufe (Kombinieren: Tier+1)
+var tier := 1                      ## Stufe 1..3 (Upgrade in place)
 var slow_permille := 0
 var slow_ticks := 0
 var poison_dmg := 0

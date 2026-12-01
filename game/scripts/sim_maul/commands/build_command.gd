@@ -1,6 +1,6 @@
 class_name BuildCommand
 extends Command
-## Turm (1x1) auf eine freie Kachel bauen. Abgelehnt (Event "build_rejected"), wenn danach kein Weg
+## Turm (1x1) kaufen und auf eine freie Kachel bauen. Abgelehnt (Event "build_rejected"), wenn danach kein Weg
 ## Spawn -> Checkpoints -> Ziel bliebe, ein Gegner dort steht/hinlaeuft, Gold fehlt oder die Kachel ungueltig ist.
 
 var item_id: String = ""
@@ -14,7 +14,7 @@ func field_cost() -> int:
 
 func apply(sim: SimBase) -> void:
 	var world := sim as SimWorld
-	world.try_build(player_id, item_id, cell, true)   # Hand oder Gold (Stein), siehe SimWorld
+	world.try_build(player_id, item_id, cell, true)   # Gold, siehe SimWorld.try_build
 
 func _to_payload() -> Dictionary:
 	return {"i": item_id, "cx": cell.x, "cy": cell.y}

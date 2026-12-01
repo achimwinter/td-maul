@@ -4,7 +4,7 @@ extends RefCounted
 ## kein Zustand ausser dem Ergebnis). Die Sim entscheidet beim Ausfuehren des Commands erneut (Lockstep).
 
 var ok := false
-var reason := ""          ## "" = ok, sonst "zone", "rock", "area", "invalid", "occupied", "gold", "enemy", "blocked", "phase", "budget", "nohand"
+var reason := ""          ## "" = ok, sonst "zone", "rock", "area", "invalid", "occupied", "gold", "enemy", "blocked", "phase", "budget", "unavailable"
 var missing_gold := 0
 var path: Array[Vector2i] = []   ## neuer kuerzester Weg inkl. Start (nur bei ok)
 var old_len := -1         ## Weglaenge (Schritte) vorher
@@ -44,9 +44,7 @@ static func reason_text(reason: String, missing := 0) -> String:
 		"enemy": return tr_("Ein Gegner steht im Weg.")
 		"blocked": return tr_("Der Weg darf nicht komplett versperrt werden.")
 		"phase": return tr_("Nur in der Bauphase")
-		"nohand": return tr_("Diese Karte hast du nicht (mehr) auf der Hand.")
-		"pending": return tr_("Erst die Ziehung entscheiden: einen Turm behalten.")
-		"mismatch": return tr_("Nur zwei gleiche Türme gleicher Stufe lassen sich kombinieren.")
+		"unavailable": return tr_("Diesen Turm kann deine Fraktion nicht kaufen.")
 		"max": return tr_("Dieser Turm hat bereits die höchste Stufe.")
 		"budget": return tr_("Zu viele Aktionen auf einmal, bitte kurz warten.")
 	return ""

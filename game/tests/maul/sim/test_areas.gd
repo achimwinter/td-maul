@@ -68,7 +68,7 @@ func test_build_command_in_foreign_area_rejected() -> void:
 			rejected = true
 	assert_true(rejected)
 
-func test_sell_and_combine_only_in_own_area() -> void:
+func test_sell_and_upgrade_only_in_own_area() -> void:
 	var w := _world(4, [0, 1])
 	var c := _some_cell_of(w, 0)
 	assert_eq(w.try_build(0, "stone", c), "")
@@ -78,8 +78,14 @@ func test_sell_and_combine_only_in_own_area() -> void:
 		for x in w.map.width:
 			if c2.x < 0 and w.map.area_owner(Vector2i(x, y)) == 1 and w.can_build_at(Vector2i(x, y)):
 				c2 = Vector2i(x, y)
-	assert_eq(w.preview_combine(0, c, c2), "area", "Partnerkachel im fremden Bereich")
+	assert_eq(w.try_upgrade(1, c), "invalid", "fremder Turm")
 	assert_true(w.try_sell(0, c))
+	# Manipulation: Turm von Spieler 0 steht im Bereich von Spieler 1 (z.B. aus einem alten Zustand) => Upgrade/Verkauf abgelehnt
+	w.golds[0] = 100000
+	w.place_building(w.shop_defs["single"], c2, 0)
+	assert_eq(w.preview_upgrade(0, c2), "area")
+	assert_eq(w.try_upgrade(0, c2), "area")
+	assert_true(not w.try_sell(0, c2))
 
 func test_areas_partition_buildable_cells_and_leave_room() -> void:
 	for layout in ["stripes", "quadrants"]:

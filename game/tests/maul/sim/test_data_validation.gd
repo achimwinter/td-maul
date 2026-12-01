@@ -143,12 +143,59 @@ func test_air_needs_anti_air_tower_in_pool() -> void:
 	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
 	assert_true(int(r["wave"].get("air_every", 0)) > 0, "Daten haben Luft")
 	var bad_shop := shop.duplicate(true)
-	for id in r["draw"]["pool"]:
+	for id in r["shop"]["pool"]:
 		bad_shop[id]["targets"] = "ground"
 	assert_true(SimWorld.data_error(r, bad_shop) != "", "Pool ohne targets=both")
 	var no_air := r.duplicate(true)
 	no_air["wave"]["air_every"] = 0
 	assert_eq(SimWorld.data_error(no_air, bad_shop), "", "ohne Luft kein both-Turm noetig")
+
+func test_every_faction_has_two_anti_air_types() -> void:
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
+	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
+	for f in r["factions"]:
+		var cats := {}
+		for id in f["pool"]:
+			if shop[id].get("targets", "ground") == "both":
+				cats[shop[id]["category"]] = true
+		assert_true(cats.size() >= 2, "%s: mindestens zwei Flugabwehr-Kategorien" % f["id"])
+		# Validierung lehnt eine Fraktion mit nur einem Luftziel-Typ ab
+		var bad := shop.duplicate(true)
+		var keep := ""
+		for id in f["pool"]:
+			if bad[id].get("targets", "ground") == "both":
+				if keep == "":
+					keep = id
+				else:
+					for t in [1, 2, 3]:
+						bad[id if t == 1 else "%s_%d" % [id, t]]["targets"] = "ground"
+		assert_true(SimWorld.data_error(r, bad) != "", "%s: nur ein Luftziel-Typ" % f["id"])
+
+func test_upgrade_chain_data() -> void:
+	var shop: Dictionary = Registry.load_dir("res://data/maul/shop")
+	for id in shop:
+		var d: Dictionary = shop[id]
+		assert_eq(d["buyable"], d["tier"] == 1, "%s: nur Stufe 1 kaufbar" % id)
+		if d["tier"] > 1:
+			var prev: Dictionary = {}
+			for o in shop.values():
+				if o["type"] == d["type"] and o["tier"] == d["tier"] - 1:
+					prev = o
+			assert_true(not prev.is_empty(), "%s: Vorstufe fehlt" % id)
+			if d["mode"] != "stone":
+				assert_true(d["cooldown"] < prev["cooldown"] or d["damage"] > prev["damage"], "%s: Upgrade muss spuerbar sein" % id)
+		if d["faction"] != "" and d["tier"] == 3:   # Stufe 3: schneller Schuss (Cooldown hoechstens 3/5 von Stufe 1)
+			var t1: Dictionary = shop[d["type"]]
+			assert_true(d["cooldown"] * 5 <= t1["cooldown"] * 4 or d["mode"] == "area", "%s: Stufe 3 nicht schnell genug" % id)
+	# Bad shop: Stufe 2 ohne Stufe 1 / kaufbare Upgrade-Stufe
+	var r: Dictionary = Registry.load_json("res://data/maul/rules.json")
+	var bad := shop.duplicate(true)
+	bad["single_2"]["buyable"] = true
+	assert_true(SimWorld.data_error(r, bad) != "")
+	bad = shop.duplicate(true)
+	bad.erase("single")
+	r["shop"]["pool"] = ["area", "slow", "poison"]
+	assert_true(SimWorld.data_error(r, bad) != "", "Vorstufe fehlt")
 
 func test_kill_gold_and_round_bonus_never_overflow() -> void:
 	var w := MazeUtil.world()

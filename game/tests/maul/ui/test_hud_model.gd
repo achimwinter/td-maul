@@ -92,9 +92,7 @@ func test_preview_reasons() -> void:
 	assert_eq(g.reason, "gold")
 	assert_eq(g.missing_gold, 5)
 	assert_eq(g.summary(), "Zu teuer: es fehlen 5 Gold.")
-	w.hands[0] = ["single"]
-	assert_eq(BuildPreview.evaluate(w, 0, "single", Vector2i(20, 20)).reason, "", "Handkarte kostet kein Gold")
-	assert_eq(BuildPreview.evaluate(w, 0, "area", Vector2i(20, 20)).reason, "nohand")
+	assert_eq(BuildPreview.evaluate(w, 0, "single", Vector2i(20, 20)).reason, "gold", "Turm kostet Gold")
 	assert_true(not g.ok and g.path.is_empty())
 	var w2 := MazeUtil.world(3)
 	assert_true(MazeUtil.build(w2, Vector2i(20, 20)))
@@ -122,32 +120,30 @@ func test_preview_blocked_when_path_closed() -> void:
 	assert_eq(p.summary(), "Der Weg darf nicht komplett versperrt werden.")
 	assert_true(not p.ok)
 
-func test_hand_groups_and_draw_text() -> void:
+func test_selection_upgrade_state() -> void:
 	_de()
 	var w := MazeUtil.world(3)
-	w.hands[0] = ["single", "area", "single", "slow", "single"]
-	var g := HudModel.hand_groups(w, 0)
-	assert_eq(g, [{"id": "single", "count": 3}, {"id": "area", "count": 1}, {"id": "slow", "count": 1}])
-	assert_true(HudModel.draw_text(w, 0).begins_with("Deine Hand"))
-	w.hands[0] = []
-	assert_eq(HudModel.draw_text(w, 0), "")
-	w.hands[0] = ["single"]
 	w.submit(BuildCommand.make(0, 0, 1, "single", Vector2i(20, 20)))
 	w.step()
-	assert_true(HudModel.draw_text(w, 0).begins_with("Wähle einen platzierten Turm"))
 	var b := w.building_at(Vector2i(20, 20))
 	var info := HudModel.selection(w, b, 0)
-	assert_true(info["can_keep"] and not info["can_combine"])
-	w.submit(KeepCommand.make(0, w.tick, 2, Vector2i(20, 20)))
-	w.step()
+	assert_true(info["can_upgrade"] and info["upgrade_enabled"])
+	assert_eq(info["upgrade_text"], "Verbessern (%d Gold)" % w.shop_defs["single_2"]["cost"])
+	assert_true(String(info["upgrade_tip"]).contains("Schaden"), "Vorschau der naechsten Stufe: %s" % info["upgrade_tip"])
+	assert_true(not HudModel.selection(w, b, 1)["can_upgrade"], "fremder Turm")
+	w.golds[0] = 0
 	info = HudModel.selection(w, b, 0)
-	assert_true(not info["can_keep"])
-	w.try_build(0, "single", Vector2i(21, 20))
-	assert_true(HudModel.selection(w, b, 0)["can_combine"], "zweiter gleicher Turm vorhanden")
-	assert_eq(HudModel.combine_partners(w, b), [Vector2i(21, 20)] as Array[Vector2i])
+	assert_true(info["can_upgrade"] and not info["upgrade_enabled"])
+	assert_true(String(info["upgrade_tip"]).contains("Zu teuer"))
+	w.golds[0] = 100000
+	w.submit(UpgradeCommand.make(0, w.tick, 2, Vector2i(20, 20)))
+	w.step()
+	w.submit(UpgradeCommand.make(0, w.tick, 3, Vector2i(20, 20)))
+	w.step()
+	assert_true(not HudModel.selection(w, w.building_at(Vector2i(20, 20)), 0)["can_upgrade"], "hoechste Stufe")
 
 func test_reason_texts_exist_in_both_languages() -> void:
-	for r in ["zone", "invalid", "occupied", "gold", "enemy", "blocked", "phase", "budget", "nohand", "pending", "mismatch", "max"]:
+	for r in ["zone", "invalid", "occupied", "gold", "enemy", "blocked", "phase", "budget", "unavailable", "max"]:
 		TranslationServer.set_locale("de")
 		var de := BuildPreview.reason_text(r, 3)
 		TranslationServer.set_locale("en")

@@ -138,7 +138,7 @@ func test_content_hash_distinguishes_modes_and_commands() -> void:
 	var r2 := _rules.duplicate(true)
 	r2["start_gold"] += 1
 	assert_true(_maul.content_hash(_rules, _shop) != _maul.content_hash(r2, _shop))
-	assert_eq(_maul.command_type_names(), ["build", "combine", "keep", "ready", "sell"])
+	assert_eq(_maul.command_type_names(), ["build", "ready", "sell", "upgrade"])
 
 func test_registry_isolation_between_modes() -> void:
 	var other := OtherMode.new()

@@ -52,7 +52,7 @@ func test_bot_prices_match_sim() -> void:
 	assert_eq(bot.stone_id(), "stone")
 	assert_eq(w.price_of("stone"), 10)
 
-func test_bot_uses_draw_keep_and_combine_via_commands() -> void:
+func test_bot_buys_and_upgrades_via_commands() -> void:
 	var w := SimWorld.new(1001)
 	w.setup(MazeUtil.rules(), Registry.load_dir("res://data/maul/shop"))
 	var bot := BotScript.new(w, "maze", 5)
@@ -66,7 +66,8 @@ func test_bot_uses_draw_keep_and_combine_via_commands() -> void:
 		if w.is_over():
 			break
 	assert_true(seen.get("tower_built", 0) > 10, "gebaut: %s" % str(seen))
-	assert_true(seen.get("tower_kept", 0) >= 2, "behalten: %s" % str(seen))
-	assert_true(seen.get("tower_stoned", 0) >= 4, "Steine: %s" % str(seen))
-	assert_true(seen.get("tower_combined", 0) >= 1, "kombiniert: %s" % str(seen))
+	assert_true(seen.get("tower_upgraded", 0) >= 1, "verbessert: %s" % str(seen))
+	assert_true(bot.spent_stone > 0 and bot.spent_tower > 0, "Steine und Tuerme gekauft")
 	assert_true(w.map.path_exists())
+	for g in w.golds:
+		assert_true(g >= 0, "Gold nie negativ")
