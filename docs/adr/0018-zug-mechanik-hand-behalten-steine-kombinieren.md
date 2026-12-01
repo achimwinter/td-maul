@@ -1,6 +1,6 @@
 # ADR-0018: Zug-Mechanik (Hand, Behalten, Steine, Kombinieren) und Turmtypen
 
-- **Status:** Accepted (Zahlenwerte sind Platzhalter, Balancing offen)
+- **Status:** Ersetzt durch ADR-0022 (Kaufmodell statt Zug-Mechanik). Hand, Behalten, Kombinieren und Draw-RNG sind entfernt; dieser Text bleibt als Historie.
 - **Datum:** 2026-12-01
 - **Entscheider:** Gameplay-Engineering (Fork TD Maul, Meilenstein C)
 

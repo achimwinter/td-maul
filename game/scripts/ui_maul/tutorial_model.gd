@@ -17,6 +17,7 @@ const STEPS := [
 	{"id": "select_tower", "kind": "action", "target": "shop:tower", "pace": Pace.PAUSE},
 	{"id": "place_tower", "kind": "action", "target": "world:build_spot", "pace": Pace.RUN},
 	{"id": "maze", "kind": "info", "target": "ui:path", "pace": Pace.PAUSE},
+	{"id": "upgrade", "kind": "info", "target": "", "pace": Pace.PAUSE},
 	{"id": "ready", "kind": "action", "target": "ui:ready", "pace": Pace.RUN},
 	{"id": "finish", "kind": "info", "target": "", "pace": Pace.PAUSE},
 ]
@@ -76,6 +77,7 @@ static func step_text(id: String) -> String:
 		"select_tower": return tr_("Türme kaufst du mit Gold. Unten siehst du die Türme deiner Fraktion mit Preis (Taste 1-5, der Stein ist ein einfacher Wegblocker). Wähle einen Turm (Taste 1); beim Daraufzeigen siehst du die Werte.")
 		"place_tower": return tr_("Klicke auf die markierte Kachel, um zu bauen (Touch: zweimal antippen). Grün heißt erlaubt, rot nicht möglich; der Grund steht dabei. Der Kreis zeigt die Reichweite.")
 		"maze": return tr_("Türme sind auch Mauern: Die Gegner weichen aus und nehmen immer den kürzesten freien Weg. Baue Wände, damit der Weg länger wird (Anzeige Weg oben), dann stehen sie länger im Feuer. Ein Weg muss immer frei bleiben. Verkaufen: Turm anklicken.")
+		"upgrade": return tr_("Gold hast du auch für Verbesserungen: Turm anklicken und Verbessern (Taste U) wählen, bis Stufe 3. Höhere Stufen schießen schneller und bekommen neue Effekte. Verkaufen erstattet die Hälfte des investierten Golds. Alles nur in der Bauphase.")
 		"ready": return tr_("Die Bauphase endet nach dem Countdown oder sobald alle Bereit drücken. Drücke jetzt Bereit (Taste B), um die erste Welle zu starten.")
 		"finish": return tr_("Geschafft! Baue ein Labyrinth, verlängere den Weg und halte bis zur letzten Welle durch. Das Tutorial kannst du im Menü jederzeit wiederholen. Viel Erfolg!")
 	return ""

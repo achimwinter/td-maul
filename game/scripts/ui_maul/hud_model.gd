@@ -71,7 +71,8 @@ static func upgrade_tip(w: SimWorld, b: Building, reason: String) -> String:
 	if nid == "":
 		return ""
 	var nd: Dictionary = w.shop_defs[nid]
-	var tip := "%s  [U]\n%s" % [tr_(nd["name"]), ItemInfo.stat_line(nd)]
+	var tip := "%s  [U]\n%s%s\n%s" % [tr_(nd["name"]), ItemInfo.upgrade_diff(w.shop_defs[b.def_id], nd), ItemInfo.effect_line(nd),
+		tr_("Kosten: %d Gold") % int(nd["cost"])]
 	if reason == "gold":
 		tip += "\n" + tr_("Zu teuer: es fehlen %d Gold.") % (int(nd["cost"]) - w.gold_of(b.owner_id))
 	elif reason == "phase":

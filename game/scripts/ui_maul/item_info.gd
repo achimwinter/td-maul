@@ -33,7 +33,7 @@ static func stat_line(def: Dictionary) -> String:
 
 ## Zielart eines Turms (Daten `targets`): nur Boden oder Boden + Luft.
 static func targets_text(targets: String) -> String:
-	return tr_("Ziele: Boden und Luft") if targets == "both" else tr_("Ziele: nur Boden")
+	return tr_("Ziele: Boden + Luft") if targets == "both" else tr_("Ziele: nur Boden")
 
 ## Schadensart (Daten `damage_type`): Ruestung wirkt nur auf physischen Schaden.
 static func damage_type_text(dt: String) -> String:
@@ -60,8 +60,26 @@ static func effect_line(def: Dictionary) -> String:
 	return s
 
 ## Mehrzeiliger Tooltip fuer einen Shop-Button.
-static func shop_tooltip(name: String, def: Dictionary, price: int, hotkey: int) -> String:
-	return "%s  [%d]\n%s\n%s\n%s" % [name, hotkey, role_text(def), stat_line(def), tr_("Preis: %d Gold") % price]
+## `upgrades`: Preise der Verbesserungen (Stufe 2, 3) fuer die Zeile "Verbesserungen".
+static func shop_tooltip(name: String, def: Dictionary, price: int, hotkey: int, upgrades: Array = []) -> String:
+	var s := "%s  [%d]\n%s\n%s\n%s" % [name, hotkey, role_text(def), stat_line(def), tr_("Preis: %d Gold") % price]
+	if not upgrades.is_empty():
+		s += "\n" + tr_("Verbesserungen: %s Gold") % " / ".join(upgrades.map(func(c): return str(c)))
+	return s
+
+## Aenderungen einer Verbesserung (Stufe n -> n+1) als Zeilen: Schaden, Schussfolge, Reichweite, Radius; dann die neuen
+## Effekte der Zielstufe (effect_line). Alles aus den Daten.
+static func upgrade_diff(old: Dictionary, nw: Dictionary) -> String:
+	var lines: PackedStringArray = []
+	if int(nw["damage"]) != int(old["damage"]):
+		lines.append(tr_("Schaden %d → %d") % [int(old["damage"]), int(nw["damage"])])
+	if int(nw["cooldown"]) != int(old["cooldown"]):
+		lines.append(tr_("Cooldown %.2f s → %.2f s") % [float(old["cooldown"]) / TPS, float(nw["cooldown"]) / TPS])
+	if int(nw["range"]) != int(old["range"]):
+		lines.append(tr_("Reichweite %.1f → %.1f") % [Fx.to_float(int(old["range"])), Fx.to_float(int(nw["range"]))])
+	if int(nw.get("radius", 0)) != int(old.get("radius", 0)):
+		lines.append(tr_("Explosionsradius %.1f → %.1f") % [Fx.to_float(int(old.get("radius", 0))), Fx.to_float(int(nw["radius"]))])
+	return "\n".join(lines)
 
 static func building_stats(b: Building) -> String:
 	var t := b as Tower

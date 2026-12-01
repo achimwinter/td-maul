@@ -31,6 +31,8 @@ func test_full_walkthrough() -> void:
 	m.update({"towers": 1})
 	assert_eq(String(m.current()["id"]), "maze")
 	m.advance()
+	assert_eq(String(m.current()["id"]), "upgrade")
+	m.advance()
 	assert_eq(String(m.current()["id"]), "ready")
 	assert_true(not m.update({"towers": 1}), "wartet auf Bereit")
 	assert_true(m.update({"ready": true}))

@@ -13,18 +13,19 @@ Offene Bauflaeche, Gegner laufen von einem Spawn ueber feste Checkpoints zum Zie
 - (A) Tuerme belegen 2x2 Felder (wie Maul TD) oder 1x1 — Entscheidung per ADR im ersten Meilenstein.
 
 ## Koop
-- 1-4 Spieler (Lockstep-WebRTC wie bisher) auf **einem gemeinsamen Labyrinth**, gemeinsame Leben, **eigenes Gold** je Spieler, jeder baut (und verkauft/kombiniert) nur in seinem Baubereich (PO-Wunsch; `rules.map.areas.layout` = `stripes` oder `quadrants`, Zuordnung Bereich -> Spieler seed-/rosterbasiert gemischt, Ablehnungsgrund `area` = "Fremder Bereich"); Solo baut ueberall. Kooperation = die Bereiche zu einem durchgehenden Maze verbinden. Reicht der Platz nicht (`min_cells` je Spieler), wechselt das Layout, sonst gibt es keine Zonen.
+- 1-4 Spieler (Lockstep-WebRTC wie bisher) auf **einem gemeinsamen Labyrinth**, gemeinsame Leben, **eigenes Gold** je Spieler, jeder baut (und verkauft/verbessert) nur in seinem Baubereich (PO-Wunsch; `rules.map.areas.layout` = `stripes` oder `quadrants`, Zuordnung Bereich -> Spieler seed-/rosterbasiert gemischt, Ablehnungsgrund `area` = "Fremder Bereich"); Solo baut ueberall. Kooperation = die Bereiche zu einem durchgehenden Maze verbinden. Reicht der Platz nicht (`min_cells` je Spieler), wechselt das Layout, sonst gibt es keine Zonen.
 
 ## Wellen
 - Bauphase (Timer, ueberspringbar wenn alle bereit) -> Wellenphase. Gegner kommen in einer Reihe aus dem Spawn.
 - Gegnertypen: normal, schnell, gepanzert, Schwarm (viele schwache), **Luft** (ignoriert Maze, Tuerme und Felsen, fliegt Luftlinie ueber die Checkpoints; weniger HP, mehr Gold; jede 5. Welle, `rules.wave.air_every`), Boss alle 10 Wellen. HP waechst exponentiell.
-- **Oekonomie (PO-Wunsch):** Gold je Kill steigt mit der Welle der Einheit (`rules.economy.kill_gold_growth_permille`, linear: Basis * (1000 + Wachstum * Welle) / 1000), zusaetzlich **Rundenbonus** an jeden Spieler nach jeder abgeschlossenen Welle (`round_bonus_base + round_bonus_per_wave * (Welle-1)`). Handtuerme bleiben gratis (ADR-0018). Alle Werte in den Daten, Werte (A) per Bot-Balancing.
+- **Oekonomie (PO-Wunsch):** Gold je Kill steigt mit der Welle der Einheit (`rules.economy.kill_gold_growth_permille`, linear: Basis * (1000 + Wachstum * Welle) / 1000), zusaetzlich **Rundenbonus** an jeden Spieler nach jeder abgeschlossenen Welle (`round_bonus_base + round_bonus_per_wave * (Welle-1)`). Alle Werte in den Daten, Werte (A) per Bot-Balancing.
 - Gegner, die das Ziel erreichen: 1 Leben (Boss: mehr). Leben 0 => Niederlage; (A) Sieg bei Welle 50.
 
 ## Tuerme (Roguelike-Teil)
-- **Zug-Mechanik (A):** Pro Bauphase erhaelt der Spieler 5 zufaellige Tier-1-Tuerme (Seed-deterministisch), platziert sie, **behaelt einen**, die anderen werden zu Steinen (bleiben als reine Wegblocker, verkaufbar).
-- Kombinieren: 2 gleiche Tuerme gleicher Stufe -> Tier+1. Typen: Einzelziel, Flaechen, Verlangsamung, Gift (DoT), Gold-Bonus. **Zielart je Turm (PO-Wunsch, Daten `targets`):** `ground` (nur Boden, Standard) oder `both` (Boden und Luft); keine reinen Luft-Tuerme. Einzelziel und Verlangsamung treffen beide, Flaeche und Gift nur Boden.
-- Verkaufen mit Teilerstattung (Maze umbauen erlaubt, solange ein Weg bleibt).
+- **Kaufen und Platzieren (Wintermaul-Modell, PO):** Die Tuerme der gewaehlten Fraktion werden mit Gold gekauft (Preis je Turm in den Daten) und in der Bauphase frei platziert, so viele man sich leisten kann. Keine Zufallsziehung, keine Hand, kein Behalten. Im HUD ein Shop-Panel je Fraktion (Tasten 1-n) mit Tooltips (Preis, Schaden, Reichweite, Zielart, Schadensart, Effekt).
+- **Upgrades in place (A):** Jeder Turm laesst sich gegen Gold in bis zu 3 Stufen verbessern (Stufe 2 und 3 bringen neue/staerkere Effekte und schnelleren Schuss), nur in der Bauphase und im eigenen Bereich. **Kein Kombinieren.**
+- **Verkauf** erstattet 50 % des insgesamt investierten Golds (Kauf plus Upgrades). **Steine** (10 Gold) sind einfache Wegblocker (Maze umbauen erlaubt, solange ein Weg bleibt).
+- Typen je Fraktion: Einzelziel, Flaeche, Verlangsamung, Spezial (Gift, Kette, Hinrichtung, Kopfgeld). **Zielart je Turm (PO-Wunsch, Daten `targets`):** `ground` (nur Boden, Standard) oder `both` (Boden und Luft); keine reinen Luft-Tuerme. **Jede Fraktion hat mindestens zwei Luftziel-Typen verschiedener Kategorien.**
 
 ## Wintermaul-Abgleich (PO, Annahmen (A))
 Gegnertypen inkl. `heavy`; Schadensart physisch/magisch, Ruestung nur auf physisch; Turm-Metadaten (Kategorie, Fraktionsfeld, Zielart); Sieg bei Welle 50. Details und bewusste Abweichungen (gemeinsames Maze statt eigener Felder, kein Holz): `docs/design/wintermaul_annahmen.md`.
