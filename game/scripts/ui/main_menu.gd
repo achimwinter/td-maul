@@ -35,6 +35,10 @@ var _slots_box: VBoxContainer
 var _slots_scroll: ScrollContainer
 var _add_btn: Button
 var _slots: Dictionary = {}      ## peer_id -> {out, in}
+var _faction_box: VBoxContainer
+var _faction_info: Label
+var _faction_btns: Dictionary = {}   ## Fraktions-id -> Button
+var _lobby_factions: Label
 
 func _init() -> void:
 	layer = 20
@@ -83,6 +87,7 @@ func _build_all() -> void:
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle.theme_type_variation = "Hint"
 	vb.add_child(_subtitle)
+	_build_factions(vb)
 	_build_menu(vb)
 	_build_lobby(vb)
 	_show_page(_page)
@@ -104,6 +109,91 @@ func _button(text: String, cb: Callable) -> Button:
 	b.custom_minimum_size = Vector2(0, 48)
 	b.pressed.connect(cb)
 	return b
+
+## Fraktionswahl (Paket E, ADR-0020): eine Knopfreihe je Fraktion des Modus (Daten `rules.factions`); fehlt sie, bleibt die
+## Reihe unsichtbar. Die Wahl gilt im Solo-Spiel und wird im Koop an den Host gemeldet (Lobby).
+func _build_factions(parent: Control) -> void:
+	_faction_box = VBoxContainer.new()
+	_faction_box.add_theme_constant_override("separation", 4)
+	parent.add_child(_faction_box)
+	_faction_btns.clear()
+	var opts := Game.current_mode().faction_options(_rules)
+	_faction_box.visible = not opts.is_empty()
+	if opts.is_empty():
+		return
+	var cap := _label(tr("Fraktion"), 14)
+	cap.theme_type_variation = "Hint"
+	_faction_box.add_child(cap)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var group := ButtonGroup.new()
+	var sel := selected_faction()
+	for o in opts:
+		var b := Button.new()
+		b.text = tr(o["name"])
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = o["id"] == sel
+		b.custom_minimum_size = Vector2(0, 44)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.tooltip_text = tr(o["text"])
+		var id: String = o["id"]
+		b.pressed.connect(func(): _choose_faction(id))
+		row.add_child(b)
+		_faction_btns[id] = b
+	_faction_box.add_child(row)
+	_faction_info = _label("", 14)
+	_faction_info.theme_type_variation = "Hint"
+	_faction_box.add_child(_faction_info)
+	_update_faction_info()
+
+## Aktuell gewaehlte Fraktion ("" wenn der Modus keine hat): gespeicherte Wahl, sonst die erste Fraktion.
+func selected_faction() -> String:
+	var opts := Game.current_mode().faction_options(_rules)
+	if opts.is_empty():
+		return ""
+	var saved = UiPrefs.get_value("faction")
+	if saved is String and Game.current_mode().faction_valid(_rules, saved):
+		return saved
+	return opts[0]["id"]
+
+func _choose_faction(id: String) -> void:
+	UiPrefs.set_value("faction", id)
+	if Net.session != null:
+		Net.session.set_faction(id)
+	_update_faction_info()
+	_refresh_factions()
+
+## Beschreibung und Turmnamen der gewaehlten Fraktion.
+func _update_faction_info() -> void:
+	if _faction_info == null:
+		return
+	var sel := selected_faction()
+	for o in Game.current_mode().faction_options(_rules):
+		if o["id"] == sel:
+			var names: Array[String] = []
+			for f in _rules.get("factions", []):
+				if f["id"] == sel:
+					for tid in f["pool"]:
+						names.append(tr(_shop[tid]["name"]))
+			_faction_info.text = "%s\n%s" % [tr(o["text"]), tr("Türme: %s") % ", ".join(names)]
+
+## Lobby: Fraktion je Spieler (Host und Clients sehen dieselbe Liste).
+func _refresh_factions() -> void:
+	if _lobby_factions == null:
+		return
+	var s: LockstepSession = Net.session
+	var mode := Game.current_mode()
+	if s == null or mode.faction_options(_rules).is_empty():
+		_lobby_factions.text = ""
+		return
+	var lines: Array[String] = []
+	var names := {}
+	for o in mode.faction_options(_rules):
+		names[o["id"]] = tr(o["name"])
+	for p in s.players:
+		lines.append(tr("Spieler %d: %s") % [p + 1, names.get(s.factions.get(p, ""), tr("(noch keine Wahl)"))])
+	_lobby_factions.text = "\n".join(lines)
 
 func _build_menu(parent: Control) -> void:
 	_menu_box = VBoxContainer.new()
@@ -171,6 +261,7 @@ func _build_lobby(parent: Control) -> void:
 	_out.editable = false
 	_out.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_copy_btn = _button(tr("Code kopieren"), func(): DisplayServer.clipboard_set(_out.text))
+	_lobby_factions = _label("", 14)
 	_status = _label("", 18)
 	_start_btn = _button(tr("Spiel starten"), _start)
 	var back := _button(tr("Zurück"), _back)
@@ -186,7 +277,7 @@ func _build_lobby(parent: Control) -> void:
 	_lobby_box.add_child(_slots_scroll)
 	_add_btn = _button(tr("Weiteren Mitspieler einladen"), _add_slot)
 	_lobby_box.add_child(_add_btn)
-	for c in [_status, _start_btn, back]:
+	for c in [_lobby_factions, _status, _start_btn, back]:
 		_lobby_box.add_child(c)
 
 func _show_page(p: Page) -> void:
@@ -229,7 +320,12 @@ func _open(as_host: bool) -> void:
 	Net.transport.failed.connect(func(t: String): _set_status(t, true))
 	Net.session.failed.connect(func(t: String): _set_status(t, true))
 	Net.session.roster_changed.connect(_refresh_status)
+	Net.session.roster_changed.connect(_refresh_factions)
+	Net.session.factions_changed.connect(_refresh_factions)
+	if selected_faction() != "":
+		Net.session.set_faction(selected_faction())   # Wahl an den Host melden (Client: nach dem Welcome)
 	Net.session.started.connect(func(info: Dictionary): coop_started.emit(info))
+	_refresh_factions()
 	if as_host:
 		_set_status(tr("Einladungscode wird erzeugt ..."))
 		_add_slot()

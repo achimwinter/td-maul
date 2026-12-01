@@ -29,8 +29,9 @@ var _data_mode := ""
 ## Solo-Spiel. `seed_value` nur lokal gewuerfelt (im Koop kommt der Seed vom Host).
 ## `rules_override`: oberste Regel-Schluessel, die ueberschrieben werden (z.B. {"start_gold": 600} fuer Dev/Screenshots).
 ## So laeuft auch der Dev-Pfad ueber Regeldaten statt ueber Schreibzugriffe auf die Welt (ADR-0005).
+## `faction`: gewaehlte Fraktion des Solo-Spielers (Paket E; "" oder ungueltig = Standardfraktion, Modi ohne Fraktionen ignorieren es).
 ## Gibt false zurueck (keine Welt), wenn die Spieldaten ungueltig sind (#6).
-func start(seed_value: int, rules_override: Dictionary = {}) -> bool:
+func start(seed_value: int, rules_override: Dictionary = {}, faction := "") -> bool:
 	if mode == null:
 		mode = ModeRegistry.default_mode()
 	mode.register_commands()
@@ -46,6 +47,11 @@ func start(seed_value: int, rules_override: Dictionary = {}) -> bool:
 		tick_source = null
 		return false
 	world.set_roster([0])   # Solo: nur ein Spieler muss "Bereit" druecken
+	var facs := mode.resolve_factions([0], {0: faction}, r)
+	if not facs.is_empty() and not world.set_factions([0], facs):
+		sim = null
+		tick_source = null
+		return false
 	sim = world
 	_detach_session()
 	tick_source = SoloTickSource.new()

@@ -8,6 +8,7 @@ extends TickSource
 ## Client einen Snapshot des Hosts (Resync) oder die Sitzung bricht mit Fehlermeldung ab.
 
 signal roster_changed
+signal factions_changed                   ## Lobby: Fraktionswahl eines Spielers hat sich geaendert
 signal started(info: Dictionary)          ## Start-Handshake abgeschlossen: Welt bauen, attach_world()
 signal world_replaced(new_world: SimBase)
 signal peer_lost(player_id: int)
@@ -18,7 +19,7 @@ signal ended                              ## Game Over erreicht (Endzustand)
 
 enum Phase { LOBBY, STARTING, RUNNING, RESYNC, ENDED, FAILED }
 
-const PROTO := 2                 ## 2: Handshake mit Spielmodus (`mode`, ADR-0019)
+const PROTO := 3                 ## 2: Handshake mit Spielmodus (`mode`, ADR-0019); 3: Fraktionswahl (`faction`/`factions`, ADR-0020)
 const MAX_PLAYERS := 4
 const HASH_EVERY := 20           ## Ticks (= 1 s)
 const HISTORY := 200             ## Ticks Eingabe-/Hash-Verlauf (fuer Resync)
@@ -35,8 +36,8 @@ const MAX_SNAP_BYTES := 16 * 1024 * 1024  ## Limit fuer die entpackte Groesse
 const SNAP_REQ_COOLDOWN_MS := 3000
 const RESYNC_TIMEOUT_MS := 15000
 ## Erlaubte Nachrichtentypen je Richtung (Whitelist). Alles andere wird verworfen.
-const FROM_HOST: Array[String] = ["welcome", "roster", "reject", "ping", "start", "in", "hash", "lost", "snap", "bye"]
-const FROM_CLIENT: Array[String] = ["hello", "pong", "in", "hash", "snap_req", "bye"]
+const FROM_HOST: Array[String] = ["welcome", "roster", "factions", "reject", "ping", "start", "in", "hash", "lost", "snap", "bye"]
+const FROM_CLIENT: Array[String] = ["hello", "pong", "in", "hash", "snap_req", "bye", "faction"]
 
 var transport: Transport
 var mode: GameMode               ## Spielmodus (ADR-0019): Pflichtfelder, Datenpruefung, Welt, Commands
@@ -51,8 +52,12 @@ var resync_count := 0
 var fail_text := ""
 var fail_code := ""             ## maschinenlesbarer Grund: "mode", "version", "content", "" (sonst)
 var rtt_ms: Dictionary = {}      ## player_id -> letzte gemessene Rundlaufzeit (nur Host)
+var factions: Dictionary = {}    ## Lobby: player_id -> gewaehlte Fraktions-id (Host autoritativ, Clients spiegeln)
 
 var _local := 0
+var _welcomed := false           ## Client: Welcome vom Host erhalten (eigene Spieler-ID bekannt)
+var _my_faction := ""            ## eigene Wahl (wird nach dem Welcome an den Host geschickt)
+var _lobby_rules: Dictionary = {}  ## Regeldaten des Modus zur Pruefung von Lobby-Nachrichten (vor dem Start)
 var _content := 0                ## Content-Hash der lokal geladenen Daten
 var _seq := 0
 var _queue: Array[Command] = []
@@ -158,7 +163,8 @@ func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int
 	input_delay = delay if delay >= 0 else _auto_delay()
 	phase = Phase.STARTING
 	var info := {"seed": p_seed, "rules": rules, "shop": shop, "delay": input_delay,
-		"players": players.duplicate(), "mode": mode.id, "content": mode.content_hash(rules, shop)}
+		"players": players.duplicate(), "mode": mode.id, "content": mode.content_hash(rules, shop),
+		"factions": mode.resolve_factions(players, factions, rules)}
 	_broadcast({"k": "start", "info": info})
 	started.emit(info)
 	return true
@@ -177,6 +183,9 @@ static func build_world(info: Dictionary, p_mode: GameMode = null) -> SimBase:
 	if not w.setup(info["rules"].duplicate(true), info["shop"]):
 		return null
 	w.set_roster(info["players"])   # Bereit-Abstimmung: nur die Teilnehmer
+	var facs = info.get("factions", [])
+	if facs is Array and not facs.is_empty() and not w.set_factions(info["players"], facs):
+		return null   # ungueltige Fraktionswahl (Paket E): keine Welt
 	return w
 
 ## Nach started(): fertig gebaute Welt uebergeben. Startet den Lockstep.
@@ -320,9 +329,11 @@ func _on_peer_disconnected(peer: int) -> void:
 		return
 	if phase == Phase.LOBBY:
 		players.erase(p)
+		factions.erase(p)
 		roster_changed.emit()
 		if is_host():
 			_broadcast({"k": "roster", "players": players})
+			_broadcast_factions()
 		return
 	lost_players.append(p)   # bleibt in players: ohne seine Eingaben stallt der Lockstep (Pause)
 	if is_host():
@@ -345,10 +356,15 @@ func _on_message(peer: int, data: PackedByteArray) -> void:
 				_fail_with("mode", tr("Anderer Spielmodus als der Host."))
 			elif m.get("p") is int and _valid_roster(m.get("players")):
 				_local = m["p"]
+				_welcomed = true
 				_set_roster(m["players"])
+				if _my_faction != "":
+					_send_to(Transport.HOST_ID, {"k": "faction", "f": _my_faction})
 		"roster":
 			if _valid_roster(m.get("players")):
 				_set_roster(m["players"])
+		"factions": _on_factions(m)
+		"faction": _on_faction(peer, m)
 		"reject":
 			fail_code = str(m.get("why", ""))
 			_fail(str(m.get("reason", tr("Beitritt abgelehnt."))).left(300))
@@ -394,7 +410,64 @@ func _on_hello(peer: int, m: Dictionary) -> void:
 		players.sort()
 	_send_to(peer, {"k": "welcome", "p": p, "mode": mode.id, "players": players})
 	_broadcast({"k": "roster", "players": players})
+	_broadcast_factions()
 	roster_changed.emit()
+
+# --- Fraktionswahl (Lobby, ADR-0020) -------------------------------------------------------
+## Regeldaten fuer die Pruefung von Fraktions-Ids vor dem Start: die der laufenden Sitzung, sonst die lokalen des Modus.
+func _rules_for_factions() -> Dictionary:
+	if not rules.is_empty():
+		return rules
+	if _lobby_rules.is_empty():
+		_lobby_rules = mode.load_rules()
+	return _lobby_rules
+
+func faction_valid(f: Variant) -> bool:
+	return f is String and mode.faction_valid(_rules_for_factions(), f)
+
+## Eigene Fraktion waehlen (Lobby). false bei unbekannter Fraktion oder wenn das Spiel schon laeuft.
+## Host: gilt sofort und wird an alle verteilt; Client: wird dem Host gemeldet (nach dem Welcome).
+func set_faction(f: String) -> bool:
+	if phase != Phase.LOBBY or not faction_valid(f):
+		return false
+	_my_faction = f
+	if is_host():
+		factions[_local] = f
+		_broadcast_factions()
+		factions_changed.emit()
+	elif _welcomed:
+		_send_to(Transport.HOST_ID, {"k": "faction", "f": f})
+	return true
+
+func _on_faction(peer: int, m: Dictionary) -> void:
+	if not is_host():
+		return
+	var p := peer - 1
+	if phase != Phase.LOBBY or not (p in players) or not faction_valid(m.get("f")):
+		dropped_messages += 1
+		return
+	factions[p] = m["f"]
+	_broadcast_factions()
+	factions_changed.emit()
+
+func _broadcast_factions() -> void:
+	var pairs := []
+	for p in players:
+		if factions.has(p):
+			pairs.append([p, factions[p]])
+	_broadcast({"k": "factions", "f": pairs})
+
+func _on_factions(m: Dictionary) -> void:
+	if is_host() or phase != Phase.LOBBY or not (m.get("f") is Array) or m["f"].size() > MAX_PLAYERS:
+		return
+	var out := {}
+	for pr in m["f"]:
+		if not (pr is Array and pr.size() == 2 and pr[0] is int and pr[0] >= 0 and pr[0] < MAX_PLAYERS and faction_valid(pr[1])):
+			dropped_messages += 1
+			return   # ganze Nachricht verwerfen
+		out[pr[0]] = pr[1]
+	factions = out
+	factions_changed.emit()
 
 func _set_roster(arr: Array) -> void:
 	players.clear()
@@ -414,6 +487,11 @@ func _on_start(m: Dictionary) -> void:
 		return
 	if mode.content_hash(info["rules"], info["shop"]) != info["content"]:
 		_fail(tr("Regeldaten des Hosts sind beschaedigt (Hash)."))
+		return
+	var start_err := mode.start_info_error(info)
+	if start_err != "":
+		_fail(tr("Ungueltiger Start (Protokollfehler)."))
+		push_warning("Start abgelehnt: " + start_err)
 		return
 	# Der Client prueft gegen SEINE Daten, nicht nur gegen die Selbstauskunft des Hosts (#143).
 	if info["content"] != _content:
