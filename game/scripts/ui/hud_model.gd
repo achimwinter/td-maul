@@ -41,7 +41,42 @@ static func ready_state(w: SimWorld, local: int) -> Dictionary:
 static func refund(w: SimWorld, b: Building) -> int:
 	return Fx.mulpermille(b.paid, int(w.rules["sell_permille"]))
 
-## Auswahl-Zeile fuer einen Turm: {text, can_sell (eigener Turm), sell_enabled (zusaetzlich Bauphase), sell_text}.
+## Handkarten des Spielers gruppiert: [{id, count}] in Reihenfolge des ersten Auftretens (Draw-Panel).
+static func hand_groups(w: SimWorld, local: int) -> Array:
+	var out: Array = []
+	if local < 0 or local >= w.hands.size():
+		return out
+	for it in w.hands[local]:
+		var found := false
+		for g in out:
+			if g["id"] == it:
+				g["count"] += 1
+				found = true
+				break
+		if not found:
+			out.append({"id": it, "count": 1})
+	return out
+
+## Zeile ueber den Karten: was der Spieler gerade tun soll (leer, wenn nichts ansteht).
+static func draw_text(w: SimWorld, local: int) -> String:
+	if local < 0 or local >= w.hands.size() or not w.in_build_phase():
+		return ""
+	if not w.hands[local].is_empty():
+		return tr_("Deine Hand: Platziere die Türme und behalte genau einen, die anderen werden zu Steinen.")
+	if not w.drawn[local].is_empty():
+		return tr_("Wähle einen platzierten Turm und drücke Behalten, die anderen werden zu Steinen.")
+	return ""
+
+## Gibt es einen zweiten eigenen, entschiedenen Turm gleicher Stufe zum Kombinieren mit `b`?
+static func combine_partners(w: SimWorld, b: Building) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for o in w.buildings:
+		if o.alive and o.id != b.id and w.preview_combine(b.owner_id, b.cell, o.cell) == "":
+			out.append(o.cell)
+	return out
+
+## Auswahl-Zeile fuer einen Turm: {text, can_sell (eigener Turm), sell_enabled (zusaetzlich Bauphase), sell_text,
+## can_keep (Turm der offenen Ziehung), can_combine (Partner vorhanden)}.
 static func selection(w: SimWorld, b: Building, local: int) -> Dictionary:
 	var own := b.owner_id == local
 	var who := tr_("Dein Turm") if own else tr_("Turm von Spieler %d") % (b.owner_id + 1)
@@ -49,6 +84,8 @@ static func selection(w: SimWorld, b: Building, local: int) -> Dictionary:
 		"text": "%s: %s" % [who, tr_(w.shop_name(b.def_id))],
 		"can_sell": own,
 		"sell_enabled": own and w.in_build_phase(),
+		"can_keep": own and w.in_build_phase() and w.drawn[b.owner_id].has(b.id),
+		"can_combine": own and not combine_partners(w, b).is_empty(),
 		"sell_text": tr_("Verkaufen (+%d Gold)") % refund(w, b) if w.in_build_phase() else tr_("Nur in der Bauphase"),
 	}
 

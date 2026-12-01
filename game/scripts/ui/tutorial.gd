@@ -145,15 +145,11 @@ func _process(delta: float) -> void:
 # --- Beobachtung (nur lesend) ---------------------------------------------------
 
 func _tower_item(w: SimWorld) -> String:
-	var fallback := ""
-	for id in w.shop_order():
-		var d: Dictionary = w.shop_defs[id]
-		if d.get("kind", "") == "tower":
-			if d.get("mode", "") == "single":
-				return id
-			if fallback == "":
-				fallback = id
-	return fallback
+	var p := runner.local_player
+	if p >= 0 and p < w.hands.size() and not w.hands[p].is_empty():
+		return w.hands[p][0]   # erste Handkarte (kostenlos)
+	var stones := w.buyable_order()
+	return stones[0] if not stones.is_empty() else ""
 
 func _observe(w: SimWorld) -> Dictionary:
 	var towers := 0
@@ -210,7 +206,9 @@ func _update_extra(w: SimWorld) -> void:
 	var missing := 0
 	match String(model.current()["id"]):
 		"select_tower", "place_tower":
-			missing = w.price_of(_tower_item(w)) - w.gold_of(runner.local_player)
+			var it := _tower_item(w)
+			if it != "" and not w.hands[runner.local_player].has(it):
+				missing = w.price_of(it) - w.gold_of(runner.local_player)
 	var text := ""
 	if String(model.current()["id"]) == "place_tower" and hud.selected_item == "":
 		text = tr("Der Turm ist nicht ausgewählt: wähle ihn zuerst im Shop (Taste 1).")

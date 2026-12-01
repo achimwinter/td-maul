@@ -8,7 +8,7 @@ extends SceneTree
 ##   --max-minutes=N      Sim-Zeit-Limit je Spiel (Standard 40)
 ##   --csv=PFAD           Einzelspiele als CSV schreiben
 ##   --md=PFAD            Markdown-Auswertung zusaetzlich in Datei schreiben
-##   --bot=k=v,...        Bot-Parameter ueberschreiben (candidates, area_every)
+##   --bot=k=v,...        Bot-Parameter ueberschreiben (row_gap, first_row, gap_width)
 ##   --set=a.b=v,c.d=v    rules.json-Werte fuer Szenarien ueberschreiben (nur Laufzeit, Daten bleiben unveraendert);
 ##                        Turmwerte: <turm>.<feld>=N; unbekannte Schluessel => Fehler (Exit 2)
 ##   --verbose            jedes Spiel einzeln ausgeben

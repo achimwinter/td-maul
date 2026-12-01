@@ -132,22 +132,22 @@ func test_sell_only_own_tower_and_only_existing() -> void:
 
 func test_commands_roundtrip_and_apply_via_step() -> void:
 	var w := MazeUtil.world(1, 100)
-	var cmds := [BuildCommand.make(1, 0, 0, "single", Vector2i(20, 20)), SellCommand.make(1, 5, 0, Vector2i(20, 20))]
+	var cmds := [BuildCommand.make(1, 0, 0, "stone", Vector2i(20, 20)), SellCommand.make(1, 5, 0, Vector2i(20, 20))]
 	for c in cmds:
 		var back := Command.from_dict(c.to_dict())
 		assert_true(back != null and back.type_name() == c.type_name())
 		w.submit(back)
 	w.run(3)
 	assert_true(w.building_at(Vector2i(20, 20)) != null)
-	assert_eq(w.gold_of(1), 80)
+	assert_eq(w.gold_of(1), 90, "Stein kostet 10")
 	w.run(4)
 	assert_true(w.building_at(Vector2i(20, 20)) == null)
-	assert_eq(w.gold_of(1), 90)
+	assert_eq(w.gold_of(1), 95, "50 % Erstattung")
 
 func test_no_double_spend_in_one_tick() -> void:
-	var w := MazeUtil.world(1, 20)
-	w.submit(BuildCommand.make(0, 0, 0, "single", Vector2i(20, 20)))
-	w.submit(BuildCommand.make(0, 0, 1, "single", Vector2i(21, 20)))
+	var w := MazeUtil.world(1, 10)
+	w.submit(BuildCommand.make(0, 0, 0, "stone", Vector2i(20, 20)))
+	w.submit(BuildCommand.make(0, 0, 1, "stone", Vector2i(21, 20)))
 	w.step()
 	assert_eq(w.gold_of(0), 0)
 	assert_true(w.building_at(Vector2i(21, 20)) == null)

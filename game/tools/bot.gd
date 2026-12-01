@@ -1,19 +1,24 @@
 class_name TdBot
 extends RefCounted
-## Maze-Bot fuer Tests und Balancing-Laeufe. Spielt ausschliesslich ueber Commands (BuildCommand,
-## SellCommand) und liest nur oeffentlichen Sim-Zustand. Eigener RandomNumberGenerator (nicht Teil der Sim,
-## nur fuer Strategie "random").
+## Maze-Bot fuer Tests und Balancing-Laeufe. Spielt ausschliesslich ueber Commands (BuildCommand, KeepCommand,
+## CombineCommand, SellCommand) und liest nur oeffentlichen Sim-Zustand. Eigener RandomNumberGenerator (nicht Teil der
+## Sim, nur fuer Strategie "random").
 ##
+## Zug-Mechanik (ADR-0018), je Entscheidungsrunde und Spieler eine Aktion, nur in der Bauphase:
+## 1. Handkarten platzieren (Maze: naechste Wandkachel des Plans, random: zufaellige Kachel),
+## 2. einen Turm der Ziehung behalten (bevorzugt eine Sorte, die der Spieler schon hat => Kombinieren moeglich),
+## 3. zwei gleiche behaltene Tuerme kombinieren (die frei werdende Kachel wird spaeter wieder mit einem Stein gefuellt),
+## 4. mit Gold Steine kaufen und die Wand weiterbauen.
 ## Strategie "maze": Serpentinen-Maze. Querwaende (Zeilen im Abstand `row_gap`) mit abwechselnd links/rechts
 ## offener Luecke, Kachel fuer Kachel in fester Reihenfolge gebaut; Kacheln, die den Weg sperren wuerden
-## (Probe via MapDef.path_length_if_blocked), werden uebersprungen. Abwechselnd Einzel-/Flaechenturm.
+## (Probe via MapDef.path_length_if_blocked), werden uebersprungen.
 ## "random": zufaellige Kacheln, gelegentlich verkaufen. "idle": tut nichts (Grundlinie).
 
 const DECISION_EVERY := 10   ## Ticks zwischen Entscheidungsrunden (0,5 s)
 const STRATEGIES := {
-	"maze": {"row_gap": 4, "first_row": 7, "gap_width": 2, "area_every": 3},
-	"random": {"area_every": 2},
-	"idle": {"area_every": 1},
+	"maze": {"row_gap": 4, "first_row": 7, "gap_width": 2},
+	"random": {},
+	"idle": {},
 }
 
 var world: SimWorld
@@ -26,6 +31,9 @@ var builds := 0
 var _round := 0
 var _plan: Array[Vector2i] = []   ## Baureihenfolge der Maze-Waende
 var _plan_next := 0
+var _tower_k := 0
+var _claimed := {}                ## in dieser Runde schon vergebene Turmkacheln
+var _refill: Array[Vector2i] = [] ## durch Kombinieren frei gewordene Kacheln (wieder zumauern)
 
 func _init(p_world: SimWorld, p_strategy: String, bot_seed: int, overrides: Dictionary = {}) -> void:
 	world = p_world
@@ -37,39 +45,104 @@ func _init(p_world: SimWorld, p_strategy: String, bot_seed: int, overrides: Dict
 	if strategy_name == "maze":
 		_make_plan()
 
-func _items() -> Array[String]:
-	var ids: Array[String] = []
-	for id in world.shop_order():
-		ids.append(id)
-	return ids
+## Id des Steins (kaufbarer Wegblocker).
+func stone_id() -> String:
+	return world.rules["draw"]["stone"]
 
-## Eine Entscheidungsrunde: jeder Spieler baut hoechstens einen Turm.
+## Eine Entscheidungsrunde: jeder Spieler fuehrt hoechstens eine Aktion aus (nur in der Bauphase).
 func decide() -> void:
-	if strategy_name == "idle":
+	if strategy_name == "idle" or not world.in_build_phase():
 		return
 	_round += 1
+	_claimed.clear()
 	for p in world.golds.size():
-		var item := _pick_item(p)
-		if world.gold_of(p) < world.price_of(item):
-			continue
-		var cell := _pick_cell_random() if strategy_name == "random" else _pick_cell_maze()
+		_act(p)
+
+func _act(p: int) -> void:
+	if not world.hands[p].is_empty():
+		var c := _pick_tower_cell()
+		if c.x >= 0:
+			world.submit(BuildCommand.make(p, world.tick, _next_seq(), world.hands[p][0], c))
+			builds += 1
+			return
+	if not world.drawn[p].is_empty():
+		var keep := _best_to_keep(p)
+		if keep.x >= 0:
+			world.submit(KeepCommand.make(p, world.tick, _next_seq(), keep))
+			return
+	var pair := _find_pair(p)
+	if pair.size() == 2:
+		world.submit(CombineCommand.make(p, world.tick, _next_seq(), pair[0], pair[1]))
+		_refill.append(pair[1])
+		return
+	var cost := world.price_of(stone_id())
+	if world.gold_of(p) >= cost:
+		var cell := _pick_refill() if not _refill.is_empty() else _pick_cell()
 		if cell.x < 0:
-			continue
+			return
 		if strategy_name == "random" and rng.randi() % 8 == 0:
-			var sc := _pick_cell_random()
-			world.submit(SellCommand.make(p, world.tick, _next_seq(), sc))
-		world.submit(BuildCommand.make(p, world.tick, _next_seq(), item, cell))
-		spent += world.price_of(item)
+			world.submit(SellCommand.make(p, world.tick, _next_seq(), _pick_cell_random()))
+		world.submit(BuildCommand.make(p, world.tick, _next_seq(), stone_id(), cell))
+		spent += cost
 		builds += 1
+
+## Turmkachel: Maze-Bot neben dem aktuellen Gegnerweg (dort schiessen Tuerme), Random-Bot zufaellig.
+func _pick_tower_cell() -> Vector2i:
+	if strategy_name == "random":
+		return _pick_cell_random()
+	var path := world.map.path_cells()
+	for i in 40:
+		var c: Vector2i = path[(_tower_k * 11 + 5) % path.size()]
+		_tower_k += 1
+		for d in Pathing.DIRS:
+			var n := c + d
+			if world.can_build_at(n) and not _claimed.has(n) and world.map.path_length_if_blocked(n) >= 0:
+				_claimed[n] = true
+				return n
+	return Vector2i(-1, -1)
+
+func _pick_cell() -> Vector2i:
+	return _pick_cell_random() if strategy_name == "random" else _pick_cell_maze()
+
+## Turm der Ziehung, dessen Definition der Spieler schon als behaltenen Turm besitzt (sonst der erste).
+func _best_to_keep(p: int) -> Vector2i:
+	var have := {}
+	for b in world.buildings:
+		if b.alive and b.owner_id == p and not world.drawn[p].has(b.id):
+			have[b.def_id] = int(have.get(b.def_id, 0)) + 1
+	var best := Vector2i(-1, -1)
+	var best_n := -1
+	for id in world.drawn[p]:
+		var b := world.get_entity(id) as Building
+		if b != null and b.alive:
+			var n: int = have.get(b.def_id, 0)
+			if n > best_n:
+				best_n = n
+				best = b.cell
+	return best
+
+## Zwei behaltene eigene Tuerme gleicher Definition mit moeglicher naechster Stufe (kleinste ids zuerst).
+func _find_pair(p: int) -> Array[Vector2i]:
+	var first := {}
+	for b in world.buildings:
+		if not b.alive or b.owner_id != p or world.drawn[p].has(b.id) or world.next_tier_id(b.def_id) == "":
+			continue
+		if first.has(b.def_id):
+			return [first[b.def_id], b.cell]
+		first[b.def_id] = b.cell
+	return []
+
+func _pick_refill() -> Vector2i:
+	while not _refill.is_empty():
+		var c: Vector2i = _refill[0]
+		if world.map.is_buildable(c) and world.map.path_length_if_blocked(c) >= 0:
+			return c
+		_refill.remove_at(0)
+	return Vector2i(-1, -1)
 
 func _next_seq() -> int:
 	seq += 1
 	return seq
-
-func _pick_item(p: int) -> String:
-	var items := _items()
-	var every: int = strategy["area_every"]
-	return items[1 if every > 0 and (builds + p) % every == every - 1 and items.size() > 1 else 0]
 
 func _pick_cell_random() -> Vector2i:
 	return Vector2i(rng.randi_range(0, world.map.width - 1), rng.randi_range(0, world.map.height - 1))
@@ -96,6 +169,7 @@ func _pick_cell_maze() -> Vector2i:
 		if world.map.path_length_if_blocked(c) < 0:
 			_plan_next += 1   # wuerde den Weg sperren: dauerhaft auslassen
 			continue
+		_plan_next += 1   # beansprucht (mehrere Spieler pro Runde bekommen verschiedene Kacheln)
 		return c
 	return Vector2i(-1, -1)
 

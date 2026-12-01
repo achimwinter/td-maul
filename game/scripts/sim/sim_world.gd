@@ -21,6 +21,8 @@ var buildings: Array[Building] = []   ## Teilmenge: Türme, id aufsteigend
 var golds: Array[int] = []            ## Gold je Spieler (Index = player_id)
 var roster: Array[int] = []           ## aktive Spieler-ids (Bereit-Abstimmung); Standard: alle Slots, im Koop die Teilnehmer
 var ready_flags: Array[int] = []      ## je Slot 0/1: bereit zum Wellenstart (nur Bauphase), wird mit Wellenstart geleert
+var hands: Array = []                 ## je Slot: Handkarten (Tuerm-ids, noch nicht platziert) dieser Bauphase (ADR-0018)
+var drawn: Array = []                 ## je Slot: Entity-ids der aus der Hand platzierten, noch nicht entschiedenen Tuerme
 var kills: int = 0
 var lives: int = 30                   ## gemeinsame Leben; 0 => Niederlage
 var rules: Dictionary = {}
@@ -34,6 +36,7 @@ var fired: Array[int] = []         ## Turm-ids, die diesen Tick gefeuert haben (
 var events: Array[Dictionary] = []
 
 var data_err := ""                    ## Grund, falls setup() die Daten abgelehnt hat (dann ist die Welt unbrauchbar)
+var _tier_index: Dictionary = {}      ## "typ|stufe" -> Shop-id (Kombinieren)
 var _field_ops: Dictionary = {}       ## Spieler -> Anzahl wegrechnender Aktionen in diesem Tick (nicht im Hash/Snapshot)
 var _next_id: int = 1
 var _pending: Dictionary = {}  # tick -> Array[Command]
@@ -67,12 +70,20 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> bool:
 	golds.clear()
 	roster.clear()
 	ready_flags.clear()
+	hands.clear()
+	drawn.clear()
+	_tier_index.clear()
+	for id in shop_defs:
+		_tier_index["%s|%d" % [shop_defs[id]["type"], shop_defs[id]["tier"]]] = id
 	for p in int(rules["players"]):
 		golds.append(rules["start_gold"])
 		roster.append(p)
 		ready_flags.append(0)
+		hands.append([])
+		drawn.append([])
 	lives = rules["lives"]
 	director = add_entity(WaveDirector.new(rules["wave"], rules["enemy_types"])) as WaveDirector
+	deal_hands()
 	return true
 
 ## Prueft Daten auf Ueberlauf-Obergrenzen (Fixed-Point-Sicherheit, ADR-0008) und Struktur. Gibt "" zurueck, wenn
@@ -119,6 +130,9 @@ const _RULE_INTS := {
 const _TYPE_INTS := {"hp_permille": [1, Fx.SAT], "speed": [1, 1 << 20], "gold": [0, Fx.SAT], "damage": [0, Fx.SAT],
 	"armor_permille": [0, 999], "count": [1, 100000]}
 const _SHOP_INTS := ["cost", "cooldown"]
+const _SHOP_MODES := ["single", "area", "slow", "poison", "stone"]
+## Optionale Turm-Effektwerte mit Bereich (Verlangsamung, Gift).
+const _SHOP_OPT_INTS := {"slow_permille": [0, 900], "slow_ticks": [0, 1 << 16], "poison_dmg": [0, Fx.SAT], "poison_ticks": [0, 1 << 16]}
 const _TOP_RULE_INTS := {"players": [1, MAX_PLAYERS], "start_gold": [0, Fx.SAT], "lives": [1, Fx.SAT], "sell_permille": [0, 1000]}
 
 static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
@@ -176,6 +190,7 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 			return "rules.wave.cycle: unbekannter Typ"
 	if not (w.get("boss_type") is String and ids.has(w["boss_type"])):
 		return "rules.wave.boss_type unbekannt"
+	var kinds := {}
 	for id in p_shop:
 		var sd = p_shop[id]
 		if not (id is String and sd is Dictionary and sd.get("id") == id and sd.get("kind") == "tower"):
@@ -183,8 +198,31 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 		for k in _SHOP_INTS:
 			if not sd.get(k) is int:
 				return "shop.%s.%s fehlt/kein int" % [id, k]
-		if not (sd.get("mode") in ["single", "area"] and sd.get("damage") is int and sd.get("range") is int and sd.get("radius") is int):
+		if not (sd.get("mode") in _SHOP_MODES and sd.get("damage") is int and sd.get("range") is int and sd.get("radius") is int):
 			return "shop.%s: Turmfelder fehlen" % id
+		if not (sd.get("type") is String and sd["type"] != "" and sd["type"].length() <= 32 and sd.get("tier") is int
+				and sd["tier"] >= 1 and sd["tier"] <= 9 and sd.get("buyable") is bool):
+			return "shop.%s: type/tier/buyable fehlen" % id
+		for k in _SHOP_OPT_INTS:
+			if sd.has(k) and not (sd[k] is int and sd[k] >= _SHOP_OPT_INTS[k][0] and sd[k] <= _SHOP_OPT_INTS[k][1]):
+				return "shop.%s.%s ungueltig" % [id, k]
+		if sd["mode"] == "slow" and not (sd.get("slow_permille") is int and sd.get("slow_ticks") is int):
+			return "shop.%s: slow_permille/slow_ticks fehlen" % id
+		if sd["mode"] == "poison" and not (sd.get("poison_dmg") is int and sd.get("poison_ticks") is int):
+			return "shop.%s: poison_dmg/poison_ticks fehlen" % id
+		var tk := "%s|%d" % [sd["type"], sd["tier"]]
+		if kinds.has(tk):
+			return "shop.%s: Typ/Stufe doppelt" % id
+		kinds[tk] = true
+	var dr = p_rules.get("draw")   # Zug-Mechanik: Anzahl, Pool (Stufe-1-Tuerme) und Steindefinition
+	if not (dr is Dictionary and dr.get("count") is int and dr["count"] >= 1 and dr["count"] <= 16
+			and dr.get("pool") is Array and dr["pool"].size() >= 1 and dr["pool"].size() <= 16 and dr.get("stone") is String):
+		return "rules.draw ungueltig"
+	for pid in dr["pool"]:
+		if not (pid is String and p_shop.has(pid) and p_shop[pid]["tier"] == 1 and p_shop[pid]["mode"] != "stone"):
+			return "rules.draw.pool: unbekannter oder ungueltiger Turm"
+	if not (p_shop.has(dr["stone"]) and p_shop[dr["stone"]]["mode"] == "stone" and p_shop[dr["stone"]]["buyable"]):
+		return "rules.draw.stone: keine kaufbare Steindefinition"
 	return ""
 
 static func _is_cell(v: Variant, w: int, h: int) -> bool:
@@ -201,40 +239,54 @@ func can_build_at(cell: Vector2i) -> bool:
 	return map.is_buildable(cell) and not _building_cells.has(cell)
 
 ## Turm bauen. Gibt "" bei Erfolg zurueck, sonst den Ablehnungsgrund ("invalid", "gold", "occupied", "enemy",
-## "blocked", "phase" = nur in der Bauphase, "budget" = zu viele Wegberechnungen in diesem Tick); bei Ablehnung wird nichts veraendert und das Event "build_rejected" erzeugt.
+## "blocked", "phase" = nur in der Bauphase, "budget" = zu viele Wegberechnungen in diesem Tick, "nohand" = nur mit
+## `from_command`: Turm liegt nicht in der Hand und ist nicht kaufbar); bei Ablehnung wird nichts veraendert und das Event "build_rejected" erzeugt.
 ## "blocked": nach dem Bau gaebe es keinen Weg Spawn -> Checkpoints -> Ziel mehr (oder ein Gegner waere eingeschlossen).
-func try_build(player: int, item_id: String, cell: Vector2i, budgeted := false) -> String:
-	var reason := _build_check(player, item_id, cell, false, budgeted)
+func try_build(player: int, item_id: String, cell: Vector2i, from_command := false) -> String:
+	var from_hand := from_command and _hand_index(player, item_id) >= 0
+	var reason := _build_check(player, item_id, cell, false, from_command, from_hand)
 	if reason == "":
 		var def: Dictionary = shop_defs[item_id]
-		golds[player] -= def["cost"]
-		place_building(def, cell, player)   # Hindernis + Felder schon in _build_check
+		if from_hand:
+			hands[player].remove_at(_hand_index(player, item_id))
+			var hb := place_building(def, cell, player)   # Hindernis + Felder schon in _build_check
+			hb.paid = 0   # geschenkt: keine Erstattung beim Verkauf
+			drawn[player].append(hb.id)
+		else:
+			golds[player] -= def["cost"]
+			place_building(def, cell, player)
 		events.append({"type": "tower_built", "player": player, "cell": cell, "item": item_id})
 		return ""
 	events.append({"type": "build_rejected", "player": player, "cell": cell, "item": item_id, "reason": reason})
 	return reason
 
 ## Wie try_build, aber rein lesend (keine Aenderung, kein Event): gibt "" zurueck, wenn der Bau jetzt gelingen wuerde,
-## sonst den Ablehnungsgrund. Fuer Geisterbild/Vorschau der UI.
-func preview_build(player: int, item_id: String, cell: Vector2i) -> String:
-	return _build_check(player, item_id, cell, true)
+## sonst den Ablehnungsgrund. Fuer Geisterbild/Vorschau der UI (`as_command`: wie ein Spieler-Command pruefen).
+func preview_build(player: int, item_id: String, cell: Vector2i, as_command := false) -> String:
+	return _build_check(player, item_id, cell, true, as_command, as_command and _hand_index(player, item_id) >= 0)
 
-func _build_check(player: int, item_id: String, cell: Vector2i, dry := false, budgeted := false) -> String:
+## Index der ersten Handkarte `item_id` des Spielers (-1 = keine).
+func _hand_index(player: int, item_id: String) -> int:
+	return hands[player].find(item_id) if player >= 0 and player < hands.size() else -1
+
+func _build_check(player: int, item_id: String, cell: Vector2i, dry := false, from_command := false, from_hand := false) -> String:
 	var def: Dictionary = shop_defs.get(item_id, {})
 	if def.is_empty() or player < 0 or player >= golds.size() or not map.in_bounds(cell) or map.is_zone(cell):
 		return "invalid"
 	if not in_build_phase():
 		return "phase"
+	if from_command and not from_hand and not def.get("buyable", true):
+		return "nohand"
 	if _building_cells.has(cell) or map.is_solid(cell):
 		return "occupied"
-	if golds[player] < def["cost"]:
+	if not from_hand and golds[player] < def["cost"]:
 		return "gold"
 	for e in enemies:
 		if e.alive and (e.cur == cell or e.nxt == cell):
 			return "enemy"
 	if dry:
 		return "" if map.can_block(cell, _fields_ok) else "blocked"
-	if budgeted and not _spend_field_op(player):
+	if from_command and not _spend_field_op(player):
 		return "budget"
 	if not map.try_block(cell, _fields_ok):
 		return "blocked"
@@ -268,14 +320,14 @@ func place_building(def: Dictionary, cell: Vector2i, owner_id: int) -> Building:
 	return b
 
 ## Eigenen Turm verkaufen. true bei Erfolg. Erstattung: paid * rules.sell_permille / 1000.
-func try_sell(player: int, cell: Vector2i, budgeted := false) -> bool:
+func try_sell(player: int, cell: Vector2i, from_command := false) -> bool:
 	var b := building_at(cell)
 	var reason := ""
 	if b == null or not b.alive or b.owner_id != player or player < 0 or player >= golds.size():
 		reason = "invalid"
 	elif not in_build_phase():
 		reason = "phase"
-	elif budgeted and not _spend_field_op(player):
+	elif from_command and not _spend_field_op(player):
 		reason = "budget"
 	if reason != "":
 		events.append({"type": "sell_rejected", "player": player, "cell": cell, "reason": reason})
@@ -284,9 +336,117 @@ func try_sell(player: int, cell: Vector2i, budgeted := false) -> bool:
 	b.alive = false
 	note_death()
 	_building_cells.erase(cell)
+	drawn[player].erase(b.id)
 	map.clear_solid(cell)
 	events.append({"type": "tower_sold", "player": player, "cell": cell, "refund": Fx.mulpermille(b.paid, rules["sell_permille"])})
 	return true
+
+## Zug-Mechanik (ADR-0018): jeder Slot bekommt `rules.draw.count` zufaellige Stufe-1-Tuerme aus `rules.draw.pool`
+## (eigener RNG-Stream je Spieler => unabhaengig von Verbrauch anderer Spieler/Streams). Aufruf bei Spielstart und
+## bei jedem Beginn einer Bauphase.
+func deal_hands() -> void:
+	var dr: Dictionary = rules["draw"]
+	var pool: Array = dr["pool"]
+	for p in golds.size():
+		var h := []
+		for i in int(dr["count"]):
+			h.append(pool[rng.range_int("draw_%d" % p, pool.size())])
+		hands[p] = h
+		drawn[p] = []
+
+## Behalte den Turm auf `cell` (muss aus der aktuellen Ziehung stammen), alle anderen Tuerme dieser Ziehung werden zu
+## Steinen, uebrige Handkarten verfallen. Nur in der Bauphase.
+func try_keep(player: int, cell: Vector2i) -> bool:
+	var b := building_at(cell)
+	var reason := ""
+	if not in_build_phase():
+		reason = "phase"
+	elif player < 0 or player >= golds.size() or b == null or not b.alive or b.owner_id != player or not drawn[player].has(b.id):
+		reason = "invalid"
+	if reason != "":
+		events.append({"type": "keep_rejected", "player": player, "cell": cell, "reason": reason})
+		return false
+	_resolve_draw(player, b.id)
+	events.append({"type": "tower_kept", "player": player, "cell": cell})
+	return true
+
+## Ziehung abschliessen: `keep_id` bleibt (0 = keiner), die uebrigen platzierten Tuerme werden zu Steinen.
+func _resolve_draw(player: int, keep_id: int) -> void:
+	for id in drawn[player]:
+		if id != keep_id:
+			var t := get_entity(id) as Building
+			if t != null and t.alive:
+				_to_stone(t)
+	drawn[player] = []
+	hands[player] = []
+
+## Ersetzt einen Turm durch einen Stein derselben Kachel (Hindernis bleibt, Felder aendern sich nicht).
+func _to_stone(b: Building) -> void:
+	var stone := Tower.new(shop_defs[rules["draw"]["stone"]], b.cell, b.owner_id)   # paid = Steinpreis
+	b.alive = false
+	note_death()
+	add_entity(stone)
+	_building_cells[b.cell] = stone.id
+	events.append({"type": "tower_stoned", "player": b.owner_id, "cell": b.cell})
+
+## Beim Wellenstart: offene Ziehungen automatisch entscheiden (erster platzierter Turm bleibt), Hand verfaellt.
+func resolve_pending_draws() -> void:
+	for p in golds.size():
+		var keep_id := 0
+		for id in drawn[p]:
+			var t := get_entity(id) as Building
+			if t != null and t.alive:
+				keep_id = id
+				break
+		_resolve_draw(p, keep_id)
+
+## Stufe+1-Definition zu einer Shop-id ("" = hoechste Stufe/keine).
+func next_tier_id(def_id: String) -> String:
+	var d: Dictionary = shop_defs.get(def_id, {})
+	return _tier_index.get("%s|%d" % [d.get("type", ""), int(d.get("tier", 0)) + 1], "") if not d.is_empty() else ""
+
+## Zwei eigene, entschiedene Tuerme gleicher Definition zu Stufe+1 verschmelzen: neuer Turm auf `a`, Kachel `b` wird frei
+## (Felder werden neu berechnet). Bezahlter Wert = Summe. Nur Bauphase. Gibt "" oder den Ablehnungsgrund zurueck.
+func try_combine(player: int, a: Vector2i, b: Vector2i, from_command := false) -> String:
+	var reason := _combine_check(player, a, b)
+	if reason == "" and from_command and not _spend_field_op(player):
+		reason = "budget"
+	if reason != "":
+		events.append({"type": "combine_rejected", "player": player, "cell": a, "other": b, "reason": reason})
+		return reason
+	var ba := building_at(a)
+	var bb := building_at(b)
+	var next_id := next_tier_id(ba.def_id)
+	var paid := mini(Fx.SAT, ba.paid + bb.paid)
+	ba.alive = false
+	bb.alive = false
+	note_death()
+	_building_cells.erase(b)
+	var nt := place_building(shop_defs[next_id], a, player)
+	nt.paid = paid
+	map.clear_solid(b)
+	events.append({"type": "tower_combined", "player": player, "cell": a, "other": b, "item": next_id})
+	return ""
+
+## Rein lesende Pruefung (auch fuer die UI): "" = Kombinieren moeglich.
+func _combine_check(player: int, a: Vector2i, b: Vector2i) -> String:
+	if not in_build_phase():
+		return "phase"
+	var ba := building_at(a)
+	var bb := building_at(b)
+	if player < 0 or player >= golds.size() or a == b or ba == null or bb == null or not ba.alive or not bb.alive \
+			or ba.owner_id != player or bb.owner_id != player:
+		return "invalid"
+	if drawn[player].has(ba.id) or drawn[player].has(bb.id):
+		return "pending"
+	if ba.def_id != bb.def_id:
+		return "mismatch"
+	if next_tier_id(ba.def_id) == "":
+		return "max"
+	return ""
+
+func preview_combine(player: int, a: Vector2i, b: Vector2i) -> String:
+	return _combine_check(player, a, b)
 
 ## Spieler-Liste der Bereit-Abstimmung (z.B. Koop-Teilnehmer aus dem Start-Handshake). Ungueltige ids werden verworfen;
 ## ohne gueltige id bleibt es bei allen Slots.
@@ -338,6 +498,14 @@ func shop_order() -> Array[String]:
 		var oa: int = shop_defs[a].get("order", 1000)
 		var ob: int = shop_defs[b].get("order", 1000)
 		return oa < ob if oa != ob else a < b)
+	return ids
+
+## Kaufbare Shop-Ids (Steine) in Anzeigereihenfolge.
+func buyable_order() -> Array[String]:
+	var ids: Array[String] = []
+	for id in shop_order():
+		if shop_defs[id].get("buyable", true):
+			ids.append(id)
 	return ids
 
 func shop_name(item_id: String) -> String:
@@ -555,6 +723,11 @@ func state_hash() -> int:
 	h.add_all(golds)
 	h.add_all(roster)
 	h.add_all(ready_flags)
+	for p in golds.size():
+		h.add_all([hands[p].size(), drawn[p].size()])
+		for it in hands[p]:
+			h.add_string(it)
+		h.add_all(drawn[p])
 	for e in entities:
 		h.add_all(e.state_ints())
 	h.add(content_hash())
@@ -604,15 +777,17 @@ func to_dict() -> Dictionary:
 		"seed": run_seed, "tick": tick, "golds": golds.duplicate(), "kills": kills, "lives": lives,
 		"next_id": _next_id, "rng": rng.get_state(), "entities": ents, "pending": pend,
 		"roster": roster.duplicate(), "ready": ready_flags.duplicate(),
+		"hands": hands.map(func(h): return h.duplicate()), "drawn": drawn.map(func(d): return d.duplicate()),
 	}
 
 const _TOP_INTS := ["seed", "tick", "kills", "lives", "next_id"]
-const _TOP_ARRAYS := ["golds", "entities"]
+const _TOP_ARRAYS := ["golds", "entities", "hands", "drawn"]
 const _TOP_DICTS := ["rng", "pending"]
 ## Pflicht-Integerfelder je Entity-Art (zusaetzlich "id" int, "alive" bool).
 const _ENTITY_INTS := {
 	"wave_director": ["wave", "phase", "timer"],
-	"enemy": ["ti", "cx", "cy", "nx", "ny", "leg", "sub", "hp", "max_hp", "rem"],
+	"enemy": ["ti", "cx", "cy", "nx", "ny", "leg", "sub", "hp", "max_hp", "rem", "slow_pm", "slow_left", "poison_dmg",
+		"poison_left", "poison_owner"],
 	"tower": ["cx", "cy", "owner", "cooldown", "cd_left", "paid", "damage", "range", "radius"],
 }
 
@@ -659,6 +834,19 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 		for v in d["ready"]:
 			if not _in(v, 0, 1):
 				return "ready: Wert ausserhalb des Wertebereichs"
+	if d["hands"].size() != slots or d["drawn"].size() != slots:
+		return "hands/drawn: falsche Spielerzahl"
+	var pool: Array = p_rules.get("draw", {}).get("pool", [])
+	var max_hand: int = int(p_rules.get("draw", {}).get("count", 16))
+	for p in slots:
+		if not (d["hands"][p] is Array and d["hands"][p].size() <= max_hand and d["drawn"][p] is Array and d["drawn"][p].size() <= max_hand):
+			return "hands/drawn: ungueltig"
+		for it in d["hands"][p]:
+			if not (it is String and p_shop.has(it) and (pool.is_empty() or pool.has(it))):
+				return "hands: unbekannte Karte"
+		for did in d["drawn"][p]:
+			if not _in(did, 1, Fx.SAT):
+				return "drawn: ungueltige id"
 	var rs: Dictionary = d["rng"]
 	if not (rs.get("seed") is int and rs.get("state") is Dictionary):
 		return "rng: ungueltig"
@@ -704,9 +892,12 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 				if not _in(h, 0, Fx.SAT):
 					return "wave_director: ungueltige HP-Tabelle"
 		elif kind == "enemy":
-			for f in ["hp", "max_hp"]:
+			for f in ["hp", "max_hp", "poison_dmg"]:
 				if not _in(ed[f], 0, Fx.SAT):
 					return "enemy: %s ausserhalb [0, 2^40]" % f
+			if not (_in(ed["slow_pm"], 0, 999) and _in(ed["slow_left"], 0, 1 << 20) and _in(ed["poison_left"], 0, 1 << 20)
+					and _in(ed["poison_owner"], -1, MAX_PLAYERS - 1)):
+				return "enemy: Effekte ausserhalb des Wertebereichs"
 			if not (_in(ed["ti"], 0, maxi(n_types - 1, 0)) and _in(ed["leg"], 0, 64) and _in(ed["sub"], 0, Fx.ONE - 1)
 					and _in(ed["rem"], 0, TICKS_PER_SECOND - 1)):
 				return "enemy: Fortschritt/Typ ausserhalb des Wertebereichs"
@@ -727,7 +918,7 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 				return "Entity %s: range ausserhalb [0, RANGE_CAP]" % kind
 			var sdef: Dictionary = p_shop[def_id]   # Werte muessen der Shop-Definition entsprechen (#5)
 			if ed["damage"] != sdef["damage"] or ed["range"] != sdef["range"] or ed["radius"] != sdef["radius"] \
-					or ed["cooldown"] != sdef["cooldown"] or ed["paid"] != sdef["cost"]:
+					or ed["cooldown"] != sdef["cooldown"]:   # `paid` ist Spielzustand (geschenkte Tuerme: 0, Kombinationen: Summe)
 				return "Entity %s: Werte weichen von der Shop-Definition ab" % kind
 	if directors != 1:
 		return "Snapshot braucht genau einen wave_director"
@@ -796,6 +987,9 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 	w.lives = d["lives"]
 	if d.has("roster"):
 		w.set_roster(d["roster"])
+	for p in w.golds.size():
+		w.hands[p] = d["hands"][p].duplicate()
+		w.drawn[p] = d["drawn"][p].duplicate()
 	if d.has("ready"):
 		w.ready_flags.clear()
 		for v in d["ready"]:
@@ -819,11 +1013,22 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 			w.map.set_solid(e.cell, true)
 	w.map.rebuild_fields()
 	err = _path_error(w)
+	if err == "":
+		err = _draw_error(w)
 	if err != "":
 		push_warning("Snapshot abgelehnt: " + err)
 		return null
 	w._pending = pending
 	return w
+
+## `drawn` darf nur lebende Tuerme des jeweiligen Spielers nennen (sonst koennte "Behalten" ins Leere laufen).
+static func _draw_error(w: SimWorld) -> String:
+	for p in w.drawn.size():
+		for id in w.drawn[p]:
+			var b := w.get_entity(id) as Building
+			if b == null or not b.alive or b.owner_id != p:
+				return "drawn: Verweis auf unbekannten Turm"
+	return ""
 
 ## Nach dem Aufbau: Wegsperre-Invariante und Gegnerpositionen (#5). Ohne Weg bzw. mit einem Gegner auf einer Turmkachel
 ## oder in einem unerreichbaren Feld wuerde die Welle nie enden (Softlock).
