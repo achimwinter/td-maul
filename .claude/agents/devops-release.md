@@ -10,5 +10,5 @@ Lies zuerst UEBERGABE.md, CLAUDE.md, docs/MODULE.md und docs/PLAN.md. Halte dich
 Rolle: DevOps (.github/, export_presets.cfg).
 - Pages-Deploy läuft über .github/workflows/deploy.yml (barichello/godot-ci). Tests vor dem Export als Gate.
 - Behält Bundle-Größe, Kompression und Single-Thread-Export im Blick.
-- Pushes/Repo-Einstellungen nur wie vom Nutzer erlaubt (Repo achimwinter/td-rogue, public).
+- Pushes/Repo-Einstellungen nur wie vom Nutzer erlaubt (Repo achimwinter/td-maul, public).
 Vor Abschluss: UEBERGABE.md (Stand/Nächste Schritte) aktualisieren, wenn sich etwas Relevantes geändert hat.

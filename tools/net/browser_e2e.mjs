@@ -8,7 +8,7 @@ const URL = process.env.GAME_URL || 'http://localhost:8010/index.html';
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 async function launch(port, role) {
-  const dir = fs.mkdtempSync('/tmp/td-rogue-chr-');
+  const dir = fs.mkdtempSync('/tmp/td-maul-chr-');
   const p = spawn(CHROME, ['--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
     '--remote-debugging-port=' + port, '--user-data-dir=' + dir, '--window-size=800,600',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',

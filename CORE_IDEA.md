@@ -1,38 +1,31 @@
-area
-100 times 100 tiles
-player base randomly placed
-road to player base from the edge of area randomly pathed without being adjacent to each other on the sides
+# Kernidee: TD Maul (Fork von TD Rogue) — Maze-TD à la "Maul TD" (Warcraft 3)
 
-enemy
-walk on the road with 1 road tile per second movement speed toward the player base
-spawns every wave coming from the edge
-movement speed: 1 road tile per second
-provide constant number of exp and gold when slain
-for now only HP increases exponentially each wave
-every mob causes 1 damage for now when they reach the player base
+> Verbindlich für diesen Fork. Die Kernidee des Ursprungsspiels liegt als Archiv in `docs/design/CORE_IDEA_ROGUE_ARCHIV.md`.
+> Entwurf des Auftraggebers (Claude) auf Basis "kooperatives Mazing wie Maul TD". PO darf alles ändern; Annahmen sind mit (A) markiert.
 
-shop
-exchange gold against towers
-exchange gold against utilities
-prices rise after each purchase exponential
+## Kern
+Offene Bauflaeche, Gegner laufen von einem Spawn ueber feste Checkpoints zum Ziel. **Es gibt keine vorgegebene Strasse**: Spieler bauen Tuerme, die zugleich Wegblocker sind, und formen so ein langes Labyrinth ("Mazing"). Gegner nehmen immer den kuerzesten freien Weg; je laenger der Weg, desto laenger sind sie im Feuer.
 
-tower types
-shot single nearest enemy
-shot area of nearest enemy
+## Feld
+- (A) 40x40 Felder, Spawn links oben, Ziel rechts unten, 3 Checkpoints (Reihenfolge Pflicht), Zonen um Spawn/Checkpoints/Ziel nicht bebaubar.
+- Ein Bau, der **keinen Weg** Spawn -> Checkpoints -> Ziel mehr uebrig laesst, wird abgelehnt.
+- (A) Tuerme belegen 2x2 Felder (wie Maul TD) oder 1x1 — Entscheidung per ADR im ersten Meilenstein.
 
-utility types
-each have their own cooldown for their action
-generate gold
-generate exp
+## Koop
+- 1-4 Spieler (Lockstep-WebRTC wie bisher) auf **einem gemeinsamen Labyrinth**, gemeinsame Leben, **eigenes Gold** je Spieler, (A) jeder baut nur in seinem Baubereich (Streifen), Kooperation = die Streifen zu einem durchgehenden Maze verbinden.
 
-upgrades
-in exchange of gold you can increase the stat of 1 tower or utility
-several upgrade options like increasing their stat or reducing their cooldown or increase their attack range
+## Wellen
+- Bauphase (Timer, ueberspringbar wenn alle bereit) -> Wellenphase. Gegner kommen in einer Reihe aus dem Spawn.
+- Gegnertypen: normal, schnell, gepanzert, Schwarm (viele schwache), **Luft** (ignoriert Maze, fliegt direkt), Boss alle 10 Wellen. HP waechst exponentiell, Gold je Kill je Typ konstant.
+- Gegner, die das Ziel erreichen: 1 Leben (Boss: mehr). Leben 0 => Niederlage; (A) Sieg bei Welle 50.
 
-level up
-after each level up you get to choose 1 between 3 options
+## Tuerme (Roguelike-Teil)
+- **Zug-Mechanik (A):** Pro Bauphase erhaelt der Spieler 5 zufaellige Tier-1-Tuerme (Seed-deterministisch), platziert sie, **behaelt einen**, die anderen werden zu Steinen (bleiben als reine Wegblocker, verkaufbar).
+- Kombinieren: 2 gleiche Tuerme gleicher Stufe -> Tier+1. Typen: Einzelziel, Flaechen, Verlangsamung, Gift (DoT), Luft-Abwehr, Gold-Bonus.
+- Verkaufen mit Teilerstattung (Maze umbauen erlaubt, solange ein Weg bleibt).
 
-options
-generate exp per second
-generate gold per second
-increase damage of 1 tower type
+## Roguelike-Meta
+Nach jeder 10. Welle waehlt das Team 1 aus 3 Relikten (z.B. +Reichweite, +Gold je Kill, Start-Stein-Rabatt). Zufall immer ueber `RngStreams`.
+
+## Technik (unveraendert)
+Deterministische Sim (Fixed-Point, 20 Ticks/s), Godot Web-Export, GitHub Pages, WebRTC-Lockstep. Daten in `game/data/`.

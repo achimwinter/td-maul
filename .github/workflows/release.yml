@@ -56,11 +56,11 @@ jobs:
         shell: bash
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          (cd build && zip -qr "../td-rogue-web-${GITHUB_REF_NAME}.zip" .)
+          (cd build && zip -qr "../td-maul-web-${GITHUB_REF_NAME}.zip" .)
           awk -v v="$VER" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
           if [ ! -s notes.md ]; then echo "Kein CHANGELOG-Abschnitt fuer $VER"; exit 1; fi
-          echo "Live-Version: https://achimwinter.github.io/td-rogue/ (Pages zeigt immer den neuesten main-Stand). Das Zip ist der Web-Export (statisch hostbar, kein COOP/COEP noetig)." >> notes.md
+          echo "Live-Version: https://achimwinter.github.io/td-maul/ (Pages zeigt immer den neuesten main-Stand). Das Zip ist der Web-Export (statisch hostbar, kein COOP/COEP noetig)." >> notes.md
       - name: Release erstellen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "td-rogue-web-${GITHUB_REF_NAME}.zip" --title "TD Rogue $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+        run: gh release create "$GITHUB_REF_NAME" "td-maul-web-${GITHUB_REF_NAME}.zip" --title "TD Rogue $GITHUB_REF_NAME" --notes-file notes.md --verify-tag

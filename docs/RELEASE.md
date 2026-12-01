@@ -7,7 +7,7 @@ Zustaendig: devops-release. Hosting-Entscheidung: ADR-0002 (GitHub Pages, Single
 |---|---|---|
 | `workflows/ci.yml` | jeder PR | Tests (Composite-Action `actions/run-tests`) + Web-Export-Smoke |
 | `workflows/deploy.yml` | Push auf `main` | Tests als **Gate**, dann Export und Pages-Deploy. Schlaegt ein Test oder ein `SCRIPT ERROR` fehl, wird nicht deployt |
-| `workflows/release.yml` | Tag `v*` | Tests, Export, GitHub Release mit `td-rogue-web-vX.Y.Z.zip` und Changelog-Abschnitt |
+| `workflows/release.yml` | Tag `v*` | Tests, Export, GitHub Release mit `td-maul-web-vX.Y.Z.zip` und Changelog-Abschnitt |
 | `workflows/balance.yml` | nightly/manuell | Bot-Laeufe, kein Gate |
 
 - Container `barichello/godot-ci:4.4` (per Digest gepinnt, siehe Abschnitt Supply-Chain; Godot 4.4.x, Templates im Image; der Test-Schritt kopiert sie nach `$HOME`). Daher kein Template-Cache; der Import dauert Sekunden.
@@ -56,7 +56,7 @@ Node >= 22, Chrome aus dem Playwright-Cache (oder `CHROME_BIN`). Nicht Teil der 
 - Das `.pck` ist unkomprimiert klein genug; Audio ist der Hauptposten.
 
 ## PWA / Offline
-`progressive_web_app/enabled` ist **aus**. Technisch waere es ohne COOP/COEP moeglich (Single-Thread, Service Worker liegt unter `/td-rogue/`), aber: Koop braucht ohnehin Netz, der Gewinn beschraenkt sich auf Solo-Offline und schnellere Wiederholungsstarts, dafuer riskiert man veraltete Caches neben dem Build-ID-Handshake (Spieler mit altem Cache werden abgelehnt) und der 43-MB-Wasm wird zusaetzlich im Cache gehalten. Empfehlung: in M8 nach Stabilisierung mit eigenem Test (Update-Verhalten) aktivieren. Siehe Issue #96.
+`progressive_web_app/enabled` ist **aus**. Technisch waere es ohne COOP/COEP moeglich (Single-Thread, Service Worker liegt unter `/td-maul/`), aber: Koop braucht ohnehin Netz, der Gewinn beschraenkt sich auf Solo-Offline und schnellere Wiederholungsstarts, dafuer riskiert man veraltete Caches neben dem Build-ID-Handshake (Spieler mit altem Cache werden abgelehnt) und der 43-MB-Wasm wird zusaetzlich im Cache gehalten. Empfehlung: in M8 nach Stabilisierung mit eigenem Test (Update-Verhalten) aktivieren. Siehe Issue #96.
 
 ## Release
 1. `config/version` in `game/project.godot` anheben, `CHANGELOG.md`: Abschnitt `## [X.Y.Z] - Datum` aus `[Unreleased]` bilden (die Release-Notes werden daraus gelesen), PR, Merge.
