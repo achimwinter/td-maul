@@ -1,0 +1,1 @@
+{"id": "slow", "name": "Frostturm", "order": 30, "kind": "tower", "mode": "slow", "type": "slow", "tier": 1, "buyable": false, "cost": 30, "damage": 2, "range": 3500, "radius": 0, "cooldown": 15, "slow_permille": 300, "slow_ticks": 40}

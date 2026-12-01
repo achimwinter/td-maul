@@ -1,0 +1,1 @@
+{"id": "single_2", "name": "Einzelturm II", "order": 11, "kind": "tower", "mode": "single", "type": "single", "tier": 2, "buyable": false, "cost": 50, "damage": 14, "range": 4000, "radius": 0, "cooldown": 9}
