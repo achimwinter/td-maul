@@ -13,6 +13,8 @@ config/icon="res://icon.svg"
 
 Game="*res://scripts/autoload/game.gd"
 Net="*res://scripts/autoload/net.gd"
+Settings="*res://scripts/core/settings.gd"
+Audio="*res://scripts/audio/audio.gd"
 
 [display]
 

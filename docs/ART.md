@@ -49,10 +49,17 @@ Ein zentrales Theme in Code: `game/scripts/ui/ui_theme.gd` (`UiTheme.get_theme()
 - `assets/shaders/vignette.gdshader`: Vollbild-Vignette plus Tag/Nacht-Tönung (`night` 0..1; Zyklus 4 min Sim-Zeit, rein aus `world.tick`).
 - Glühen/Blitze: additive Ebene (`CanvasItemMaterial` ADD) statt eigener Shader. Partikel: `ParticleFx` (CPUParticles2D, gepoolt).
 
+## Audio
+- Generator `tools/audio/gen_audio.py` (numpy + ffmpeg/libvorbis, Seeds fest; `tools/audio/requirements.txt`): 16 SFX als WAV 22,05 kHz mono (`assets/audio/sfx/<name>.wav`), Musik `calm_loop.ogg` (64 s, Am-F-C-G, nahtlos) und Wind `wind_loop.ogg` (40 s, nahtlos) als OGG Vorbis mono. Gesamt ca. 0,5 MB.
+- Autoloads: `Settings` (`scripts/core/settings.gd`, `user://settings.cfg`; Schlüssel `volume_master|music|sfx`, `mute`, `reduce_effects`, `screen_shake`) und `Audio` (`scripts/audio/audio.gd`; Busse Master/Music/SFX, `Audio.set_volume(bus, 0..1)`, `set_mute`, `play(sound, pos)`). Zuordnung, Rate-Limits und Polyphonie je Sound in `SoundMap`. Musik/Ambiente starten erst nach der ersten Nutzereingabe (Web-Autoplay), davor wird nichts abgespielt.
+- Anbindung nur über View-Daten (`runner.shots`, `runner.events`, Zustandsdiffs in `WorldView`), Pitch-Zufall nur im View. Neue Sounds: in `gen_audio.py` erzeugen, in `SoundMap.SOUNDS` eintragen.
+- Juice: Kamera-Shake bei Basistreffer (`screen_shake`), gedrosselte Zahlen-Popups, Bau-Animation, Level-up-Ring. `reduce_effects` schaltet Shake, Popups, Ringe und die meisten Partikel ab. Keine Vollbild-Blitze.
+
 ## Lizenzen
 | Asset | Quelle | Lizenz |
 |---|---|---|
 | alle Texturen in `game/assets/` | selbst erzeugt mit `tools/art/` | CC0 1.0 |
+| alle Audio-Dateien in `game/assets/audio/` | selbst erzeugt mit `tools/audio/` | CC0 1.0 |
 | Schrift | Godot-Standardschrift (Open Sans, in der Engine) | OFL/Apache laut Godot |
 
 ## Ist-Größen
