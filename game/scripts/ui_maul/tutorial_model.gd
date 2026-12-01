@@ -73,7 +73,7 @@ static func step_text(id: String) -> String:
 		"welcome": return tr_("Willkommen bei TD Maul! Gegner laufen vom Start (grün) über drei Checkpoints zum Ziel (Schloss). Es gibt keine feste Straße: Du baust sie selbst mit deinen Türmen. Während Erklärungen läuft das Spiel nicht.")
 		"base": return tr_("Das ist dein Ziel. Erreicht ein Gegner es, verlierst du Leben (Herz oben). Die goldene Linie zeigt den kürzesten Weg, den alle Gegner nehmen.")
 		"camera": return tr_("Verschiebe die Karte: WASD/Pfeiltasten, mittlere Maustaste ziehen oder mit einem Finger wischen. Zoom: Mausrad oder zwei Finger.")
-		"select_tower": return tr_("Jede Bauphase bekommst du 5 zufällige Türme als Handkarten (unten). Wähle eine Karte (Taste 1); sie kostet kein Gold. Einen Turm behältst du, die anderen werden zu Steinen.")
+		"select_tower": return tr_("Türme kaufst du mit Gold. Unten siehst du die Türme deiner Fraktion mit Preis (Taste 1-5, der Stein ist ein einfacher Wegblocker). Wähle einen Turm (Taste 1); beim Daraufzeigen siehst du die Werte.")
 		"place_tower": return tr_("Klicke auf die markierte Kachel, um zu bauen (Touch: zweimal antippen). Grün heißt erlaubt, rot nicht möglich; der Grund steht dabei. Der Kreis zeigt die Reichweite.")
 		"maze": return tr_("Türme sind auch Mauern: Die Gegner weichen aus und nehmen immer den kürzesten freien Weg. Baue Wände, damit der Weg länger wird (Anzeige Weg oben), dann stehen sie länger im Feuer. Ein Weg muss immer frei bleiben. Verkaufen: Turm anklicken.")
 		"ready": return tr_("Die Bauphase endet nach dem Countdown oder sobald alle Bereit drücken. Drücke jetzt Bereit (Taste B), um die erste Welle zu starten.")

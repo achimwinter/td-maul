@@ -33,7 +33,7 @@
       "pool": ["undead_ghost", "undead_cauldron", "undead_frost", "undead_reaper"],
       "kill_gold_permille": 900, "round_bonus_permille": 1250, "start_gold_bonus": 0 }
   ],
-  "draw": { "count": 5, "pool": ["single", "area", "slow", "poison"], "stone": "stone" },
+  "shop": { "pool": ["single", "area", "slow", "poison"], "stone": "stone" },
   "wave": {
     "first_build_ticks": 1200,
     "build_ticks": 600,

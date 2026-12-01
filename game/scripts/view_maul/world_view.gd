@@ -16,7 +16,6 @@ var hover_cell := Vector2i(-1, -1)
 var ghost_item := ""            ## Shop-Gegenstand, der gerade platziert wird
 var selected_id := 0            ## ausgewähltes Gebäude
 var show_path := true           ## kürzesten Weg der Gegner einzeichnen
-var combine_targets: Array[Vector2i] = []   ## moegliche Partner beim Kombinieren (werden hervorgehoben)
 var preview: BuildPreview       ## Vorschau des Bauversuchs auf `hover_cell` (null, wenn kein Geisterbild)
 
 var _terrain: TerrainView
@@ -256,6 +255,14 @@ func _consume_events(w: SimWorld, vis: Rect2) -> void:
 			"build_rejected":
 				if ev["player"] == runner.local_player:
 					flash_cell(ev["cell"])
+			"tower_upgraded":
+				var up := _cell_rect(ev["cell"]).get_center()
+				if ev["player"] == runner.local_player:
+					Audio.play("upgrade")
+				if vis.has_point(up):
+					if not _reduce:
+						_particles.burst("coin", up + Vector2(0, -8))
+					_popup(up + Vector2(-8, -14), tr("Stufe %d") % int(w.shop_defs[ev["item"]]["tier"]), Color(0.6, 1.0, 0.7))
 			"tower_sold":
 				var cp := _cell_rect(ev["cell"]).get_center()
 				if ev["player"] == runner.local_player:
@@ -511,11 +518,6 @@ func _draw_building(b: Building, p: Vector2, selected: bool) -> void:
 				var hp := p + Vector2(0, -21 + bob)
 				_spr(_N_HEAD_AREA[tier], hp, Vector2(s, s), tint)
 				_add_glow(hp, Color(tint.r * 0.9, tint.g * 0.6, tint.b * 0.25, 0.55 + 0.3 * rc), 0.9 + 0.5 * rc)
-	if sim_world.drawn[runner.local_player].has(b.id):   # offene Ziehung: pulsierender Ring "noch nicht entschieden"
-		var pu := 0.5 + 0.5 * sin(_t * 5.0)
-		draw_arc(p, TILE * 0.62, 0.0, TAU, 28, Color(1.0, 0.85, 0.3, 0.55 + 0.4 * pu), 2.5, true)
-	if combine_targets.has(b.cell):
-		draw_rect(Rect2(p - Vector2(TILE, TILE) * 0.5, Vector2(TILE, TILE)).grow(1), Color(0.4, 1.0, 0.5, 0.9), false, 2.5)
 	if selected:
 		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
 		draw_rect(Rect2(p - Vector2(TILE, TILE) * 0.5, Vector2(TILE, TILE)).grow(2), Color(1, 1, 1, 0.55 + 0.35 * pulse), false, 2.0)

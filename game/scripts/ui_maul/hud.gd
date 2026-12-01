@@ -8,7 +8,6 @@ signal shop_item_changed(item_id: String)
 signal selection_changed(building_id: int)
 signal menu_requested
 signal path_toggled(on: bool)
-signal combine_started(from_cell: Vector2i)
 
 var runner: LevelRunner
 var sim_world: SimWorld:   ## die Maul-Welt des Runners (der Runner selbst kennt nur SimBase)
@@ -16,7 +15,6 @@ var sim_world: SimWorld:   ## die Maul-Welt des Runners (der Runner selbst kennt
 var _shop_row: HFlowContainer   # Shop-Buttons entstehen aus world.shop_order() (Daten), sobald eine Welt existiert
 var selected_item := ""
 var selected_building := 0
-var combine_from := Vector2i(-1, -1)   ## Kombinieren: erster Turm gewaehlt, zweiter wird angeklickt (-1 = aus)
 var show_path := true           ## Pfad-Overlay (Anzeige, kein Spielzustand)
 var preview: BuildPreview       ## von main pro Frame aus der View uebernommen (Geisterbild-Vorschau)
 
@@ -28,11 +26,9 @@ var _path_btn: Button
 var _sel_row: HBoxContainer
 var _sel_label: Label
 var _sell_btn: Button
-var _keep_btn: Button
-var _combine_btn: Button
-var _hand_label: Label
+var _upgrade_btn: Button
 var _cards_sig := ""
-var _card_ids: Array[String] = []     ## Reihenfolge der Kartenknoepfe (Tasten 1..n)
+var _card_ids: Array[String] = []     ## Reihenfolge der Shop-Knoepfe (Tasten 1..n)
 var _toast: PanelContainer
 var _toast_label: Label
 var _toast_t := 0.0
@@ -194,27 +190,15 @@ func _build_shop(root: Control) -> void:
 	vb.add_child(_sel_row)
 	_sel_label = _label("", "Big")
 	_sel_row.add_child(_sel_label)
-	_keep_btn = Button.new()
-	_keep_btn.theme_type_variation = "Primary"
-	_keep_btn.custom_minimum_size = Vector2(130, 44)
-	_reg(_keep_btn, "text", "Behalten")
-	_reg(_keep_btn, "tooltip_text", "Diesen Turm behalten; die anderen platzierten Türme der Hand werden zu Steinen (K)")
-	_keep_btn.pressed.connect(keep_selected)
-	_sel_row.add_child(_keep_btn)
-	_combine_btn = Button.new()
-	_combine_btn.custom_minimum_size = Vector2(150, 44)
-	_reg(_combine_btn, "text", "Kombinieren")
-	_reg(_combine_btn, "tooltip_text", "Mit einem zweiten gleichen Turm zu einer höheren Stufe verschmelzen (C)")
-	_combine_btn.pressed.connect(begin_combine)
-	_sel_row.add_child(_combine_btn)
+	_upgrade_btn = Button.new()
+	_upgrade_btn.theme_type_variation = "Primary"
+	_upgrade_btn.custom_minimum_size = Vector2(190, 44)
+	_upgrade_btn.pressed.connect(upgrade_selected)
+	_sel_row.add_child(_upgrade_btn)
 	_sell_btn = Button.new()
 	_sell_btn.custom_minimum_size = Vector2(190, 44)
 	_sell_btn.pressed.connect(sell_selected)
 	_sel_row.add_child(_sell_btn)
-	_hand_label = _label("", "Hint")
-	_hand_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hand_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(_hand_label)
 	var hb := HFlowContainer.new()   # bei schmalem Fenster (Hochformat) in mehrere Zeilen umbrechen
 	hb.alignment = FlowContainer.ALIGNMENT_CENTER
 	hb.add_theme_constant_override("h_separation", 8)
@@ -222,11 +206,10 @@ func _build_shop(root: Control) -> void:
 	vb.add_child(hb)
 	_shop_row = hb
 
-## Kartenknoepfe neu aufbauen (Handkarten gruppiert + kaufbare Steine); nur wenn sich Hand/Shop aendern.
+## Shop-Knoepfe neu aufbauen (Tuerme der Fraktion des Spielers + Stein); nur wenn sich der Shop aendert.
 func _refresh_cards(w: SimWorld) -> void:
-	var local := runner.local_player
-	var groups := HudModel.hand_groups(w, local)
-	var sig := JSON.stringify(groups) + str(w.buyable_order())
+	var items := w.shop_items(runner.local_player)
+	var sig := str(items)
 	if sig == _cards_sig:
 		return
 	_cards_sig = sig
@@ -234,18 +217,11 @@ func _refresh_cards(w: SimWorld) -> void:
 		c.queue_free()
 	_shop_btns.clear()
 	_card_ids.clear()
-	var entries: Array = []
-	for g in groups:
-		entries.append([g["id"], g["count"]])
-	for id in w.buyable_order():
-		entries.append([id, 0])
-	for e in entries:
-		var id: String = e[0]
+	for id in items:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(176, 60)
 		b.set_meta("index", _card_ids.size())
-		b.set_meta("count", e[1])
 		b.theme_type_variation = "ShopButton"
 		b.icon = TowerLook.icon(w.shop_defs[id])
 		b.add_theme_color_override("icon_normal_color", TowerLook.tint(w.shop_defs[id]))
@@ -255,7 +231,7 @@ func _refresh_cards(w: SimWorld) -> void:
 		_shop_btns[id] = b
 		_card_ids.append(id)
 	if selected_item != "" and not _shop_btns.has(selected_item):
-		select_item("")   # Karte aufgebraucht
+		select_item("")
 
 func _build_warning(root: Control) -> void:
 	_warn = PanelContainer.new()
@@ -342,28 +318,13 @@ func set_show_path(on: bool) -> void:
 	_path_btn.set_pressed_no_signal(on)
 	path_toggled.emit(on)
 
-## Ausgewaehlten Turm der offenen Ziehung behalten (Command; die Sim entscheidet).
-func keep_selected() -> void:
+## Ausgewaehlten eigenen Turm verbessern (Command; die Sim entscheidet). Der Turm bleibt ausgewaehlt.
+func upgrade_selected() -> void:
 	if runner == null or sim_world == null or selected_building == 0:
 		return
 	var b := sim_world.get_entity(selected_building) as Building
 	if b != null and b.alive and b.owner_id == runner.local_player:
-		MaulActions.keep(runner, b.cell)
-	select_building(0)
-
-## Kombinieren starten: der gewaehlte Turm bleibt (hoehere Stufe), als Naechstes wird der Partner angeklickt.
-func begin_combine() -> void:
-	if runner == null or sim_world == null or selected_building == 0:
-		return
-	var b := sim_world.get_entity(selected_building) as Building
-	if b == null or not b.alive or b.owner_id != runner.local_player:
-		return
-	combine_from = Vector2i(-1, -1) if combine_from == b.cell else b.cell
-	combine_started.emit(combine_from)
-
-func cancel_combine() -> void:
-	combine_from = Vector2i(-1, -1)
-	combine_started.emit(combine_from)
+		MaulActions.upgrade(runner, b.cell)
 
 ## Ausgewaehlten eigenen Turm verkaufen (Command; die Sim entscheidet).
 func sell_selected() -> void:
@@ -396,7 +357,7 @@ func target_rect(name: String) -> Rect2:
 		return Rect2()
 	return c.get_global_rect()
 
-## Tastaturkuerzel 1-4: n-tes Shop-Gebaeude (Reihenfolge wie in den Daten) waehlen bzw. abwaehlen.
+## Tastaturkuerzel 1-n: n-ter Shop-Turm (Fraktion, dann Stein) waehlen bzw. abwaehlen.
 func select_shop_index(i: int) -> void:
 	if runner == null or sim_world == null:
 		return
@@ -407,12 +368,10 @@ func select_item(id: String) -> void:
 	selected_item = id
 	if id != "":
 		select_building(0)
-		combine_from = Vector2i(-1, -1)
 	shop_item_changed.emit(id)
 
 func select_building(id: int) -> void:
 	selected_building = id
-	combine_from = Vector2i(-1, -1)
 	if id != 0:
 		selected_item = ""
 		shop_item_changed.emit("")
@@ -452,29 +411,19 @@ func _process(delta: float) -> void:
 		_speed_btns[i].visible = not coop   # Koop: Takt fix (ADR-0014)
 		_speed_btns[i].set_pressed_no_signal(runner.speed == i)
 	_refresh_cards(w)
-	_hand_label.text = HudModel.draw_text(w, runner.local_player)
-	_hand_label.visible = _hand_label.text != ""
 	var building := w.in_build_phase()
 	for id in _shop_btns:
 		var b: Button = _shop_btns[id]
-		var count: int = b.get_meta("count")
-		var free := count > 0   # Handkarte: kostenlos
 		var price := w.price_of(id)
-		if free:
-			b.text = tr("[%d] %s ×%d\nHandkarte") % [int(b.get_meta("index")) + 1, tr(w.shop_name(id)), count]
-		else:
-			b.text = tr("[%d] %s\n%d Gold") % [int(b.get_meta("index")) + 1, tr(w.shop_name(id)), price]
+		b.text = tr("[%d] %s\n%d Gold") % [int(b.get_meta("index")) + 1, tr(w.shop_name(id)), price]
 		b.disabled = not building
-		b.modulate = Color.WHITE if (free or gold >= price) else Color(1, 0.6, 0.6)
+		b.modulate = Color.WHITE if gold >= price else Color(1, 0.6, 0.6)
 		b.set_pressed_no_signal(selected_item == id)
-		var tip := ItemInfo.shop_tooltip(tr(w.shop_name(id)), w.shop_defs[id], 0 if free else price, int(b.get_meta("index")) + 1)
+		var tip := ItemInfo.shop_tooltip(tr(w.shop_name(id)), w.shop_defs[id], price, int(b.get_meta("index")) + 1)
 		if b.tooltip_text != tip:
 			b.tooltip_text = tip
 	_update_selection(w)
-	if combine_from.x >= 0:
-		_hint.text = tr("Zweiten gleichen Turm anklicken (grün markiert)  ·  Esc: abbrechen")
-		_hint.remove_theme_color_override("font_color")
-	elif selected_item != "":
+	if selected_item != "":
 		_hint.text = preview.summary() if preview != null and preview.item == selected_item and preview.cell.x >= 0 \
 			else tr("Kachel anklicken zum Bauen  ·  Rechtsklick/Esc: abbrechen")
 		_hint.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45) if preview != null and not preview.ok and preview.cell.x >= 0 \
@@ -497,12 +446,12 @@ func _update_selection(w: SimWorld) -> void:
 		selection_changed.emit(0)
 	_sel_row.visible = b != null
 	if b == null:
-		combine_from = Vector2i(-1, -1)
 		return
 	var info := HudModel.selection(w, b, runner.local_player)
-	_keep_btn.visible = info["can_keep"]
-	_combine_btn.visible = info["can_combine"]
-	_combine_btn.set_pressed_no_signal(combine_from.x >= 0)
+	_upgrade_btn.visible = info["can_upgrade"]
+	_upgrade_btn.text = info["upgrade_text"]
+	_upgrade_btn.disabled = not info["upgrade_enabled"]
+	_upgrade_btn.tooltip_text = info["upgrade_tip"]
 	_sel_label.text = info["text"]
 	_sell_btn.visible = info["can_sell"]
 	_sell_btn.text = info["sell_text"]

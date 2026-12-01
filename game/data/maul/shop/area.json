@@ -1,1 +1,1 @@
-{"id": "area", "name": "Flächenturm", "order": 20, "kind": "tower", "mode": "area", "type": "area", "tier": 1, "buyable": false, "cost": 40, "damage": 5, "range": 4000, "radius": 2000, "cooldown": 20, "targets": "ground", "damage_type": "physical", "category": "splash", "faction": ""}
+{"id": "area", "name": "Flächenturm", "order": 20, "kind": "tower", "mode": "area", "type": "area", "tier": 1, "buyable": true, "cost": 40, "damage": 5, "range": 4000, "radius": 2000, "cooldown": 20, "targets": "ground", "damage_type": "physical", "category": "splash", "faction": ""}

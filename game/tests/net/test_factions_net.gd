@@ -77,9 +77,9 @@ func test_start_carries_factions_and_world_uses_them() -> void:
 		assert_true(w != null)
 		assert_eq(w.faction_of(0), "elves")
 		assert_eq(w.faction_of(1), "undead")
-		for c in w.hands[0]:
+		for c in w.shop_items(0).slice(0, 4):
 			assert_true(SimWorld.pool_in(w.rules, "elves").has(c))
-		for c in w.hands[1]:
+		for c in w.shop_items(1).slice(0, 4):
 			assert_true(SimWorld.pool_in(w.rules, "undead").has(c))
 	assert_eq(r.host.world.state_hash(), r.client.world.state_hash())
 	_play(r, 400)
@@ -229,7 +229,7 @@ func test_solo_runner_start_with_faction() -> void:
 		assert_true(r.start(5, {}, f))
 		var w := r.sim as SimWorld
 		assert_eq(w.faction_of(0), f)
-		for c in w.hands[0]:
+		for c in w.shop_items(0).slice(0, 4):
 			assert_true(SimWorld.pool_in(w.rules, f).has(c), f)
 		r.free()
 	var r2 := LevelRunner.new()

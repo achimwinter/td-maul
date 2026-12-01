@@ -64,7 +64,7 @@ func rejection_of(ev: Dictionary, local_player: int) -> Dictionary:
 		return {}
 	var t: String = ev["type"]
 	if t == "build_rejected" \
-			or (t in ["sell_rejected", "keep_rejected", "combine_rejected"] and ev["reason"] in ["phase", "budget", "pending", "mismatch", "max", "area"]):
+			or (t in ["sell_rejected", "upgrade_rejected"] and ev["reason"] in ["phase", "budget", "max", "area", "gold"]):
 		return {"reason": ev["reason"], "cell": ev["cell"]}
 	return {}
 

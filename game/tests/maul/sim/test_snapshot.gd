@@ -15,11 +15,10 @@ func _scripted(w: SimWorld, from: int, to: int) -> void:
 			var k := (t / 60) % 14
 			var cell := Vector2i(8 + (k * 5) % 24, 8 + (k * 7) % 24)
 			var pl := k % 2
-			var item: String = w.hands[pl][0] if not w.hands[pl].is_empty() else "stone"
+			var item: String = ["single", "stone", "area", "slow", "poison"][k % 5]
 			w.submit(BuildCommand.make(pl, t, k, item, cell))
-			if w.hands[pl].size() <= 2 and not w.drawn[pl].is_empty():   # Zug-Mechanik: auch behalten
-				var kb := w.get_entity(w.drawn[pl][0]) as Building
-				w.submit(KeepCommand.make(pl, t, 5000 + k, kb.cell))
+			var prev := Vector2i(8 + ((k + 13) * 5) % 24, 8 + ((k + 13) * 7) % 24)   # Turm der Vorrunde verbessern
+			w.submit(UpgradeCommand.make((k + 1) % 2, t, 5000 + k, prev))
 		if t % 700 == 650:
 			var cell := Vector2i(8 + (((t / 700) * 5) % 14 * 5) % 24, 8 + (((t / 700) * 5) % 14 * 7) % 24)
 			w.submit(SellCommand.make(((t / 700) * 5) % 14 % 2, t, 2000 + t, cell))

@@ -147,11 +147,8 @@ func _process(delta: float) -> void:
 # --- Beobachtung (nur lesend) ---------------------------------------------------
 
 func _tower_item(w: SimWorld) -> String:
-	var p := runner.local_player
-	if p >= 0 and p < w.hands.size() and not w.hands[p].is_empty():
-		return w.hands[p][0]   # erste Handkarte (kostenlos)
-	var stones := w.buyable_order()
-	return stones[0] if not stones.is_empty() else ""
+	var items := w.shop_items(runner.local_player)
+	return items[0] if not items.is_empty() else ""   # erster Turm der Fraktion
 
 func _observe(w: SimWorld) -> Dictionary:
 	var towers := 0
@@ -209,7 +206,7 @@ func _update_extra(w: SimWorld) -> void:
 	match String(model.current()["id"]):
 		"select_tower", "place_tower":
 			var it := _tower_item(w)
-			if it != "" and not w.hands[runner.local_player].has(it):
+			if it != "":
 				missing = w.price_of(it) - w.gold_of(runner.local_player)
 	var text := ""
 	if String(model.current()["id"]) == "place_tower" and hud.selected_item == "":

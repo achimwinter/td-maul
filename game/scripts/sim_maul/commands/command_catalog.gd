@@ -4,7 +4,7 @@ extends RefCounted
 ## Den Katalog je Modus liefert `GameMode.command_catalog()` (ADR-0019).
 
 static func scripts() -> Array[GDScript]:
-	return [BuildCommand, SellCommand, ReadyCommand, KeepCommand, CombineCommand]
+	return [BuildCommand, SellCommand, ReadyCommand, UpgradeCommand]
 
 static func register_all() -> void:
 	for s in scripts():

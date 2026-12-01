@@ -111,7 +111,7 @@ Tutorial beenden,Tutorial beenden,End tutorial
 Tutorial %d/%d,Tutorial %d/%d,Tutorial %d/%d
 Los geht's!,Los geht's!,Let's go!
 "Verschiebe die Karte: WASD/Pfeiltasten, mittlere Maustaste ziehen oder mit einem Finger wischen. Zoom: Mausrad oder zwei Finger.","Verschiebe die Karte: WASD/Pfeiltasten, mittlere Maustaste ziehen oder mit einem Finger wischen. Zoom: Mausrad oder zwei Finger.","Move the map: WASD/arrow keys, drag with the middle mouse button, or swipe with one finger. Zoom: mouse wheel or two fingers."
-"Jede Bauphase bekommst du 5 zufällige Türme als Handkarten (unten). Wähle eine Karte (Taste 1); sie kostet kein Gold. Einen Turm behältst du, die anderen werden zu Steinen.","Jede Bauphase bekommst du 5 zufällige Türme als Handkarten (unten). Wähle eine Karte (Taste 1); sie kostet kein Gold. Einen Turm behältst du, die anderen werden zu Steinen.","Each build phase you get 5 random towers as hand cards (below). Pick a card (key 1); it costs no gold. You keep one tower, the others become stones."
+"Türme kaufst du mit Gold. Unten siehst du die Türme deiner Fraktion mit Preis (Taste 1-5, der Stein ist ein einfacher Wegblocker). Wähle einen Turm (Taste 1); beim Daraufzeigen siehst du die Werte.","Türme kaufst du mit Gold. Unten siehst du die Türme deiner Fraktion mit Preis (Taste 1-5, der Stein ist ein einfacher Wegblocker). Wähle einen Turm (Taste 1); beim Daraufzeigen siehst du die Werte.",You buy towers with gold. Below are your faction's towers with their prices (keys 1-5; the stone is a plain path blocker). Pick a tower (key 1); hover it to see its stats.
 "Dir fehlen noch %d Gold – das Spiel läuft, gleich reicht es.","Dir fehlen noch %d Gold – das Spiel läuft, gleich reicht es.","You still need %d gold – the game is running, it will be enough soon."
 Der Turm ist nicht ausgewählt: wähle ihn zuerst im Shop (Taste 1).,Der Turm ist nicht ausgewählt: wähle ihn zuerst im Shop (Taste 1).,The tower is not selected: pick it in the shop first (key 1).
 Bauphase: %d s,Bauphase: %d s,Build phase: %d s
@@ -146,17 +146,17 @@ Start,Start,Start
 Checkpoint,Checkpoint,Checkpoint
 Ziel,Ziel,Goal
 TD Maul,TD Maul,TD Maul
-"Gegner laufen vom Start der Reihe nach über drei Checkpoints zum Ziel. Es gibt keine feste Straße: Deine Türme sind zugleich Mauern, und die Gegner nehmen immer den kürzesten freien Weg. Baue ein Labyrinth, damit sie lange im Feuer laufen; ein Weg muss aber immer frei bleiben. Mit Bereit beendest du die Bauphase früher (im Koop müssen alle bereit sein). Jede Bauphase bekommst du 5 zufällige Türme: platziere sie frei, behalte genau einen (die anderen werden zu Steinen, reine Wegblocker) und kombiniere zwei gleiche Türme zu einer höheren Stufe. Gold brauchst du für zusätzliche Steine. Bauen und Verkaufen geht nur in der Bauphase. Erreichen Gegner das Ziel, verlierst du Leben; bei 0 ist das Spiel verloren, nach der letzten Welle gewonnen.","Gegner laufen vom Start der Reihe nach über drei Checkpoints zum Ziel. Es gibt keine feste Straße: Deine Türme sind zugleich Mauern, und die Gegner nehmen immer den kürzesten freien Weg. Baue ein Labyrinth, damit sie lange im Feuer laufen; ein Weg muss aber immer frei bleiben. Mit Bereit beendest du die Bauphase früher (im Koop müssen alle bereit sein). Jede Bauphase bekommst du 5 zufällige Türme: platziere sie frei, behalte genau einen (die anderen werden zu Steinen, reine Wegblocker) und kombiniere zwei gleiche Türme zu einer höheren Stufe. Gold brauchst du für zusätzliche Steine. Bauen und Verkaufen geht nur in der Bauphase. Erreichen Gegner das Ziel, verlierst du Leben; bei 0 ist das Spiel verloren, nach der letzten Welle gewonnen.","Enemies walk from the start through three checkpoints, in order, to the goal. There is no fixed road: your towers are also walls, and enemies always take the shortest open path. Build a maze so they stay in your fire for long; one path must always stay open. Ready ends the build phase early (in co-op everyone must be ready). Each build phase you get 5 random towers: place them freely, keep exactly one (the others become stones, pure path blockers) and combine two identical towers into a higher tier. Gold buys extra stones. Building and selling only works during the build phase. If enemies reach the goal you lose lives; at 0 the game is lost, after the last wave it is won."
+"Gegner laufen vom Start der Reihe nach über drei Checkpoints zum Ziel. Es gibt keine feste Straße: Deine Türme sind zugleich Mauern, und die Gegner nehmen immer den kürzesten freien Weg. Baue ein Labyrinth, damit sie lange im Feuer laufen; ein Weg muss aber immer frei bleiben. Mit Bereit beendest du die Bauphase früher (im Koop müssen alle bereit sein). Türme deiner Fraktion kaufst du mit Gold und platzierst sie frei, so viele du dir leisten kannst; jeder Turm lässt sich gegen Gold bis Stufe 3 verbessern, Steine (10 Gold) sind einfache Wegblocker. Verkaufen erstattet die Hälfte des investierten Golds. Bauen, Verbessern und Verkaufen geht nur in der Bauphase. Erreichen Gegner das Ziel, verlierst du Leben; bei 0 ist das Spiel verloren, nach der letzten Welle gewonnen.","Gegner laufen vom Start der Reihe nach über drei Checkpoints zum Ziel. Es gibt keine feste Straße: Deine Türme sind zugleich Mauern, und die Gegner nehmen immer den kürzesten freien Weg. Baue ein Labyrinth, damit sie lange im Feuer laufen; ein Weg muss aber immer frei bleiben. Mit Bereit beendest du die Bauphase früher (im Koop müssen alle bereit sein). Türme deiner Fraktion kaufst du mit Gold und platzierst sie frei, so viele du dir leisten kannst; jeder Turm lässt sich gegen Gold bis Stufe 3 verbessern, Steine (10 Gold) sind einfache Wegblocker. Verkaufen erstattet die Hälfte des investierten Golds. Bauen, Verbessern und Verkaufen geht nur in der Bauphase. Erreichen Gegner das Ziel, verlierst du Leben; bei 0 ist das Spiel verloren, nach der letzten Welle gewonnen.","Enemies walk from the start through three checkpoints, in order, to the goal. There is no fixed road: your towers are also walls, and enemies always take the shortest open path. Build a maze so they stay in your fire for long; one path must always stay open. Ready ends the build phase early (in co-op everyone must be ready). You buy your faction's towers with gold and place them freely, as many as you can afford; every tower can be upgraded with gold up to tier 3, stones (10 gold) are plain path blockers. Selling refunds half of the gold invested. Building, upgrading and selling only works during the build phase. If enemies reach the goal you lose lives; at 0 the game is lost, after the last wave it is won."
 "Steuerung
-1-6: Karte wählen · Linksklick auf Kachel: platzieren · Linksklick auf Turm: auswählen, K: behalten, C: kombinieren, X: verkaufen
+1-5: Turm kaufen/wählen · Linksklick auf Kachel: platzieren · Linksklick auf Turm: auswählen, U: verbessern, X: verkaufen
 B: Bereit · P: Weg ein/aus · Rechtsklick oder Esc: Auswahl abbrechen · Leertaste: Pause (nur Solo)
 Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
 Touch: Antippen = Vorschau, nochmal antippen = bauen, ein Finger ziehen = verschieben, zwei Finger = Zoom","Steuerung
-1-6: Karte wählen · Linksklick auf Kachel: platzieren · Linksklick auf Turm: auswählen, K: behalten, C: kombinieren, X: verkaufen
+1-5: Turm kaufen/wählen · Linksklick auf Kachel: platzieren · Linksklick auf Turm: auswählen, U: verbessern, X: verkaufen
 B: Bereit · P: Weg ein/aus · Rechtsklick oder Esc: Auswahl abbrechen · Leertaste: Pause (nur Solo)
 Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
 Touch: Antippen = Vorschau, nochmal antippen = bauen, ein Finger ziehen = verschieben, zwei Finger = Zoom","Controls
-1-6: pick card · Left-click a tile: place · Left-click a tower: select, K: keep, C: combine, X: sell
+1-5: pick tower · Left-click a tile: place · Left-click a tower: select, U: upgrade, X: sell
 B: ready · P: path on/off · Right-click or Esc: cancel selection · Space: pause (solo only)
 Mouse wheel: zoom · Middle mouse or WASD/arrow keys: pan the map
 Touch: tap = preview, tap again = build, one finger drag = pan, two fingers = zoom"
@@ -177,20 +177,6 @@ Giftturm,Giftturm,Poison tower
 Giftturm II,Giftturm II,Poison tower II
 Giftturm III,Giftturm III,Poison tower III
 Stein,Stein,Stone
-Behalten,Behalten,Keep
-Kombinieren,Kombinieren,Combine
-Diesen Turm behalten; die anderen platzierten Türme der Hand werden zu Steinen (K),Diesen Turm behalten; die anderen platzierten Türme der Hand werden zu Steinen (K),Keep this tower; the other placed towers of the hand become stones (K)
-Mit einem zweiten gleichen Turm zu einer höheren Stufe verschmelzen (C),Mit einem zweiten gleichen Turm zu einer höheren Stufe verschmelzen (C),Merge with a second identical tower into a higher tier (C)
-"Deine Hand: Platziere die Türme und behalte genau einen, die anderen werden zu Steinen.","Deine Hand: Platziere die Türme und behalte genau einen, die anderen werden zu Steinen.",Your hand: place the towers and keep exactly one; the others become stones.
-"Wähle einen platzierten Turm und drücke Behalten, die anderen werden zu Steinen.","Wähle einen platzierten Turm und drücke Behalten, die anderen werden zu Steinen.",Select a placed tower and press Keep; the others become stones.
-"[%d] %s ×%d
-Handkarte","[%d] %s ×%d
-Handkarte","[%d] %s ×%d
-Hand card"
-Zweiten gleichen Turm anklicken (grün markiert)  ·  Esc: abbrechen,Zweiten gleichen Turm anklicken (grün markiert)  ·  Esc: abbrechen,Click the second identical tower (marked green)  ·  Esc: cancel
-Diese Karte hast du nicht (mehr) auf der Hand.,Diese Karte hast du nicht (mehr) auf der Hand.,You no longer have this card in your hand.
-Erst die Ziehung entscheiden: einen Turm behalten.,Erst die Ziehung entscheiden: einen Turm behalten.,Decide the draw first: keep one tower.
-Nur zwei gleiche Türme gleicher Stufe lassen sich kombinieren.,Nur zwei gleiche Türme gleicher Stufe lassen sich kombinieren.,Only two identical towers of the same tier can be combined.
 Dieser Turm hat bereits die höchste Stufe.,Dieser Turm hat bereits die höchste Stufe.,This tower already has the highest tier.
 Trifft den nächsten Gegner und verlangsamt ihn.,Trifft den nächsten Gegner und verlangsamt ihn.,Hits the nearest enemy and slows it down.
 Trifft den nächsten Gegner und vergiftet ihn (Schaden über Zeit).,Trifft den nächsten Gegner und vergiftet ihn (Schaden über Zeit).,Hits the nearest enemy and poisons it (damage over time).
@@ -277,54 +263,6 @@ Fremder Bereich: hier baut ein anderer Spieler.,Fremder Bereich: hier baut ein a
 Dein Bereich,Dein Bereich,Your area
 Schadensart: magisch (ignoriert Rüstung),Schadensart: magisch (ignoriert Rüstung),Damage type: magic (ignores armor)
 Schadensart: physisch (Rüstung wirkt),Schadensart: physisch (Rüstung wirkt),Damage type: physical (armor applies)
-Elfenwaldläufer,Elfenwaldläufer,Elven ranger
-Elfenwaldläufer II,Elfenwaldläufer II,Elven ranger II
-Elfenwaldläufer III,Elfenwaldläufer III,Elven ranger III
-Sternenregen,Sternenregen,Starfall
-Sternenregen II,Sternenregen II,Starfall II
-Sternenregen III,Sternenregen III,Starfall III
-Wurzelfessel,Wurzelfessel,Entangling roots
-Wurzelfessel II,Wurzelfessel II,Entangling roots II
-Wurzelfessel III,Wurzelfessel III,Entangling roots III
-Mondlichtprisma,Mondlichtprisma,Moonlight prism
-Mondlichtprisma II,Mondlichtprisma II,Moonlight prism II
-Mondlichtprisma III,Mondlichtprisma III,Moonlight prism III
-Armbrustschütze,Armbrustschütze,Crossbowman
-Armbrustschütze II,Armbrustschütze II,Crossbowman II
-Armbrustschütze III,Armbrustschütze III,Crossbowman III
-Kanone,Kanone,Cannon
-Kanone II,Kanone II,Cannon II
-Kanone III,Kanone III,Cannon III
-Netzwerfer,Netzwerfer,Net thrower
-Netzwerfer II,Netzwerfer II,Net thrower II
-Netzwerfer III,Netzwerfer III,Net thrower III
-Söldnerlager,Söldnerlager,Mercenary camp
-Söldnerlager II,Söldnerlager II,Mercenary camp II
-Söldnerlager III,Söldnerlager III,Mercenary camp III
-Axtschleuderer,Axtschleuderer,Axe thrower
-Axtschleuderer II,Axtschleuderer II,Axe thrower II
-Axtschleuderer III,Axtschleuderer III,Axe thrower III
-Katapult,Katapult,Catapult
-Katapult II,Katapult II,Catapult II
-Katapult III,Katapult III,Catapult III
-Kriegstrommel,Kriegstrommel,War drum
-Kriegstrommel II,Kriegstrommel II,War drum II
-Kriegstrommel III,Kriegstrommel III,War drum III
-Berserkertotem,Berserkertotem,Berserker totem
-Berserkertotem II,Berserkertotem II,Berserker totem II
-Berserkertotem III,Berserkertotem III,Berserker totem III
-Klagender Geist,Klagender Geist,Wailing ghost
-Klagender Geist II,Klagender Geist II,Wailing ghost II
-Klagender Geist III,Klagender Geist III,Wailing ghost III
-Seuchenkessel,Seuchenkessel,Plague cauldron
-Seuchenkessel II,Seuchenkessel II,Plague cauldron II
-Seuchenkessel III,Seuchenkessel III,Plague cauldron III
-Totenfrost,Totenfrost,Deathfrost
-Totenfrost II,Totenfrost II,Deathfrost II
-Totenfrost III,Totenfrost III,Deathfrost III
-Seelenernter,Seelenernter,Soul reaper
-Seelenernter II,Seelenernter II,Soul reaper II
-Seelenernter III,Seelenernter III,Soul reaper III
 Durchschlag: ignoriert %d %% der Rüstung,Durchschlag: ignoriert %d %% der Rüstung,Pierce: ignores %d %% of armor
 Luftbonus: +%d %% Schaden gegen Flieger,Luftbonus: +%d %% Schaden gegen Flieger,Air bonus: +%d %% damage against flyers
 Hinrichtung: +%d %% Schaden gegen Gegner unter %d %% HP,Hinrichtung: +%d %% Schaden gegen Gegner unter %d %% HP,Execute: +%d %% damage against enemies below %d %% HP
@@ -342,3 +280,53 @@ Fraktion,Fraktion,Faction
 Türme: %s,Türme: %s,Towers: %s
 Spieler %d: %s,Spieler %d: %s,Player %d: %s
 (noch keine Wahl),(noch keine Wahl),(no choice yet)
+Diesen Turm kann deine Fraktion nicht kaufen.,Diesen Turm kann deine Fraktion nicht kaufen.,Your faction cannot buy this tower.
+Verbessern (%d Gold),Verbessern (%d Gold),Upgrade (%d gold)
+Elfenwaldläufer,Elfenwaldläufer,Elven ranger
+Elfenjäger,Elfenjäger,Elven hunter
+Elfenscharfschütze,Elfenscharfschütze,Elven sharpshooter
+Sternenregen,Sternenregen,Starfall
+Sternenschauer,Sternenschauer,Star shower
+Sternensturm,Sternensturm,Star storm
+Wurzelfessel,Wurzelfessel,Entangling roots
+Dornenranke,Dornenranke,Thorn vine
+Würgeranke,Würgeranke,Strangler vine
+Mondlichtprisma,Mondlichtprisma,Moonlight prism
+Mondlichtkristall,Mondlichtkristall,Moonlight crystal
+Mondlichtkathedrale,Mondlichtkathedrale,Moonlight cathedral
+Armbrustschütze,Armbrustschütze,Crossbowman
+Armbrustjäger,Armbrustjäger,Crossbow hunter
+Balistenschütze,Balistenschütze,Ballista gunner
+Kanone,Kanone,Cannon
+Feldkanone,Feldkanone,Field cannon
+Belagerungskanone,Belagerungskanone,Siege cannon
+Netzwerfer,Netzwerfer,Net thrower
+Fangnetzwerfer,Fangnetzwerfer,Snare thrower
+Kettennetzwerfer,Kettennetzwerfer,Chain-net thrower
+Söldnerlager,Söldnerlager,Mercenary camp
+Söldnerfestung,Söldnerfestung,Mercenary fortress
+Söldnerkommando,Söldnerkommando,Mercenary command
+Axtschleuderer,Axtschleuderer,Axe thrower
+Beilwerfer,Beilwerfer,Cleaver thrower
+Schlächter,Schlächter,Slayer
+Katapult,Katapult,Catapult
+Felsenschleuder,Felsenschleuder,Boulder slinger
+Belagerungsturm,Belagerungsturm,Siege tower
+Kriegstrommel,Kriegstrommel,War drum
+Donnertrommel,Donnertrommel,Thunder drum
+Weltentrommel,Weltentrommel,World drum
+Berserkertotem,Berserkertotem,Berserker totem
+Kriegstotem,Kriegstotem,War totem
+Blutrausch-Totem,Blutrausch-Totem,Bloodlust totem
+Klagender Geist,Klagender Geist,Wailing ghost
+Heulender Geist,Heulender Geist,Howling ghost
+Banshee,Banshee,Banshee
+Seuchenkessel,Seuchenkessel,Plague cauldron
+Pestkessel,Pestkessel,Pestilence cauldron
+Seuchenbrunnen,Seuchenbrunnen,Plague well
+Totenfrost,Totenfrost,Deathfrost
+Leichenfrost,Leichenfrost,Corpse frost
+Ewiger Frost,Ewiger Frost,Eternal frost
+Seelenernter,Seelenernter,Soul reaper
+Seelenschnitter,Seelenschnitter,Soul harvester
+Seelenfürst,Seelenfürst,Soul lord
