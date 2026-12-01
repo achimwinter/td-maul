@@ -12,7 +12,7 @@ func test_upgrade_never_more_efficient_than_new_tower() -> void:
 			assert_eq(ch.size(), 2, "%s: zwei Pfade" % id)
 			for p in ch:
 				var chain: Array = ch[p]
-				assert_eq(chain.size(), 5, "%s %s: fuenf Stufen" % [id, p])
+				assert_eq(chain.size(), 8, "%s %s: acht Stufen" % [id, p])
 				var ref: float = TowerValue.effect_value(chain[0]) / float(chain[0]["cost"])
 				var paid := 0
 				var prev := 0.0
@@ -46,7 +46,7 @@ func test_tier_three_is_not_a_cheap_double_firerate() -> void:
 	for f in r["factions"]:
 		for id in f["pool"]:
 			var t1: Dictionary = shop[id]
-			for tier in range(2, 6):
+			for tier in range(2, 9):
 				for p in ["a", "b"]:
 					var d: Dictionary = shop.get("%s_%d" % [id, tier] if tier == 2 else "%s_%d%s" % [id, tier, p], {})
 					assert_true(d["cooldown"] * 100 >= t1["cooldown"] * 50, "%s: Cooldown unter der Haelfte" % d["id"])

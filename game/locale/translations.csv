@@ -429,3 +429,100 @@ Stufe 2: %d Gold,Stufe 2: %d Gold,Tier 2: %d gold
 Pfad %s (%s): %s Gold,Pfad %s (%s): %s Gold,Path %s (%s): %s gold
 ab Stufe %d auch Luft,ab Stufe %d auch Luft,also air from tier %d
 Stufe %d · Pfad %s,Stufe %d · Pfad %s,Tier %d · path %s
+Noch gesperrt: Freischaltbedingung nicht erfüllt.,Noch gesperrt: Freischaltbedingung nicht erfüllt.,Still locked: unlock requirement not met.
+Windpfeil VI,Windpfeil VI,Windarrow VI
+Falkenauge VI,Falkenauge VI,Hawkeye VI
+Windpfeil VII,Windpfeil VII,Windarrow VII
+Falkenauge VII,Falkenauge VII,Hawkeye VII
+Sturmschütze,Sturmschütze,Storm shooter
+Adlerauge,Adlerauge,Eagle eye
+Meteorschauer VI,Meteorschauer VI,Meteor shower VI
+Himmelsregen VI,Himmelsregen VI,Sky rain VI
+Meteorschauer VII,Meteorschauer VII,Meteor shower VII
+Himmelsregen VII,Himmelsregen VII,Sky rain VII
+Weltenbrand,Weltenbrand,World blaze
+Sternensturz,Sternensturz,Star plunge
+Dornenwall VI,Dornenwall VI,Thorn wall VI
+Giftranke VI,Giftranke VI,Venom vine VI
+Dornenwall VII,Dornenwall VII,Thorn wall VII
+Giftranke VII,Giftranke VII,Venom vine VII
+Urwald,Urwald,Primal forest
+Pestranke,Pestranke,Plague vine
+Lichtlanze VI,Lichtlanze VI,Light lance VI
+Himmelsprisma VI,Himmelsprisma VI,Sky prism VI
+Lichtlanze VII,Lichtlanze VII,Light lance VII
+Himmelsprisma VII,Himmelsprisma VII,Sky prism VII
+Sonnenlanze,Sonnenlanze,Sun lance
+Regenbogenprisma,Regenbogenprisma,Rainbow prism
+Repetierarmbrust VI,Repetierarmbrust VI,Repeater crossbow VI
+Balliste VI,Balliste VI,Ballista VI
+Repetierarmbrust VII,Repetierarmbrust VII,Repeater crossbow VII
+Balliste VII,Balliste VII,Ballista VII
+Schnellfeuer-Batterie,Schnellfeuer-Batterie,Rapid-fire battery
+Belagerungsballiste,Belagerungsballiste,Siege ballista
+Mörser VI,Mörser VI,Mortar VI
+Flakkanone VI,Flakkanone VI,Flak cannon VI
+Mörser VII,Mörser VII,Mortar VII
+Flakkanone VII,Flakkanone VII,Flak cannon VII
+Belagerungsmörser,Belagerungsmörser,Siege mortar
+Flakbatterie,Flakbatterie,Flak battery
+Kettennetz VI,Kettennetz VI,Chain net VI
+Fangnetz VI,Fangnetz VI,Trap net VI
+Kettennetz VII,Kettennetz VII,Chain net VII
+Fangnetz VII,Fangnetz VII,Trap net VII
+Netzwerk,Netzwerk,Web of nets
+Stahlfalle,Stahlfalle,Steel trap
+Kopfgeldjäger VI,Kopfgeldjäger VI,Bounty hunter VI
+Bogensöldner VI,Bogensöldner VI,Archer mercenaries VI
+Kopfgeldjäger VII,Kopfgeldjäger VII,Bounty hunter VII
+Bogensöldner VII,Bogensöldner VII,Archer mercenaries VII
+Kopfgeldkönig,Kopfgeldkönig,Bounty king
+Söldnerhauptmann,Söldnerhauptmann,Mercenary captain
+Schlächterbeil VI,Schlächterbeil VI,Butcher axe VI
+Wurfspeere VI,Wurfspeere VI,Javelins VI
+Schlächterbeil VII,Schlächterbeil VII,Butcher axe VII
+Wurfspeere VII,Wurfspeere VII,Javelins VII
+Schädelspalter,Schädelspalter,Skull splitter
+Speerhagel,Speerhagel,Spear hail
+Felsbrocken VI,Felsbrocken VI,Boulders VI
+Flammenschleuder VI,Flammenschleuder VI,Flame slinger VI
+Felsbrocken VII,Felsbrocken VII,Boulders VII
+Flammenschleuder VII,Flammenschleuder VII,Flame slinger VII
+Bergsturz,Bergsturz,Rockslide
+Feuersturm,Feuersturm,Firestorm
+Donnerhall VI,Donnerhall VI,Thunder roar VI
+Kriegsgesang VI,Kriegsgesang VI,War chant VI
+Donnerhall VII,Donnerhall VII,Thunder roar VII
+Kriegsgesang VII,Kriegsgesang VII,War chant VII
+Weltendonner,Weltendonner,World thunder
+Schlachtlied,Schlachtlied,Battle hymn
+Blutrausch VI,Blutrausch VI,Bloodlust VI
+Himmelsfluch VI,Himmelsfluch VI,Sky curse VI
+Blutrausch VII,Blutrausch VII,Bloodlust VII
+Himmelsfluch VII,Himmelsfluch VII,Sky curse VII
+Blutgott,Blutgott,Blood god
+Himmelsbrecher,Himmelsbrecher,Skybreaker
+Banshee-Chor VI,Banshee-Chor VI,Banshee choir VI
+Seelenfeuer VI,Seelenfeuer VI,Soulfire VI
+Banshee-Chor VII,Banshee-Chor VII,Banshee choir VII
+Seelenfeuer VII,Seelenfeuer VII,Soulfire VII
+Todesschrei,Todesschrei,Death wail
+Seelenbrand,Seelenbrand,Soul pyre
+Pestwolke VI,Pestwolke VI,Plague cloud VI
+Geisterdampf VI,Geisterdampf VI,Ghost vapor VI
+Pestwolke VII,Pestwolke VII,Plague cloud VII
+Geisterdampf VII,Geisterdampf VII,Ghost vapor VII
+Seuchenfürst,Seuchenfürst,Plague lord
+Geisternebel,Geisternebel,Ghost fog
+Ewiges Eis VI,Ewiges Eis VI,Eternal ice VI
+Frostbrand VI,Frostbrand VI,Frostbrand VI
+Ewiges Eis VII,Ewiges Eis VII,Eternal ice VII
+Frostbrand VII,Frostbrand VII,Frostbrand VII
+Ewiger Winter,Ewiger Winter,Eternal winter
+Frostfeuer,Frostfeuer,Frostfire
+Sensenmann VI,Sensenmann VI,Grim reaper VI
+Seelenjäger VI,Seelenjäger VI,Soul hunter VI
+Sensenmann VII,Sensenmann VII,Grim reaper VII
+Seelenjäger VII,Seelenjäger VII,Soul hunter VII
+Gevatter Tod,Gevatter Tod,Lord of death
+Seelensammler,Seelensammler,Soul collector

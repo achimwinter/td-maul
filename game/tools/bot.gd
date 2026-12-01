@@ -102,7 +102,8 @@ func _act_maze(p: int) -> void:
 		return
 	var best: Building = null
 	for b in towers:
-		if not world.upgrade_paths(b.def_id).is_empty() and (best == null or (b as Tower).tier < (best as Tower).tier):
+		if not world.upgrade_paths(b.def_id).is_empty() and world.upgrade_unmet(b.cell, _pick_path(b)).is_empty() \
+				and (best == null or (b as Tower).tier < (best as Tower).tier):
 			best = b
 	if best != null and gold >= world.upgrade_cost(best.cell, _pick_path(best)):
 		_upgrade(p, best.cell)
@@ -161,7 +162,7 @@ func _upgrade(p: int, cell: Vector2i) -> void:
 		return
 	var path := _pick_path(b)
 	var cost := world.upgrade_cost(cell, path)
-	if cost < 0 or world.gold_of(p) < cost:
+	if cost < 0 or world.gold_of(p) < cost or not world.upgrade_unmet(cell, path).is_empty():   # gesperrte Meisterstufen ueberspringen
 		return
 	world.submit(UpgradeCommand.make(p, world.tick, _next_seq(), cell, path))
 	spent += cost

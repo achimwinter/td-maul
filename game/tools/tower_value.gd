@@ -29,6 +29,9 @@ static func effect_value(d: Dictionary) -> float:
 	if int(d.get("execute_below_permille", 0)) > 0:
 		v *= 1.0 + 0.2 * float(d["execute_below_permille"]) / 1000.0 * float(d.get("execute_bonus_permille", 0)) / 1000.0
 	v *= 1.0 + 0.05 * float(d.get("kill_bonus", 0))
+	v *= 1.0 + 0.5 * float(d.get("kill_bonus_permille", 0)) / 1000.0   # Seelen-Ernte (Meisterstufen)
+	v *= 1.0 + 0.6 * float(d.get("multi", 0))                            # Mehrfachschuss: weitere Ziele
+	v += SLOW_SUPPORT * float(d.get("aura_slow_permille", 0)) / 1000.0  # Aura: Verlangsamung ohne Schuss
 	v += SLOW_SUPPORT * float(d.get("slow_permille", 0)) / 1000.0 * minf(1.0, float(d.get("slow_ticks", 0)) / cd)
 	v *= 1.0 + 0.15 * (float(d["range"]) - 4000.0) / 1000.0
 	return v
