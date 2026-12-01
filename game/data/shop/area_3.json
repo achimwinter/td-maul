@@ -1,0 +1,1 @@
+{"id": "area_3", "name": "Flächenturm III", "order": 22, "kind": "tower", "mode": "area", "type": "area", "tier": 3, "buyable": false, "cost": 240, "damage": 35, "range": 4000, "radius": 2500, "cooldown": 16}

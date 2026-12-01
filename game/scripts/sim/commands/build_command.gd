@@ -10,7 +10,7 @@ func type_name() -> String:
 	return "build"
 
 func apply(world: SimWorld) -> void:
-	world.try_build(player_id, item_id, cell, true)
+	world.try_build(player_id, item_id, cell, true)   # Hand oder Gold (Stein), siehe SimWorld
 
 func _to_payload() -> Dictionary:
 	return {"i": item_id, "cx": cell.x, "cy": cell.y}

@@ -1,0 +1,1 @@
+{"id": "area_2", "name": "Flächenturm II", "order": 21, "kind": "tower", "mode": "area", "type": "area", "tier": 2, "buyable": false, "cost": 100, "damage": 13, "range": 4000, "radius": 2200, "cooldown": 18}

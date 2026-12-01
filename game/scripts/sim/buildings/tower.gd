@@ -1,12 +1,19 @@
 class_name Tower
 extends Building
-## Turm (1x1). Modus "single": trifft den nächsten Gegner. Modus "area": Flächenschaden um den nächsten
-## Gegner. Treffer sofort (Hitscan). Ein Kill zahlt Gold an den Besitzer des Turms.
+## Turm (1x1). Modus "single": trifft den nächsten Gegner. "area": Flächenschaden um den nächsten Gegner.
+## "slow": Schaden + Verlangsamung. "poison": Schaden + Gift (DoT). "stone": feuert nie (reiner Wegblocker).
+## Treffer sofort (Hitscan). Ein Kill zahlt Gold an den Besitzer des Turms (bei Gift an den Besitzer des Giftturms).
 
 var mode: String
 var damage: int
 var range_fx: int
 var radius_fx: int
+var type_id := ""                  ## Turmtyp (single/area/slow/poison/stone), aus den Daten
+var tier := 1                      ## Stufe (Kombinieren: Tier+1)
+var slow_permille := 0
+var slow_ticks := 0
+var poison_dmg := 0
+var poison_ticks := 0
 var last_target := Vector2i.ZERO   ## nur für die Anzeige (nicht im Hash)
 
 func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
@@ -17,12 +24,18 @@ func _init(def: Dictionary = {}, p_cell := Vector2i.ZERO, p_owner := 0) -> void:
 	damage = def["damage"]
 	range_fx = def["range"]
 	radius_fx = def["radius"]
+	type_id = def.get("type", def["id"])
+	tier = def.get("tier", 1)
+	slow_permille = def.get("slow_permille", 0)
+	slow_ticks = def.get("slow_ticks", 0)
+	poison_dmg = def.get("poison_dmg", 0)
+	poison_ticks = def.get("poison_ticks", 0)
 
 func kind() -> String:
 	return "tower"
 
 func step(world: SimWorld) -> void:
-	if not _tick_cooldown():
+	if mode == "stone" or not _tick_cooldown():
 		return
 	if world.enemies.is_empty():
 		return
@@ -36,6 +49,11 @@ func step(world: SimWorld) -> void:
 			e.take_damage(world, dmg, owner_id)   # Schaden ist kommutativ; Kill-Gold geht pro Kill an owner_id
 	else:
 		target.take_damage(world, dmg, owner_id)
+		if target.alive:
+			if mode == "slow":
+				target.apply_slow(slow_permille, slow_ticks)
+			elif mode == "poison":
+				target.apply_poison(poison_dmg, poison_ticks, owner_id)
 	_cd_left = cooldown
 	world.fired.append(id)   # nur für die Darstellung (nicht Teil des Hashes)
 
