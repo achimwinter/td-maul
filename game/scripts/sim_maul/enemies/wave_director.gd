@@ -18,14 +18,16 @@ var wave := 0                 ## Anzahl bereits gestarteter Wellen
 var phase := PHASE_BUILD
 var timer := 0                ## Bauphase: verbleibende Ticks
 var _hp_by_wave: Array[int] = []
+var _external := false        ## Versus (ADR-0025): Wellen werden von aussen gestartet (`start_external`), kein Bauphasen-Timer, Wellen duerfen sich stapeln
 
 func _init(wave_cfg: Dictionary = {}, enemy_types: Array = []) -> void:
 	_cfg = wave_cfg
 	_types = enemy_types
 	for i in _types.size():
 		_type_index[_types[i]["id"]] = i
+	_external = bool(_cfg.get("external_start", false))
 	if not _cfg.is_empty():
-		timer = _cfg["first_build_ticks"]
+		timer = 0 if _external else _cfg["first_build_ticks"]
 
 func kind() -> String:
 	return "wave_director"
@@ -57,13 +59,26 @@ func is_boss_wave(n: int) -> bool:
 	var every: int = _cfg["boss_every"]
 	return every > 0 and (n + 1) % every == 0
 
+## Extern gesteuert (Versus) gibt es keine Bauphase: Bauen/Verkaufen/Verbessern ist immer erlaubt.
 func in_build_phase() -> bool:
-	return phase == PHASE_BUILD
+	return _external or phase == PHASE_BUILD
+
+func is_external() -> bool:
+	return _external
+
+## Extern gesteuert: nichts mehr zu spawnen (Aufruferin prueft zusaetzlich, ob Gegner leben).
+func queue_empty() -> bool:
+	return _next >= _queue.size()
 
 func is_finished() -> bool:   ## alle Wellen gespielt (Sieg)
+	if _external:
+		return wave >= int(_cfg["win_wave"]) and queue_empty()
 	return wave >= int(_cfg["win_wave"]) and phase == PHASE_BUILD
 
 func step(world: SimWorld) -> void:
+	if _external:
+		_spawn_due(world)
+		return
 	if phase == PHASE_BUILD:
 		if wave >= int(_cfg["win_wave"]):
 			return
@@ -71,9 +86,7 @@ func step(world: SimWorld) -> void:
 		if timer <= 0 or world.all_ready():   # Timer abgelaufen oder alle Spieler bereit
 			_start_wave(world)
 		return
-	while _next < _queue.size() and _queue[_next][0] <= world.tick:
-		world.spawn_enemy(_queue[_next][1], _queue[_next][2])
-		_next += 1
+	_spawn_due(world)
 	if _next >= _queue.size() and world.enemies.is_empty():
 		phase = PHASE_BUILD
 		timer = _cfg["build_ticks"]
@@ -82,6 +95,19 @@ func step(world: SimWorld) -> void:
 		world.events.append({"type": "wave_cleared", "wave": wave})
 		world.pay_round_bonus(wave)
 		world.offer_relics(wave)
+
+func _spawn_due(world: SimWorld) -> void:
+	while _next < _queue.size() and _queue[_next][0] <= world.tick:
+		world.spawn_enemy(_queue[_next][1], _queue[_next][2])
+		_next += 1
+
+## Versus: naechste Welle jetzt starten, auch wenn noch Gegner/Spawns der vorigen offen sind (Wellen stapeln sich).
+## false, wenn alle Wellen gestartet sind oder der Direktor nicht extern gesteuert wird.
+func start_external(world: SimWorld) -> bool:
+	if not _external or wave >= int(_cfg["win_wave"]):
+		return false
+	_start_wave(world)
+	return true
 
 func _start_wave(world: SimWorld) -> void:
 	var n := wave
@@ -94,17 +120,21 @@ func _start_wave(world: SimWorld) -> void:
 	if extra > 0:
 		hp = maxi(1, Fx.mulpermille(hp, 1000 + extra))
 	var gap: int = def.get("gap_ticks", _cfg["spawn_gap_ticks"])
-	_queue.clear()
+	if _external:   # offene Spawns behalten, neue einsortieren (Tick, Typ, HP: gleiche Schluessel sind inhaltsgleich)
+		_queue = _queue.slice(_next)
+	else:
+		_queue.clear()
 	_next = 0
 	for i in int(def["count"]):
 		_queue.append([world.tick + i * gap, ti, hp])
+	if _external:
+		_queue.sort_custom(func(a: Array, b: Array) -> bool:
+			return a[0] < b[0] if a[0] != b[0] else (a[1] < b[1] if a[1] != b[1] else a[2] < b[2]))
 	wave += 1
 	phase = PHASE_WAVE
 	world.clear_ready()
 	world.events.append({"type": "wave_started", "wave": wave, "enemy_type": def["id"]})
-	while _next < _queue.size() and _queue[_next][0] <= world.tick:   # erster Gegner sofort
-		world.spawn_enemy(_queue[_next][1], _queue[_next][2])
-		_next += 1
+	_spawn_due(world)   # erster Gegner sofort
 
 func state_ints() -> Array[int]:
 	var a: Array[int] = [id, 1 if alive else 0, wave, phase, timer, _queue.size() - _next]
