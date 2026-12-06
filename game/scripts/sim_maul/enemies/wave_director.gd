@@ -81,6 +81,7 @@ func step(world: SimWorld) -> void:
 		_next = 0
 		world.events.append({"type": "wave_cleared", "wave": wave})
 		world.pay_round_bonus(wave)
+		world.offer_relics(wave)
 
 func _start_wave(world: SimWorld) -> void:
 	var n := wave

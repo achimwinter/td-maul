@@ -49,6 +49,10 @@ var _static_tr: Array = []   ## [Control, Property, tr-Schluessel]: bei Sprachwe
 var _hover: HoverInfo
 var _warn: PanelContainer     ## Basis-in-Gefahr-Banner
 var _warn_label: Label
+var _relic_dlg: ColorRect     ## Relikt-Auswahl (1 aus n), sichtbar solange `relic_offer` offen ist
+var _relic_box: VBoxContainer
+var _relic_sig := ""
+var _relic_label: Label       ## gewaehlte Relikte (Kurzform)
 var _pulse := 0.0
 const LOW_HP_FRACTION := 0.4
 
@@ -64,6 +68,7 @@ func setup(p_runner: LevelRunner) -> void:
 	_build_shop(root)
 	_build_warning(root)
 	_build_toast(root)
+	_build_relics(root)
 	_build_game_over(root)
 	runner.build_rejected.connect(func(reason: String, _cell: Vector2i): toast(BuildPreview.reason_text(reason)))
 	_hover = HoverInfo.new()
@@ -125,6 +130,8 @@ func _build_top(root: Control) -> void:
 	hb.add_child(_wave)
 	_pathlen = _label("")
 	hb.add_child(_pathlen)
+	_relic_label = _label("")
+	hb.add_child(_relic_label)
 	var fill := Control.new()
 	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(fill)
@@ -289,6 +296,48 @@ func update_hover(tile_pos: Vector2, cell: Vector2i) -> void:
 	var over_ui := vp.gui_get_hovered_control() != null
 	var active := not over_ui and selected_item == "" and not OverlayPanel.any_open() and not sim_world.is_lost()
 	_hover.update_for(sim_world, tile_pos, cell, vp.get_mouse_position(), active)
+
+func _build_relics(root: Control) -> void:
+	_relic_dlg = ColorRect.new()
+	_relic_dlg.color = Color(0, 0, 0, 0.55)
+	_relic_dlg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_relic_dlg.visible = false
+	root.add_child(_relic_dlg)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_relic_dlg.add_child(cc)
+	var pc := PanelContainer.new()
+	cc.add_child(pc)
+	_relic_box = VBoxContainer.new()
+	_relic_box.add_theme_constant_override("separation", 10)
+	pc.add_child(_relic_box)
+
+## Baut die Auswahlknoepfe neu, wenn sich das Angebot aendert; Wahl = RelicCommand (Index im Angebot).
+func _update_relics(w: SimWorld) -> void:
+	var offer := w.relic_offer
+	_relic_dlg.visible = not offer.is_empty() and not w.is_over()
+	var names: Array[String] = []
+	for id in w.relics:
+		names.append(tr(w.relic_def(id).get("name", id)))
+	_relic_label.text = ("%s: %s" % [tr("Relikte"), ", ".join(names)]) if not names.is_empty() else ""
+	var sig := ",".join(offer)
+	if sig == _relic_sig:
+		return
+	_relic_sig = sig
+	for c in _relic_box.get_children():
+		c.queue_free()
+	if offer.is_empty():
+		return
+	var t := _label(tr("Relikt wählen"), "Big")
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_relic_box.add_child(t)
+	for i in offer.size():
+		var d := w.relic_def(offer[i])
+		var b := Button.new()
+		b.text = "%s\n%s" % [tr(d.get("name", offer[i])), tr(d.get("text", ""))]
+		b.custom_minimum_size = Vector2(320, 56)
+		b.pressed.connect(func(): MaulActions.relic(runner, i))
+		_relic_box.add_child(b)
 
 func _build_game_over(root: Control) -> void:
 	_over = ColorRect.new()
@@ -457,6 +506,7 @@ func _process(delta: float) -> void:
 	else:
 		_hint.text = tr("Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben")
 		_hint.remove_theme_color_override("font_color")
+	_update_relics(w)
 	var state := HudModel.over_state(w)
 	_over.visible = state != ""
 	if state != "":

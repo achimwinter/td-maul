@@ -14,3 +14,6 @@ static func upgrade(runner: LevelRunner, cell: Vector2i, path := "") -> void:
 
 static func ready(runner: LevelRunner, value := true) -> void:
 	runner.send(ReadyCommand.make(runner.local_player, 0, 0, value))
+
+static func relic(runner: LevelRunner, index: int) -> void:
+	runner.send(RelicCommand.make(runner.local_player, 0, 0, index))

@@ -539,3 +539,17 @@ Gesperrt: %s,Gesperrt: %s,Locked: %s
 Meisterstufen 6-8: %s Gold (ab Welle %d),Meisterstufen 6-8: %s Gold (ab Welle %d),Master tiers 6-8: %s gold (from wave %d)
 Kills mit diesem Turm: %d,Kills mit diesem Turm: %d,Kills with this tower: %d
 Meisterstufe,Meisterstufe,Master tier
+Goldschatz,Goldschatz,Hoard of Gold
++25 % Kill- und Rundengold,+25 % Kill- und Rundengold,+25% kill and round gold
+Falkenauge,Falkenauge,Hawk Eye
++20 % Reichweite aller Türme,+20 % Reichweite aller Türme,+20% range for all towers
+Kriegstrommeln,Kriegstrommeln,War Drums
++25 % Turmschaden,+25 % Turmschaden,+25% tower damage
+Herzstein,Herzstein,Heart Stone
++10 Leben,+10 Leben,+10 lives
+Händlersiegel,Händlersiegel,Merchant's Seal
++50 % Kill- und Rundengold,+50 % Kill- und Rundengold,+50% kill and round gold
+Riesenlinse,Riesenlinse,Giant Lens
++35 % Reichweite aller Türme,+35 % Reichweite aller Türme,+35% range for all towers
+Relikte,Relikte,Relics
+Relikt wählen,Relikt wählen,Choose a relic

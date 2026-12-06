@@ -26,6 +26,8 @@ var golds: Array[int] = []            ## Gold je Spieler (Index = player_id)
 var roster: Array[int] = []           ## aktive Spieler-ids (Bereit-Abstimmung); Standard: alle Slots, im Koop die Teilnehmer
 var ready_flags: Array[int] = []      ## je Slot 0/1: bereit zum Wellenstart (nur Bauphase), wird mit Wellenstart geleert
 var factions: Array[String] = []      ## je Slot: gewaehlte Fraktion ("" = neutral/Standardpool rules.shop.pool, sonst rules.factions[].id), Paket E
+var relics: Array[String] = []       ## gemeinsame Relikte des Teams (ids aus rules.relics.pool), in Wahlreihenfolge
+var relic_offer: Array[String] = []   ## offenes Angebot (1 aus n), leer = keines; jeder Spieler des Rosters darf waehlen
 var kills: int = 0
 var lives: int = 30                   ## gemeinsame Leben; 0 => Niederlage
 var rules: Dictionary = {}
@@ -72,6 +74,8 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> bool:
 	golds.clear()
 	roster.clear()
 	ready_flags.clear()
+	relics.clear()
+	relic_offer.clear()
 	factions.clear()
 	_fac_by_id.clear()
 	for fd in rules.get("factions", []):
@@ -165,6 +169,17 @@ static func _shape_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 			return "rules.%s fehlt/kein int" % k
 		if tv < _TOP_RULE_INTS[k][0] or tv > _TOP_RULE_INTS[k][1]:
 			return "rules.%s ausserhalb [%d, %d]" % [k, _TOP_RULE_INTS[k][0], _TOP_RULE_INTS[k][1]]
+	if p_rules.has("relics"):
+		var rc = p_rules["relics"]
+		if not (rc is Dictionary and rc.get("every") is int and rc.get("choices") is int and rc.get("pool") is Array
+				and rc["every"] >= 0 and rc["every"] <= 1000 and rc["choices"] >= 1 and rc["choices"] <= 8 and rc["pool"].size() <= 64):
+			return "rules.relics ungueltig"
+		var rids := {}
+		for r in rc["pool"]:
+			if not (r is Dictionary and r.get("id") is String and not rids.has(r["id"]) and r.get("effect") in ["gold", "damage", "range", "lives"]
+					and r.get("value") is int and r["value"] >= 0 and r["value"] <= 10000):
+				return "rules.relics.pool: ungueltiger Eintrag"
+			rids[r["id"]] = true
 	if not p_rules.get("economy") is Dictionary:
 		return "rules.economy fehlt"
 	for k in _ECONOMY_INTS:
@@ -776,14 +791,64 @@ func pay_round_bonus(wave: int) -> void:
 		return
 	for p in roster:
 		var f: Dictionary = _fac_by_id.get(factions[p], {})
-		golds[p] = mini(Fx.SAT, golds[p] + (Fx.mulpermille(b, int(f["round_bonus_permille"])) if not f.is_empty() else b))
+		golds[p] = mini(Fx.SAT, golds[p] + Fx.mulpermille(Fx.mulpermille(b, int(f["round_bonus_permille"])) if not f.is_empty() else b, relic_permille("gold")))
 	events.append({"type": "round_bonus", "wave": wave, "gold": b})
+
+## Relikte (Roguelike-Teil, CORE_IDEA): nach jeder `rules.relics.every`-ten Welle bietet die Sim `choices` zufaellige,
+## noch nicht gewaehlte Relikte an (Stream "relics"); ein Spieler des Rosters waehlt eines per RelicCommand. Wirkung
+## teamweit und dauerhaft. Effekte: gold (Kill-/Rundengold), damage, range (je Promille-Zuschlag), lives (einmalig).
+func relic_cfg() -> Dictionary:
+	return rules.get("relics", {})
+
+func relic_def(id: String) -> Dictionary:
+	for r in relic_cfg().get("pool", []):
+		if r["id"] == id:
+			return r
+	return {}
+
+## Multiplikator (Promille, 1000 = neutral) aller gewaehlten Relikte des Effekts `effect` ("gold"|"damage"|"range").
+func relic_permille(effect: String) -> int:
+	var m := 1000
+	for id in relics:
+		var d := relic_def(id)
+		if d.get("effect") == effect:
+			m += int(d["value"])
+	return m
+
+## Wird nach jeder abgeschlossenen Welle gerufen (WaveDirector).
+func offer_relics(wave: int) -> void:
+	var cfg := relic_cfg()
+	if cfg.is_empty() or not relic_offer.is_empty() or int(cfg["every"]) <= 0 or wave % int(cfg["every"]) != 0:
+		return
+	var cand: Array[String] = []
+	for r in cfg["pool"]:
+		if not relics.has(r["id"]):
+			cand.append(r["id"])
+	var out: Array[String] = []
+	while out.size() < int(cfg["choices"]) and not cand.is_empty():
+		out.append(cand.pop_at(rng.range_int("relics", cand.size())))
+	relic_offer = out
+	if not out.is_empty():
+		events.append({"type": "relic_offer", "wave": wave, "offer": out.duplicate()})
+
+## Relikt `index` des offenen Angebots waehlen. true bei Erfolg.
+func try_pick_relic(player: int, index: int) -> bool:
+	if not roster.has(player) or index < 0 or index >= relic_offer.size():
+		return false
+	var id := relic_offer[index]
+	relics.append(id)
+	relic_offer = []
+	var d := relic_def(id)
+	if d.get("effect") == "lives":
+		lives = mini(Fx.SAT, lives + int(d["value"]))
+	events.append({"type": "relic_picked", "player": player, "relic": id})
+	return true
 
 ## Gold geht an den Besitzer des toetenden Turms (killer_owner), bei unbekanntem Besitzer an niemanden.
 func on_enemy_killed(e: Enemy, killer_owner: int) -> void:
 	if killer_owner >= 0 and killer_owner < golds.size():
 		var f: Dictionary = _fac_by_id.get(factions[killer_owner], {})   # Fraktionsfaktor auf das Kill-Gold (Promille)
-		golds[killer_owner] = mini(Fx.SAT, golds[killer_owner] + (Fx.mulpermille(e.gold, int(f["kill_gold_permille"])) if not f.is_empty() else e.gold))
+		golds[killer_owner] = mini(Fx.SAT, golds[killer_owner] + Fx.mulpermille(Fx.mulpermille(e.gold, int(f["kill_gold_permille"])) if not f.is_empty() else e.gold, relic_permille("gold")))
 	kills += 1
 
 func wave_number() -> int:
@@ -1001,6 +1066,12 @@ func state_hash() -> int:
 	h.add_all(golds)
 	h.add_all(roster)
 	h.add_all(ready_flags)
+	for r in relics:
+		h.add_string(r)
+	h.add(relics.size())
+	for r in relic_offer:
+		h.add_string(r)
+	h.add(relic_offer.size())
 	for p in golds.size():
 		h.add_string(factions[p])
 	for e in entities:
@@ -1053,6 +1124,7 @@ func to_dict() -> Dictionary:
 		"seed": run_seed, "tick": tick, "golds": golds.duplicate(), "kills": kills, "lives": lives,
 		"next_id": _next_id, "rng": rng.get_state(), "entities": ents, "pending": pend,
 		"roster": roster.duplicate(), "ready": ready_flags.duplicate(),
+		"relics": relics.duplicate(), "relic_offer": relic_offer.duplicate(),
 		"factions": factions.map(func(f): return f),
 	}
 
@@ -1107,6 +1179,16 @@ static func snapshot_error(d: Dictionary, p_shop: Dictionary, p_rules: Dictionar
 		if not _in(v, 0, slots - 1) or seen.has(v):
 			return "roster: Spieler ausserhalb des Wertebereichs/doppelt"
 		seen[v] = true
+	for key in ["relics", "relic_offer"]:
+		if d.has(key):
+			var pool := {}
+			for r in p_rules.get("relics", {}).get("pool", []):
+				pool[r["id"]] = true
+			if not (d[key] is Array and d[key].size() <= 64):
+				return "%s: ungueltig" % key
+			for v in d[key]:
+				if not (v is String and (p_rules.is_empty() or pool.has(v))):
+					return "%s: unbekanntes Relikt" % key
 	if d.has("ready"):
 		if not (d["ready"] is Array and d["ready"].size() == slots):
 			return "ready: ungueltig"
@@ -1293,6 +1375,10 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 		w.ready_flags.clear()
 		for v in d["ready"]:
 			w.ready_flags.append(v)
+	for r in d.get("relics", []):
+		w.relics.append(r)
+	for r in d.get("relic_offer", []):
+		w.relic_offer.append(r)
 	w._next_id = d["next_id"]
 	w.rng.set_state(d["rng"])
 	for ed in d["entities"]:
