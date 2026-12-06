@@ -34,6 +34,9 @@
 | 7 | CI je Modus (Tests + Spielstart-Smoke), Browser-Smoke je Modus, Bundle-Messung, `balance.yml` je Modus | gemergt (#30) |
 | 8 | Repo-Name/Pages-URL (nur mit PO-Freigabe) | offen |
 
+## Backlog (ungeplant, PO-Wünsche)
+- **Hero Line Wars** (Warcraft-3-Custom-Map): Umsetzung gewünscht, Zeitpunkt offen. Zuerst Kernidee klären (PO) und ADR schreiben.
+
 ## Reihenfolge-Prinzip
 Koop (M4) kommt erst nach einem spielbaren Solo-Spiel, aber die Command-Architektur gilt ab M1, damit nichts umgebaut werden muss.
 
