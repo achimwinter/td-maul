@@ -17,7 +17,7 @@
 |---|---|---|
 | **A Maze-Sim** ✅ | Maze-Feld (anfangs 40x40, seit D2 26x26), Checkpoints, Flowfield-Wegsuche, Build/Sell-Commands, Gold je Spieler, gemeinsame Leben, Wellen-Typen, Bot, Tests (ADR-0016) | gemergt |
 | **B Maze-UI/View** ✅ | Feld/Zonen/Checkpoints zeichnen, Bauen mit Geisterbild + Ablehnungsgrund, Verkaufen, Pfad-Overlay, Bereit-Command, HUD, Sieg/Game Over, Tutorial neu (ADR-0017) | gemergt |
-| **C Roguelike-Türme** | Turmtypen ✅; Zug-Mechanik/Kombinieren (ADR-0018) durch Kaufmodell + Upgrades ersetzt (ADR-0022); Relikte offen | Zug-Mechanik gemergt, Relikte offen |
+| **C Roguelike-Türme** | Turmtypen ✅; Zug-Mechanik/Kombinieren (ADR-0018) durch Kaufmodell + Upgrades ersetzt (ADR-0022); Relikte ✅ | gemergt |
 | **D Koop-Feinschliff, Luft, Balancing** | Ökonomie (Kill-Gold wächst, Rundenbonus; #32), kleine Karte 26x26 mit Felsen (#33), Flieger/Zielart (#34), Koop-Bauzonen (#41), Wintermaul-Abgleich (#43) ✅; Balancing mit dem PO offen | gemergt, Balancing offen |
 | **E Fraktionen** ✅ | Elfen/Menschen/Orks/Untote: eigene Turmarten + Spezialeffekte, Gold-Faktoren, Kaufpool je Fraktion, Wahl Solo (Menü) und Koop (Lobby/Handshake), Balancing-Kurzlauf (ADR-0020, #46-#48) | gemergt, Feintuning mit dem PO offen |
 

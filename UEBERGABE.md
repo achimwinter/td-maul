@@ -2,7 +2,7 @@
 
 > Einstiegspunkt für frische Agents/Sessions nach `/clear`. Lies diese Datei **zuerst**, danach `CLAUDE.md`. Halte sie kurz (< 120 Zeilen) und aktuell: sie beschreibt den **Ist-Zustand**, nicht die Historie (die steht in Git/ADRs/Sprint-Notizen).
 
-**Zuletzt aktualisiert:** 2026-12-01 · **von:** Claude (Gameplay, Meisterstufen + Schwierigkeit, ADR-0024)
+**Zuletzt aktualisiert:** 2026-12-06 · **von:** Claude (Gameplay, Meisterstufen + Schwierigkeit, ADR-0024)
 
 ## 1. Projekt in 3 Sätzen
 Maze-Tower-Defense (Fork TD Maul von TD Rogue) mit kooperativem Mazing, Godot 4.4 (GDScript), Web-Export auf GitHub Pages, Koop per WebRTC + deterministischem Lockstep. Repo: https://github.com/achimwinter/td-maul (Ursprung `td-rogue` nie anfassen).
@@ -35,6 +35,8 @@ Maze-Tower-Defense (Fork TD Maul von TD Rogue) mit kooperativem Mazing, Godot 4.
 - **Koop:** `net/` unverändert bis auf Start-Handshake-Schlüssel (`rules`-Pflichtfelder) und `build_world` (setzt das Roster); Lockstep-Tests (inkl. Langzeit-Resync) laufen mit Build/Sell. Zwei echte Browser weiterhin ungetestet.
 - **Balancing (Kaufmodell, Issue #66):** Bot (`tools/bot.gd`: kauft/platziert/verbessert, Maze + Random) und `bot_runner` messen jetzt Gold-Bestand vor der Welle und Verluste in Flieger-Wellen (`--set=players=N`). Davor justiert: `start_gold` 120, `wave.hp_growth_permille` 1140 (Maze-Bot gewinnt knapp, Random-Bot verliert teils); Bericht und Tabellen in `docs/design/BALANCE_FRAKTIONEN.md`. Orks-Flugabwehr und Gegnerstaerke je Spielerzahl sind in G3 umgesetzt (Bericht), alle Werte Platzhalter.
 - **Workflow-Hinweise:** `gh` hier ohne `label`, `pr checks --watch`, `issue close -c`; `gh issue view` scheitert evtl. -> `gh api repos/achimwinter/td-maul/issues/<nr>`. Nach Merges neu importieren (`cd game && ~/tools/godot/godot --headless --import`), Tests: `~/tools/godot/godot --headless --path . -s tests/run_tests.gd` (auf `SCRIPT ERROR` prüfen). Pages-Deploy kann hängen (`Found 0 artifact(s)`): `gh run rerun <id>`.
+
+- **Relikte (Maul, C-Rest):** `rules.relics {every 10, choices 3, pool[{id,name,text,effect,value}]}`, Effekte gold/damage/range (Promille-Zuschlag, teamweit) und lives (einmalig). Nach jeder 10. Welle bietet `SimWorld.offer_relics` (Stream `relics`) 3 noch nicht gewaehlte an; `RelicCommand(index)` (jeder Roster-Spieler, erster gewinnt) -> `try_pick_relic`. Zustand `relics`/`relic_offer` in Hash und Snapshot. Wirkung: Kill-/Rundengold, `Tower.damage_vs`, Reichweite in `Tower.step`. HUD: Auswahl-Dialog + Relikt-Liste in der Top-Bar. Test `test_relics`. Offen: Werte Platzhalter, Bot waehlt nie (Index 0 waere der Standard), Dialog im Browser nicht von Hand getestet, kein Relikt-Sprite/Sound.
 
 - **Perf/Audio (#77):** Web-Audio-Latenz 100 ms + SFX-Voice-Budget; Messung `tools/web/perf.mjs`, Ergebnisse `docs/PERF.md`.
 

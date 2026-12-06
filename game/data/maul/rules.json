@@ -33,6 +33,17 @@
       "pool": ["undead_ghost", "undead_cauldron", "undead_frost", "undead_reaper"],
       "kill_gold_permille": 900, "round_bonus_permille": 1250, "start_gold_bonus": 0 }
   ],
+  "relics": {
+    "every": 10, "choices": 3,
+    "pool": [
+      { "id": "gold_hoard", "name": "Goldschatz", "text": "+25 % Kill- und Rundengold", "effect": "gold", "value": 250 },
+      { "id": "sharp_eyes", "name": "Falkenauge", "text": "+20 % Reichweite aller Türme", "effect": "range", "value": 200 },
+      { "id": "war_drums", "name": "Kriegstrommeln", "text": "+25 % Turmschaden", "effect": "damage", "value": 250 },
+      { "id": "heart_stone", "name": "Herzstein", "text": "+10 Leben", "effect": "lives", "value": 10 },
+      { "id": "merchant", "name": "Händlersiegel", "text": "+50 % Kill- und Rundengold", "effect": "gold", "value": 500 },
+      { "id": "giant_lens", "name": "Riesenlinse", "text": "+35 % Reichweite aller Türme", "effect": "range", "value": 350 }
+    ]
+  },
   "shop": { "pool": ["single", "area", "slow", "poison"], "stone": "stone" },
   "wave": {
     "first_build_ticks": 1200,

@@ -9,6 +9,7 @@ var mode: String
 var damage: int
 var range_fx: int
 var radius_fx: int
+var relic_dmg := 1000              ## Relikt-Schadensfaktor (Promille), je Schritt aus der Welt gelesen (kein Zustand)
 var damage_type := "physical"      ## "physical" (Ruestung wirkt) | "magic" (ignoriert Ruestung), Daten
 var category := ""                 ## single | splash | slow | special (nur Anzeige/Balancing, Daten)
 var faction := ""                  ## Fraktion (Paket E): elves | humans | orcs | undead; "" = neutral
@@ -75,14 +76,16 @@ const AURA_PERIOD := 10
 const AURA_SLOW_TICKS := 14
 
 func step(world: SimWorld) -> void:
+	relic_dmg = world.relic_permille("damage")
+	var reach := mini(Building.RANGE_CAP, range_fx * world.relic_permille("range") / 1000)
 	if aura_slow > 0 and (world.tick + id) % AURA_PERIOD == 0 and not world.enemies.is_empty():
-		for e in world.enemies_in_radius(x, y, range_fx, targets == "both"):
+		for e in world.enemies_in_radius(x, y, reach, targets == "both"):
 			e.apply_slow(aura_slow, AURA_SLOW_TICKS)
 	if mode == "stone" or not _tick_cooldown():
 		return
 	if world.enemies.is_empty():
 		return
-	var target := world.nearest_enemy(x, y, range_fx, targets == "both")   # Gleichstand: kleinste id
+	var target := world.nearest_enemy(x, y, reach, targets == "both")   # Gleichstand: kleinste id
 	if target == null:
 		return
 	last_target = Vector2i(target.x, target.y)
@@ -95,13 +98,15 @@ func step(world: SimWorld) -> void:
 		if chain > 0:
 			_chain(world, target, both)
 		if multi > 0:
-			_multi(world, target, both)
+			_multi(world, target, both, reach)
 	_cd_left = cooldown
 	world.fired.append(id)   # nur für die Darstellung (nicht Teil des Hashes)
 
 ## Schaden dieses Turms gegen `e` (Zielart-/Zustandsboni, ganzzahlig, mindestens 1).
 func damage_vs(e: Enemy) -> int:
 	var d := mini(damage, Fx.SAT)
+	if relic_dmg != 1000:
+		d = d * relic_dmg / 1000
 	if air_bonus > 0 and e.flying:
 		d = d * (1000 + air_bonus) / 1000
 	if execute_below > 0 and e.hp * 1000 <= e.max_hp * execute_below:
@@ -141,9 +146,9 @@ func _chain(world: SimWorld, target: Enemy, air_ok: bool) -> void:
 		_hit(world, cand[i], false, chain_permille)
 
 ## Mehrfachschuss: die `multi` naechsten weiteren Gegner in Reichweite (Abstand zum Turm, dann id), voller Treffer samt Effekten.
-func _multi(world: SimWorld, target: Enemy, air_ok: bool) -> void:
+func _multi(world: SimWorld, target: Enemy, air_ok: bool, reach: int) -> void:
 	var cand: Array[Enemy] = []
-	for e in world.enemies_in_radius(x, y, range_fx, air_ok):
+	for e in world.enemies_in_radius(x, y, reach, air_ok):
 		if e.id != target.id and e.alive:
 			cand.append(e)
 	cand.sort_custom(func(a: Enemy, b: Enemy) -> bool:
