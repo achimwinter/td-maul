@@ -54,6 +54,9 @@ var _relic_box: VBoxContainer
 var _relic_sig := ""
 var _relic_label: Label       ## gewaehlte Relikte (Kurzform)
 var _pulse := 0.0
+var hide_ready := false         ## Versus: keine Bauphase, kein Bereit-Knopf
+var suppress_over := false      ## Versus: Ende zeigt der Modus selbst (Zuschauen nach dem Ausscheiden)
+var status_override := ""        ## Versus: Text statt Bau-/Wellenphase (Wellenuhr)
 const LOW_HP_FRACTION := 0.4
 
 func setup(p_runner: LevelRunner) -> void:
@@ -455,7 +458,7 @@ func _process(delta: float) -> void:
 	var gold := w.gold_of(runner.local_player)
 	_gold.text = "%d" % gold
 	_others.text = HudModel.others_gold_text(w, runner.local_player)
-	_level.text = HudModel.phase_text(w) + HudModel.pause_suffix(runner.is_frozen_solo(), w.in_build_phase())
+	_level.text = (status_override if status_override != "" else HudModel.phase_text(w)) + HudModel.pause_suffix(runner.is_frozen_solo(), w.in_build_phase())
 	var max_lives: int = w.rules["lives"]
 	_hp.text = HudModel.lives_text(w)
 	_pulse += delta
@@ -468,7 +471,7 @@ func _process(delta: float) -> void:
 	_wave.text = HudModel.wave_text(w)
 	_pathlen.text = HudModel.path_text(w)
 	var rs := HudModel.ready_state(w, runner.local_player)
-	_ready_btn.visible = rs["visible"]
+	_ready_btn.visible = rs["visible"] and not hide_ready
 	_ready_btn.text = rs["text"]
 	_ready_btn.set_pressed_no_signal(rs["pressed"])
 	if _toast_t > 0.0:
@@ -507,7 +510,7 @@ func _process(delta: float) -> void:
 		_hint.text = tr("Mausrad: Zoom  ·  Mittlere Maustaste/WASD: verschieben")
 		_hint.remove_theme_color_override("font_color")
 	_update_relics(w)
-	var state := HudModel.over_state(w)
+	var state := "" if suppress_over else HudModel.over_state(w)
 	_over.visible = state != ""
 	if state != "":
 		_over_title.text = HudModel.over_title(state)

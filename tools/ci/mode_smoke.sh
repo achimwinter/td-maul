@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Spielstart-Smoke je Modus (ADR-0019): startet die Main-Szene headless im Solo-Modus des Modus, laesst die Sim
-# kurz laufen und schlaegt bei SCRIPT ERROR fehl. Aufruf (aus game/): ../tools/ci/mode_smoke.sh maul|rogue
+# kurz laufen und schlaegt bei SCRIPT ERROR fehl. Aufruf (aus game/): ../tools/ci/mode_smoke.sh maul|versus|rogue
 # Godot: $GODOT (Standard: godot).
 set -uo pipefail
-MODE="${1:?Modus (maul|rogue)}"
-[[ "$MODE" =~ ^(maul|rogue)$ ]] || { echo "Ungueltiger Modus: $MODE"; exit 2; }
+MODE="${1:?Modus (maul|versus|rogue)}"
+[[ "$MODE" =~ ^(maul|versus|rogue)$ ]] || { echo "Ungueltiger Modus: $MODE"; exit 2; }
 GODOT="${GODOT:-godot}"
 LOG="$(mktemp)"
 timeout 120 "$GODOT" --headless --path . --quit-after 400 -- --solo --mode="$MODE" 2>&1 | tee "$LOG"

@@ -13,6 +13,7 @@ const DEFAULTS := {
 }
 const MODE_DEFAULTS := {
 	"tutorial_done": false,
+	"solo_bots": 2,   ## Computergegner im Solo-Spiel (Modi mit Bots, Versus)
 	"faction": "",   ## zuletzt gewaehlte Fraktion ("" = Standard, erste Fraktion des Modus)
 }
 const LOCALES := ["de", "en"]

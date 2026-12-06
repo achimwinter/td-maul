@@ -52,6 +52,7 @@ var resync_count := 0
 var fail_text := ""
 var fail_code := ""             ## maschinenlesbarer Grund: "mode", "version", "content", "" (sonst)
 var rtt_ms: Dictionary = {}      ## player_id -> letzte gemessene Rundlaufzeit (nur Host)
+var bot_count := 0               ## Lobby: Anzahl Computerspieler (Host waehlt, Clients spiegeln; nur Modi mit `supports_bots`)
 var factions: Dictionary = {}    ## Lobby: player_id -> gewaehlte Fraktions-id (Host autoritativ, Clients spiegeln)
 
 var _local := 0
@@ -162,9 +163,13 @@ func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int
 	shop = p_shop
 	input_delay = delay if delay >= 0 else _auto_delay()
 	phase = Phase.STARTING
+	var bots := _bot_ids() if mode.supports_bots() else ([] as Array[int])
+	var everyone: Array = players.duplicate()
+	everyone.append_array(bots)
+	everyone.sort()
 	var info := {"seed": p_seed, "rules": rules, "shop": shop, "delay": input_delay,
 		"players": players.duplicate(), "mode": mode.id, "content": mode.content_hash(rules, shop),
-		"factions": mode.resolve_factions(players, factions, rules)}
+		"factions": mode.resolve_factions(everyone, factions, rules), "bots": bots}
 	_broadcast({"k": "start", "info": info})
 	started.emit(info)
 	return true
@@ -182,9 +187,14 @@ static func build_world(info: Dictionary, p_mode: GameMode = null) -> SimBase:
 	var w := m.create_world(info["seed"])
 	if not w.setup(info["rules"].duplicate(true), info["shop"]):
 		return null
-	w.set_roster(info["players"])   # Bereit-Abstimmung: nur die Teilnehmer
+	var bots: Array = info.get("bots", [])
+	var everyone: Array = info["players"].duplicate()
+	everyone.append_array(bots)
+	everyone.sort()
+	w.set_roster(everyone)   # Bereit-Abstimmung bzw. Boards: Mitspieler plus Bots
+	w.set_bots(bots)
 	var facs = info.get("factions", [])
-	if facs is Array and not facs.is_empty() and not w.set_factions(info["players"], facs):
+	if facs is Array and not facs.is_empty() and not w.set_factions(everyone, facs):
 		return null   # ungueltige Fraktionswahl (Paket E): keine Welt
 	return w
 
@@ -340,7 +350,7 @@ func _on_peer_disconnected(peer: int) -> void:
 		factions.erase(p)
 		roster_changed.emit()
 		if is_host():
-			_broadcast({"k": "roster", "players": players})
+			_broadcast({"k": "roster", "players": players, "bots": bot_count})
 			_broadcast_factions()
 		return
 	lost_players.append(p)   # bleibt in players: ohne seine Eingaben stallt der Lockstep (Pause)
@@ -370,6 +380,8 @@ func _on_message(peer: int, data: PackedByteArray) -> void:
 					_send_to(Transport.HOST_ID, {"k": "faction", "f": _my_faction})
 		"roster":
 			if _valid_roster(m.get("players")):
+				if m.get("bots") is int and m["bots"] >= 0 and m["bots"] + m["players"].size() <= MAX_PLAYERS:
+					bot_count = m["bots"]
 				_set_roster(m["players"])
 		"factions": _on_factions(m)
 		"faction": _on_faction(peer, m)
@@ -409,7 +421,7 @@ func _on_hello(peer: int, m: Dictionary) -> void:
 	if not _same(m.get("content"), _content):
 		_send_to(peer, {"k": "reject", "why": "content", "reason": tr("Unterschiedliche Spielversion oder Daten. Beide Seiten brauchen denselben Stand.")})
 		return
-	if phase != Phase.LOBBY or players.size() >= MAX_PLAYERS:
+	if phase != Phase.LOBBY or players.size() + bot_count >= MAX_PLAYERS:
 		_send_to(peer, {"k": "reject", "why": "full", "reason": tr("Das Spiel laeuft bereits oder ist voll.")})
 		return
 	var p := peer - 1
@@ -417,9 +429,29 @@ func _on_hello(peer: int, m: Dictionary) -> void:
 		players.append(p)
 		players.sort()
 	_send_to(peer, {"k": "welcome", "p": p, "mode": mode.id, "players": players})
-	_broadcast({"k": "roster", "players": players})
+	_broadcast({"k": "roster", "players": players, "bots": bot_count})
 	_broadcast_factions()
 	roster_changed.emit()
+
+# --- Bots (Lobby, ADR-0025) -----------------------------------------------------------------
+## Host: Anzahl Computerspieler setzen (0..freie Plaetze); nur in der Lobby und nur in Modi mit Bots. Gibt die gesetzte Anzahl zurueck.
+func set_bot_count(n: int) -> int:
+	if not is_host() or phase != Phase.LOBBY or not mode.supports_bots():
+		return bot_count
+	bot_count = clampi(n, 0, MAX_PLAYERS - players.size())
+	_broadcast({"k": "roster", "players": players, "bots": bot_count})
+	roster_changed.emit()
+	return bot_count
+
+## Spieler-ids der Bots: die ersten freien Plaetze 0..3 (nach den Mitspielern), deterministisch.
+func _bot_ids() -> Array[int]:
+	var out: Array[int] = []
+	for p in MAX_PLAYERS:
+		if out.size() >= bot_count:
+			break
+		if not (p in players):
+			out.append(p)
+	return out
 
 # --- Fraktionswahl (Lobby, ADR-0020) -------------------------------------------------------
 ## Regeldaten fuer die Pruefung von Fraktions-Ids vor dem Start: die der laufenden Sitzung, sonst die lokalen des Modus.
@@ -535,6 +567,12 @@ func _valid_start(info: Dictionary) -> bool:
 		return false
 	for key in mode.rules_required_keys():
 		if not info["rules"].has(key):
+			return false
+	var bots = info.get("bots", [])   # optional (Modi ohne Bots): ids ausserhalb der Mitspieler, zusammen hoechstens MAX_PLAYERS
+	if not (bots is Array and bots.size() + info["players"].size() <= MAX_PLAYERS and (bots.is_empty() or mode.supports_bots())):
+		return false
+	for b in bots:
+		if not (b is int and b >= 0 and b < MAX_PLAYERS and not (b in info["players"]) and bots.count(b) == 1):
 			return false
 	return true
 

@@ -553,3 +553,18 @@ Riesenlinse,Riesenlinse,Giant Lens
 +35 % Reichweite aller Türme,+35 % Reichweite aller Türme,+35% range for all towers
 Relikte,Relikte,Relics
 Relikt wählen,Relikt wählen,Choose a relic
+Versus,Versus,Versus
+"Jeder gegen jeden: Wer eine Welle zuerst schafft, startet den Timer für alle. Dein Feld, deine Leben.","Jeder gegen jeden: Wer eine Welle zuerst schafft, startet den Timer für alle. Dein Feld, deine Leben.","Free for all: whoever clears a wave first starts the timer for everyone. Your field, your lives."
+Computergegner,Computergegner,Computer opponents
+Bot hinzufügen,Bot hinzufügen,Add bot
+Bots: %d,Bots: %d,Bots: %d
++ %d Bot(s) (Fraktion automatisch),+ %d Bot(s) (Fraktion automatisch),+ %d bot(s) (faction automatic)
+Versus beendet,Versus beendet,Versus finished
+Du,Du,You
+Bot %d,Bot %d,Bot %d
+Start in %d s,Start in %d s,Start in %d s
+Nächste Welle in %d s,Nächste Welle in %d s,Next wave in %d s
+Alle Wellen gestartet,Alle Wellen gestartet,All waves started
+Welle läuft,Welle läuft,Wave running
+Du bist ausgeschieden – du schaust zu,Du bist ausgeschieden – du schaust zu,You are out – you are watching
+Du schaust zu: %s,Du schaust zu: %s,You are watching: %s

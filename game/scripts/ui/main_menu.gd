@@ -39,6 +39,9 @@ var _faction_box: VBoxContainer
 var _faction_info: Label
 var _faction_btns: Dictionary = {}   ## Fraktions-id -> Button
 var _lobby_factions: Label
+var _bots_box: HBoxContainer        ## Lobby (Host): Computerspieler hinzufuegen/entfernen (Modi mit Bots)
+var _bots_label: Label
+var _solo_bots_box: VBoxContainer   ## Hauptmenue: Anzahl Computergegner im Solo-Spiel (Modi mit Bots)
 
 func _init() -> void:
 	layer = 20
@@ -193,6 +196,8 @@ func _refresh_factions() -> void:
 		names[o["id"]] = tr(o["name"])
 	for p in s.players:
 		lines.append(tr("Spieler %d: %s") % [p + 1, names.get(s.factions.get(p, ""), tr("(noch keine Wahl)"))])
+	if s.bot_count > 0:
+		lines.append(tr("+ %d Bot(s) (Fraktion automatisch)") % s.bot_count)
 	_lobby_factions.text = "\n".join(lines)
 
 func _build_menu(parent: Control) -> void:
@@ -200,6 +205,7 @@ func _build_menu(parent: Control) -> void:
 	_menu_box.add_theme_constant_override("separation", 10)
 	parent.add_child(_menu_box)
 	_menu_box.add_child(_mode_row())
+	_menu_box.add_child(_solo_bots_row())
 	_menu_box.add_child(_button(tr("Solo"), func(): solo_chosen.emit()))
 	_menu_box.add_child(_button(tr("Koop hosten"), func(): _open(true)))
 	_menu_box.add_child(_button(tr("Koop beitreten"), func(): _open(false)))
@@ -213,6 +219,39 @@ func _build_menu(parent: Control) -> void:
 	row.add_child(opt)
 	row.add_child(hlp)
 	_menu_box.add_child(row)
+
+## Computergegner im Solo-Spiel (nur Modi mit Bots): 1-3, gespeichert in den Modus-Prefs.
+func _solo_bots_row() -> Control:
+	_solo_bots_box = VBoxContainer.new()
+	_solo_bots_box.add_theme_constant_override("separation", 4)
+	var mode := Game.current_mode()
+	_solo_bots_box.visible = mode.supports_bots()
+	if not mode.supports_bots():
+		return _solo_bots_box
+	var cap := _label(tr("Computergegner"), 14)
+	cap.theme_type_variation = "Hint"
+	_solo_bots_box.add_child(cap)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var group := ButtonGroup.new()
+	var sel := selected_bots()
+	for n in [1, 2, 3]:
+		var b := Button.new()
+		b.text = str(n)
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = n == sel
+		b.custom_minimum_size = Vector2(0, 44)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func(): UiPrefs.set_value("solo_bots", n))
+		row.add_child(b)
+	_solo_bots_box.add_child(row)
+	return _solo_bots_box
+
+## Gewaehlte Zahl Computergegner im Solo-Spiel (Standard: `solo_bots()` des Modus).
+func selected_bots() -> int:
+	var saved = UiPrefs.get_value("solo_bots")
+	return clampi(int(saved), 1, 3) if saved is int or saved is float else clampi(Game.current_mode().solo_bots(), 1, 3)
 
 ## Moduswahl: je registriertem Modus ein Umschalt-Knopf (Maul/Rogue), der aktive ist gedrueckt.
 func _mode_row() -> Control:
@@ -262,12 +301,28 @@ func _build_lobby(parent: Control) -> void:
 	_out.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_copy_btn = _button(tr("Code kopieren"), func(): DisplayServer.clipboard_set(_out.text))
 	_lobby_factions = _label("", 14)
+	_bots_box = HBoxContainer.new()
+	_bots_box.add_theme_constant_override("separation", 8)
+	var bminus := _button("−", func(): _change_bots(-1))
+	bminus.custom_minimum_size = Vector2(48, 44)
+	var bplus := _button(tr("Bot hinzufügen"), func(): _change_bots(1))
+	bplus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bplus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bminus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_bots_label = _label("", 16)
+	_bots_label.autowrap_mode = TextServer.AUTOWRAP_OFF   # sonst bricht das Label bei 0 Breite jeden Buchstaben um
+	_bots_label.custom_minimum_size = Vector2(90, 0)
+	_bots_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_bots_box.add_child(_bots_label)
+	_bots_box.add_child(bminus)
+	_bots_box.add_child(bplus)
 	_status = _label("", 18)
 	_start_btn = _button(tr("Spiel starten"), _start)
 	var back := _button(tr("Zurück"), _back)
 	_single = [_out_label, _out, _copy_btn, _in_label, _in, in_row]
 	for c in _single:
 		_lobby_box.add_child(c)
+	_lobby_box.add_child(_bots_box)   # oben, damit er ohne Scrollen sichtbar ist
 	_slots_scroll = ScrollContainer.new()
 	_slots_scroll.custom_minimum_size = Vector2(0, 300)
 	_slots_box = VBoxContainer.new()
@@ -289,6 +344,8 @@ func _show_page(p: Page) -> void:
 		w.visible = p == Page.JOIN
 	_slots_scroll.visible = p == Page.HOST
 	_add_btn.visible = p == Page.HOST
+	_bots_box.visible = p == Page.HOST and Game.current_mode().supports_bots()
+	_refresh_bots()
 	for c in _slots_box.get_children():
 		c.queue_free()
 	_slots.clear()
@@ -320,6 +377,7 @@ func _open(as_host: bool) -> void:
 	Net.transport.failed.connect(func(t: String): _set_status(t, true))
 	Net.session.failed.connect(func(t: String): _set_status(t, true))
 	Net.session.roster_changed.connect(_refresh_status)
+	Net.session.roster_changed.connect(_refresh_bots)
 	Net.session.roster_changed.connect(_refresh_factions)
 	Net.session.factions_changed.connect(_refresh_factions)
 	if selected_faction() != "":
@@ -389,13 +447,26 @@ func _submit_code() -> void:
 	else:
 		_set_status(tr("Code übernommen, verbinde ..."))
 
+func _change_bots(delta: int) -> void:
+	if Net.session != null:
+		Net.session.set_bot_count(Net.session.bot_count + delta)
+	_refresh_bots()
+	_refresh_status()
+
+func _refresh_bots() -> void:
+	if _bots_label == null:
+		return
+	var n: int = Net.session.bot_count if Net.session != null else 0
+	_bots_label.text = tr("Bots: %d") % n
+
 func _refresh_status() -> void:
 	var s: LockstepSession = Net.session
 	if s == null:
 		return
 	if _page == Page.HOST:
-		_start_btn.disabled = s.players.size() < 2
-		_set_status(tr("Spieler verbunden: %d") % s.players.size() if s.players.size() > 1 else tr("Warte auf Mitspieler ..."))
+		var total: int = s.players.size() + s.bot_count
+		_start_btn.disabled = total < 2
+		_set_status(tr("Spieler verbunden: %d") % total if total > 1 else tr("Warte auf Mitspieler ..."))
 	else:
 		_set_status(tr("Verbunden. Warte auf den Start durch den Host ... (Spieler: %d)") % s.players.size())
 

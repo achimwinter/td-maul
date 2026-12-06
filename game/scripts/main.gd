@@ -153,7 +153,7 @@ func _new_game(with_tutorial := false) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame   # erst Hinweis zeichnen, dann die (kurze) Generierung
 	var dev_faction := _arg("--faction=")   # Dev: --faction=elves|humans|orcs|undead
-	if not runner.start(randi(), _dev_rules(), dev_faction if dev_faction != "" else menu.selected_faction()):
+	if not runner.start(randi(), _dev_rules(), dev_faction if dev_faction != "" else menu.selected_faction(), menu.selected_bots() if runner.mode.supports_bots() else -1):
 		_loading.visible = false
 		_back_to_menu()   # Spieldaten ungueltig (Fehler steht im Log): kein Spiel starten
 		return

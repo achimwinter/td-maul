@@ -32,7 +32,7 @@ var _data_mode := ""
 ## So laeuft auch der Dev-Pfad ueber Regeldaten statt ueber Schreibzugriffe auf die Welt (ADR-0005).
 ## `faction`: gewaehlte Fraktion des Solo-Spielers (Paket E; "" oder ungueltig = Standardfraktion, Modi ohne Fraktionen ignorieren es).
 ## Gibt false zurueck (keine Welt), wenn die Spieldaten ungueltig sind (#6).
-func start(seed_value: int, rules_override: Dictionary = {}, faction := "") -> bool:
+func start(seed_value: int, rules_override: Dictionary = {}, faction := "", bot_count := -1) -> bool:
 	if mode == null:
 		mode = ModeRegistry.default_mode()
 	mode.register_commands()
@@ -47,9 +47,17 @@ func start(seed_value: int, rules_override: Dictionary = {}, faction := "") -> b
 		sim = null
 		tick_source = null
 		return false
-	world.set_roster([0])   # Solo: nur ein Spieler muss "Bereit" druecken
-	var facs := mode.resolve_factions([0], {0: faction}, r)
-	if not facs.is_empty() and not world.set_factions([0], facs):
+	# Solo: ein Spieler (Slot 0), optional Computerspieler (Modi mit Bots, Standard `mode.solo_bots()`)
+	var nbots := mini(maxi(bot_count if bot_count >= 0 else mode.solo_bots(), 0), 3) if mode.supports_bots() else 0
+	var everyone: Array = [0]
+	var bots: Array = []
+	for i in nbots:
+		bots.append(i + 1)
+		everyone.append(i + 1)
+	world.set_roster(everyone)   # Solo: nur ein Spieler muss "Bereit" druecken
+	world.set_bots(bots)
+	var facs := mode.resolve_factions(everyone, {0: faction}, r)
+	if not facs.is_empty() and not world.set_factions(everyone, facs):
 		sim = null
 		tick_source = null
 		return false

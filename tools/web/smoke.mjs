@@ -47,11 +47,11 @@ console.log(`Canvas bereit: ${ok} nach ${Date.now() - t0} ms; Titel: ${await ev(
 const click = async (x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
   await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
 if (process.env.SOLO) {   // Solo-Start anklicken (bei 1280x720: Moduswahl y~291, "Solo" y~347, 48,2 % Hoehe).
-  // MODE=maul|rogue waehlt vorher den Modus im Hauptmenue (links Maul, rechts Rogue). Aendert sich das Menue-Layout,
+  // MODE=maul|versus|rogue waehlt vorher den Modus im Hauptmenue (links Maul, Mitte Versus, rechts Rogue). Aendert sich das Menue-Layout,
   // MODE_Y/SOLO_Y (Pixel) anpassen. Danach Kartengenerierung/Tutorial abwarten.
   const mode = process.env.MODE || 'maul';
   const my = Number(process.env.MODE_Y || Math.round(H * 0.404));
-  await click(W / 2 + (mode === 'rogue' ? 132 : -133), my);
+  await click(W / 2 + (mode === 'rogue' ? 173 : mode === 'versus' ? 0 : -173), my);   // drei Modus-Knoepfe (Maul, Versus, Rogue)
   await sleep(500);
   await click(W / 2, Number(process.env.SOLO_Y || Math.round(H * 0.482)));
   await sleep(Number(process.env.SOLO) * 1000);
