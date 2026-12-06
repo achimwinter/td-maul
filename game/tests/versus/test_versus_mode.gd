@@ -110,3 +110,35 @@ func test_bots_rejected_for_modes_without_bots() -> void:
 	var hub: LoopbackHub = rig[0]
 	var host := LockstepSession.new(hub.create_host(), 1, maul)
 	assert_eq(host.set_bot_count(2), 0)
+
+func test_bot_levels_valid_and_rejected_when_broken() -> void:
+	assert_eq(VersusWorld.data_error(_rules, _shop), "")
+	var r := _rules.duplicate(true)
+	r["versus"]["bot_level"] = "gibtsnicht"
+	assert_true(VersusWorld.data_error(r, _shop) != "")
+	r = _rules.duplicate(true)
+	r["versus"]["bot_levels"]["easy"]["unbekannt"] = 3
+	assert_true(VersusWorld.data_error(r, _shop) != "")
+	r = _rules.duplicate(true)
+	r["versus"]["bot_levels"]["easy"]["decide_every"] = 0
+	assert_true(VersusWorld.data_error(r, _shop) != "")
+
+func test_bot_levels_differ_and_survive_snapshot() -> void:
+	var w := _bot_world()
+	assert_true(w.set_bot_level(1, "hard"))
+	assert_true(w.set_bot_level(2, "easy"))
+	assert_true(not w.set_bot_level(0, "hard"), "Mensch ist kein Bot")
+	assert_true(not w.set_bot_level(1, "nope"))
+	assert_true(w.bot_every(1) < w.bot_every(2))
+	var same := _bot_world()
+	assert_true(w.state_hash() != same.state_hash(), "Stufe steht im Hash")
+	w.run(500)
+	assert_true(w.board_of(1).buildings.size() > w.board_of(2).buildings.size(), "schwerer Bot baut mehr als leichter")
+	var c := VersusWorld.from_dict(w.to_dict(), _rules.duplicate(true), _shop)
+	assert_true(c != null)
+	assert_eq(c.bot_level_of(1), "hard")
+	assert_eq(c.bot_level_of(2), "easy")
+	assert_eq(c.state_hash(), w.state_hash())
+	w.run(300)
+	c.run(300)
+	assert_eq(c.state_hash(), w.state_hash())

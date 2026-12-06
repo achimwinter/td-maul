@@ -24,7 +24,9 @@ var data_err := ""
 var bots: Array[int] = []          ## computergesteuerte Spieler (aufsteigend, Teilmenge von `players`)
 var view_player := -1              ## nur Darstellung (nicht im Hash): dessen Board liefert `fired`/Events fuer die Ansicht
 const BOT_EVERY := TdBot.DECISION_EVERY
+const BOT_LEVEL_KEYS := ["decide_every", "row_gap", "first_row", "gap_width", "towers_base", "towers_min", "stone_share_permille"]
 var _bots: Dictionary = {}         ## Spieler-id -> TdBot
+var _levels: Dictionary = {}       ## Spieler-id -> Bot-Stufe (nur wenn von `rules.versus.bot_level` abweichend)
 var _initial_count := 0
 
 func _init(p_seed: int = 0) -> void:
@@ -57,6 +59,15 @@ static func data_error(p_rules: Dictionary, p_shop: Dictionary) -> String:
 		return "rules.versus.cap_ticks < next_wave_ticks"
 	if not (p_rules.get("wave") is Dictionary and p_rules["wave"].get("external_start") == true):
 		return "rules.wave.external_start fehlt"
+	var lv = v.get("bot_levels")
+	if not (lv is Dictionary and not lv.is_empty() and v.get("bot_level") is String and lv.has(v["bot_level"])):
+		return "rules.versus.bot_levels/bot_level fehlt/ungueltig"
+	for lname in lv:
+		if not lv[lname] is Dictionary:
+			return "rules.versus.bot_levels.%s ungueltig" % lname
+		for k in lv[lname]:
+			if not (k in BOT_LEVEL_KEYS and lv[lname][k] is int and lv[lname][k] >= 1 and lv[lname][k] <= 1000):
+				return "rules.versus.bot_levels.%s.%s ungueltig" % [lname, k]
 	if int(p_rules.get("players", 0)) > 4:
 		return "rules.players > 4 (Versus: bis 4 Spieler)"
 	return SimWorld.data_error(p_rules, p_shop)
@@ -108,6 +119,7 @@ func set_bots(ids: Array) -> void:
 		return
 	bots.clear()
 	_bots.clear()
+	_levels.clear()
 	for p in ids:
 		if p is int and players.has(p) and not bots.has(p):
 			bots.append(p)
@@ -116,7 +128,29 @@ func set_bots(ids: Array) -> void:
 		_make_bot(p)
 
 func _make_bot(p: int) -> void:
-	_bots[p] = TdBot.new(board_of(p), "maze", run_seed * 31 + p, {})
+	_bots[p] = TdBot.new(board_of(p), "maze", run_seed * 31 + p, bot_overrides(p))
+
+## Stufe des Bots `p`: eigene Einstellung oder `rules.versus.bot_level` (Daten, im Content-Hash).
+func bot_level_of(p: int) -> String:
+	return _levels.get(p, rules["versus"]["bot_level"])
+
+## Stufe eines Bots festlegen (vor Tick 0, Bot muss existieren, Stufe muss in `rules.versus.bot_levels` stehen).
+func set_bot_level(p: int, level: String) -> bool:
+	if tick != 0 or not bots.has(p) or not rules["versus"]["bot_levels"].has(level):
+		return false
+	_levels[p] = level
+	_make_bot(p)
+	return true
+
+## Strategie-Werte der Stufe des Bots `p` (ohne `decide_every`).
+func bot_overrides(p: int) -> Dictionary:
+	var o: Dictionary = (rules["versus"]["bot_levels"][bot_level_of(p)] as Dictionary).duplicate()
+	o.erase("decide_every")
+	return o
+
+## Ticks zwischen zwei Entscheidungsrunden des Bots `p` (Stufe).
+func bot_every(p: int) -> int:
+	return int(rules["versus"]["bot_levels"][bot_level_of(p)].get("decide_every", BOT_EVERY))
 
 func is_bot(player: int) -> bool:
 	return bots.has(player)
@@ -169,8 +203,8 @@ func step() -> void:
 	events.clear()
 	fired.clear()
 	_tick_clock()
-	if tick % BOT_EVERY == 0:
-		for p in bots:
+	for p in bots:
+		if tick % bot_every(p) == 0:
 			if not board_of(p).is_over():
 				_bots[p].decide_player(p)
 	for i in boards.size():
@@ -265,6 +299,8 @@ func state_hash() -> int:
 	h.add_all(players)
 	h.add_all(eliminated)
 	h.add_all(bots)
+	for p in bots:
+		h.add(bot_level_of(p).hash())
 	for b in boards:
 		h.add(b.state_hash())
 	return h.value()
@@ -275,7 +311,8 @@ func to_dict() -> Dictionary:
 		bs.append(b.to_dict())
 	return {"seed": run_seed, "tick": tick, "wave": wave_global, "phase": clock_phase, "timer": clock_timer,
 		"since": since_wave, "elim": eliminated.duplicate(), "players": players.duplicate(), "initial": _initial_count, "boards": bs,
-		"bots": bots.duplicate(), "bot_state": bots.map(func(p): return _bots[p].state_ints())}
+		"bots": bots.duplicate(), "bot_state": bots.map(func(p): return _bots[p].state_ints()),
+		"bot_lv": bots.map(func(p): return bot_level_of(p))}
 
 ## Welt aus Snapshot; null bei ungueltigen Daten (nie ein Skriptfehler).
 static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) -> VersusWorld:
@@ -324,6 +361,14 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 			if not (v is int and v >= 0 and v <= 1 << 40):
 				return null
 		w.bots.append(bl[i])
+	var lvs = d.get("bot_lv", [])
+	if not (lvs is Array and lvs.size() == bl.size()):
+		return null
+	for i in lvs.size():
+		if not (lvs[i] is String and p_rules["versus"]["bot_levels"].has(lvs[i])):
+			return null
+		if lvs[i] != p_rules["versus"]["bot_level"]:
+			w._levels[bl[i]] = lvs[i]
 	for i in w.bots.size():
 		w._make_bot(w.bots[i])
 		w._bots[w.bots[i]].load_state_ints(bs[i])
