@@ -74,7 +74,7 @@ func test_net_and_sim_do_not_know_other_layers() -> void:
 		for n in maul_names:
 			assert_true(not _has_word(t, n), "%s kennt %s (net/ nur SimBase/Command)" % [f.get_file(), n])
 		assert_true(not t.contains("res://data/maul"), "%s: hartkodierter Modus-Datenpfad" % f.get_file())
-	for dir in ["res://scripts/sim_maul", "res://scripts/sim"]:
+	for dir in ["res://scripts/sim_maul", "res://scripts/sim_versus", "res://scripts/sim"]:
 		for f in _gd(dir):
 			var t := _code(f)
 			for n in ["ModeRegistry", "GameMode", "LockstepSession", "LevelRunner"]:

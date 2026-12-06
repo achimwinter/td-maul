@@ -1,0 +1,7 @@
+{
+  "id": "versus_rules",
+  "overlay_of": "maul",
+  "lives": 20,
+  "wave": { "hp_per_player_permille": 0 },
+  "versus": { "first_wave_ticks": 1200, "next_wave_ticks": 200, "cap_ticks": 2400 }
+}
