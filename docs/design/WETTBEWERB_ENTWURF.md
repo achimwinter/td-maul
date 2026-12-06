@@ -53,13 +53,19 @@ Neue Teile:
 | Phase | Inhalt | Ergebnis |
 |---|---|---|
 | V0 | ADR + Kernidee `CORE_IDEA_VERSUS.md` mit PO festlegen | Freigabe |
-| V1 | `VersusWorld` mit N Boards, Wettlauf-Wertung, Solo gegen Bot, Tests (Determinismus, Snapshot) | Prototyp headless |
-| V2 | UI/View: eigenes Feld + Gegner-Leisten, Menü/Lobby, Netz-Handshake | spielbar 2–4 Spieler |
-| V3 | Balancing des Wellen-Drucks (Timer, Obergrenze, HP), Bot-Läufe; optional Senden (B) | Wettbewerbs-Kern |
-| V4 | Relikte je Spieler, Zuschauer-Ansicht, Polish, Balancing mit PO | Release-Kandidat |
+| V1 | `VersusWorld` mit N Boards, Wellenuhr (Takt nach dem Ersten), Wertung, Solo gegen Bot, Tests (Determinismus, Snapshot) | Prototyp headless |
+| V2 | UI/View: eigenes Feld groß, alle anderen Boards als Mini-Ansichten (Klick = Hauptansicht, auch fürs Zuschauen), Menü/Lobby, Netz-Handshake | spielbar 2–4 Spieler |
+| V3 | Balancing des Wellen-Drucks (Timer, Obergrenze, HP), Bot-Läufe | Wettbewerbs-Kern |
+| V4 | Relikte je Spieler, Polish, Balancing mit PO | Release-Kandidat |
+| V5 | Senden (Stufe B): Gegner auf fremde Felder schicken | spätere Erweiterung |
 
-## Offene Fragen an den PO
-1. Timer-Länge nach der ersten erledigten Welle (A: 10 s) und Obergrenze ohne Erledigung (A: 120 s): passt das Gefühl? Soll ein langsamer Spieler noch Zeit bekommen, wenn er fast fertig ist?
-2. Sollen Wellen für alle **identisch** sein (A: ja, fair) oder darf der Schnellste Extra-Druck auf die anderen ausüben (Senden, Stufe B)?
-3. Kann ein Spieler **Leben verlieren, ohne auszuscheiden**, wenn er überrannt wird (A: ja, 20 Leben), oder soll es härter sein (z. B. 10)?
-4. Soll es **Gold-Boni für den Schnellsten** geben (Belohnung fürs frühe Fertigwerden), oder reicht der Druck als Anreiz?
+## Geklärt (PO, 2026-12-06)
+- Timer 10 s und Obergrenze 120 s passen. **Der Takt richtet sich immer nach dem ersten, der fertig ist**, kein Zusatz-Timer für fast Fertige.
+- Wellen sind für alle **identisch**.
+- 20 Leben je Spieler passen.
+- **Kein Gold-Bonus** für den Schnellsten, der Druck ist der Anreiz.
+- **Senden** (Gegner auf fremde Felder) kommt später dazu (Stufe B, eigene Phase).
+- **Jeder Spieler sieht die Boards aller anderen Spieler der Session** (live), nicht nur Ausgeschiedene.
+
+## Noch offen
+- Darstellung mehrerer Boards (V2): Mini-Ansichten mit reduziertem Detail neben dem eigenen Feld; Klick wechselt die Hauptansicht. Leistung im Web ist zu messen (alle Boards laufen in jedem Client, weil Lockstep alles simuliert; gezeichnet wird nur, was sichtbar ist).

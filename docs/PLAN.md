@@ -34,6 +34,16 @@
 | 7 | CI je Modus (Tests + Spielstart-Smoke), Browser-Smoke je Modus, Bundle-Messung, `balance.yml` je Modus | gemergt (#30) |
 | 8 | Repo-Name/Pages-URL (nur mit PO-Freigabe) | offen |
 
+## Versus (Wettbewerb, ADR-0025, `docs/design/WETTBEWERB_ENTWURF.md`)
+| Phase | Inhalt | Stand |
+|---|---|---|
+| V0 | Kernidee `CORE_IDEA_VERSUS.md` + ADR-0025 | PO-freigegeben |
+| V1 | `VersusWorld` mit Boards, Wellenuhr, Wertung, Bot, Tests | offen |
+| V2 | Mini-Ansichten aller Boards, Menü/Lobby, Netz | offen |
+| V3 | Balancing Wellen-Druck | offen |
+| V4 | Relikte je Spieler, Polish | offen |
+| V5 | Senden (Gegner auf fremde Felder) | später |
+
 ## Backlog (ungeplant, PO-Wünsche)
 - **Hero Line Wars** (Warcraft-3-Custom-Map): Umsetzung gewünscht, Zeitpunkt offen. Zuerst Kernidee klären (PO) und ADR schreiben.
 
