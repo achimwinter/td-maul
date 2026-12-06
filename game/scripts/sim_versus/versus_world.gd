@@ -21,6 +21,10 @@ var clock_timer := 0               ## Ticks bis zum Start der naechsten Welle (I
 var since_wave := 0                ## Ticks seit dem letzten Wellenstart (Obergrenze)
 var eliminated: Array[int] = []    ## Spieler-ids in der Reihenfolge des Ausscheidens
 var data_err := ""
+var bots: Array[int] = []          ## computergesteuerte Spieler (aufsteigend, Teilmenge von `players`)
+var view_player := -1              ## nur Darstellung (nicht im Hash): dessen Board liefert `fired`/Events fuer die Ansicht
+const BOT_EVERY := TdBot.DECISION_EVERY
+var _bots: Dictionary = {}         ## Spieler-id -> TdBot
 var _initial_count := 0
 
 func _init(p_seed: int = 0) -> void:
@@ -98,6 +102,25 @@ func set_roster(ids: Array) -> void:
 	players = keep
 	_initial_count = boards.size()
 
+## Bots festlegen (vor Tick 0, muessen im Roster sein); jeder spielt "maze" auf seinem Board.
+func set_bots(ids: Array) -> void:
+	if tick != 0:
+		return
+	bots.clear()
+	_bots.clear()
+	for p in ids:
+		if p is int and players.has(p) and not bots.has(p):
+			bots.append(p)
+	bots.sort()
+	for p in bots:
+		_make_bot(p)
+
+func _make_bot(p: int) -> void:
+	_bots[p] = TdBot.new(board_of(p), "maze", run_seed * 31 + p, {})
+
+func is_bot(player: int) -> bool:
+	return bots.has(player)
+
 func set_factions(ids: Array, facs: Array) -> bool:
 	if tick != 0 or ids.size() != facs.size():
 		return false
@@ -146,9 +169,15 @@ func step() -> void:
 	events.clear()
 	fired.clear()
 	_tick_clock()
+	if tick % BOT_EVERY == 0:
+		for p in bots:
+			if not board_of(p).is_over():
+				_bots[p].decide_player(p)
 	for i in boards.size():
 		var b := boards[i]
 		b.step()
+		if players[i] == view_player:
+			fired = b.fired.duplicate()
 		for ev in b.events:
 			var e: Dictionary = ev.duplicate()
 			e["board"] = players[i]
@@ -235,6 +264,7 @@ func state_hash() -> int:
 	h.add_all([tick, wave_global, clock_phase, clock_timer, since_wave, boards.size(), _initial_count])
 	h.add_all(players)
 	h.add_all(eliminated)
+	h.add_all(bots)
 	for b in boards:
 		h.add(b.state_hash())
 	return h.value()
@@ -244,7 +274,8 @@ func to_dict() -> Dictionary:
 	for b in boards:
 		bs.append(b.to_dict())
 	return {"seed": run_seed, "tick": tick, "wave": wave_global, "phase": clock_phase, "timer": clock_timer,
-		"since": since_wave, "elim": eliminated.duplicate(), "players": players.duplicate(), "initial": _initial_count, "boards": bs}
+		"since": since_wave, "elim": eliminated.duplicate(), "players": players.duplicate(), "initial": _initial_count, "boards": bs,
+		"bots": bots.duplicate(), "bot_state": bots.map(func(p): return _bots[p].state_ints())}
 
 ## Welt aus Snapshot; null bei ungueltigen Daten (nie ein Skriptfehler).
 static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) -> VersusWorld:
@@ -282,6 +313,20 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 		if b == null:
 			return null
 		w.boards.append(b)
+	var bl = d.get("bots", [])
+	var bs = d.get("bot_state", [])
+	if not (bl is Array and bs is Array and bl.size() == bs.size() and bl.size() <= n):
+		return null
+	for i in bl.size():
+		if not (bl[i] is int and ids.has(bl[i]) and not w.bots.has(bl[i]) and bs[i] is Array and bs[i].size() == 8):
+			return null
+		for v in bs[i]:
+			if not (v is int and v >= 0 and v <= 1 << 40):
+				return null
+		w.bots.append(bl[i])
+	for i in w.bots.size():
+		w._make_bot(w.bots[i])
+		w._bots[w.bots[i]].load_state_ints(bs[i])
 	w.tick = d["tick"]
 	w.wave_global = d["wave"]
 	w.clock_phase = d["phase"]

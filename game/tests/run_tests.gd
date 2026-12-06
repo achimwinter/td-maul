@@ -64,6 +64,8 @@ func _collect(dir_path: String, out: Array[String]) -> void:
 func _in_mode(path: String, mode: String) -> bool:
 	if mode == "all":
 		return true
+	if path.begins_with("res://tests/versus/"):   # Versus baut auf der Maul-Sim: laeuft mit dem Maul-Job
+		return mode == "maul"
 	for m in ["rogue", "maul"]:
 		if path.begins_with("res://tests/%s/" % m):
 			return m == mode

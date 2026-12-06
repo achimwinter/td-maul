@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 ## Content-Hash je Modus, Determinismus beider Sims ueber den GameMode-Weg, Handshake Rogue.
 
 func test_both_modes_registered() -> void:
-	assert_eq(ModeRegistry.ids(), ["maul", "rogue"] as Array[String])
+	assert_eq(ModeRegistry.ids(), ["maul", "versus", "rogue"] as Array[String])
 	assert_true(ModeRegistry.get_mode("rogue") is RogueMode)
 	assert_eq(ModeRegistry.default_mode().id, "maul")
 

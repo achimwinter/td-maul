@@ -23,6 +23,10 @@ func setup(_p_rules: Dictionary, _p_shop: Dictionary = {}) -> bool:
 func set_roster(_ids: Array) -> void:
 	pass
 
+## Computergesteuerte Spieler (Lobby-Bots): ids, die das Modell selbst spielt (deterministisch in der Sim). Modi ohne Bots ignorieren das.
+func set_bots(_ids: Array) -> void:
+	pass
+
 ## Fraktionswahl je Spieler (`facs[i]` zu `ids[i]`, Paket E), vor dem ersten Tick; Modi ohne Fraktionen ignorieren das.
 ## false, wenn die Wahl ungueltig ist.
 func set_factions(_ids: Array, _facs: Array) -> bool:

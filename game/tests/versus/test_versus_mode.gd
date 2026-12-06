@@ -1,0 +1,112 @@
+extends "res://tests/test_case.gd"
+## Versus-Modus (ADR-0025): Daten, Bots (Solo und Lobby), Lockstep-Handshake mit Bots, Snapshot mit Bot-Zustand.
+
+var _mode: GameMode = ModeRegistry.get_mode("versus")
+var _rules: Dictionary = _mode.load_rules()
+var _shop: Dictionary = _mode.load_shop()
+
+func _bot_world(seed_value := 5, bots := 2) -> VersusWorld:
+	var w := VersusWorld.new(seed_value)
+	assert_true(w.setup(_rules.duplicate(true), _shop), w.data_err)
+	var everyone: Array = [0]
+	var bl: Array = []
+	for i in bots:
+		everyone.append(i + 1)
+		bl.append(i + 1)
+	w.set_roster(everyone)
+	w.set_bots(bl)
+	return w
+
+func test_mode_data_valid_and_distinct_from_maul() -> void:
+	assert_true(_mode != null and _mode.supports_bots())
+	assert_eq(_mode.data_error(_rules, _shop), "")
+	var maul := ModeRegistry.get_mode("maul")
+	assert_true(_mode.content_hash(_rules, _shop) != maul.content_hash(maul.load_rules(), maul.load_shop()))
+	assert_true(not _rules.has("relics"))
+	assert_eq(_rules["lives"], 20)
+
+func test_bots_play_and_build_on_own_boards() -> void:
+	var w := _bot_world()
+	w.run(400)
+	assert_true(w.is_bot(1) and w.is_bot(2) and not w.is_bot(0))
+	assert_true(w.board_of(1).buildings.size() > 0, "Bot 1 baut")
+	assert_true(w.board_of(2).buildings.size() > 0, "Bot 2 baut")
+	assert_eq(w.board_of(0).buildings.size(), 0, "Menschenboard bleibt leer")
+
+func test_bots_are_deterministic_and_snapshot_keeps_their_state() -> void:
+	var a := _bot_world()
+	var b := _bot_world()
+	a.run(300)
+	b.run(300)
+	assert_eq(a.state_hash(), b.state_hash())
+	var c := VersusWorld.from_dict(a.to_dict(), _rules.duplicate(true), _shop)
+	assert_true(c != null)
+	assert_eq(c.state_hash(), a.state_hash())
+	a.run(300)
+	c.run(300)
+	assert_eq(c.state_hash(), a.state_hash(), "nach Resync entscheiden die Bots identisch")
+
+func test_solo_runner_starts_versus_with_bots() -> void:
+	var r := LevelRunner.new()
+	r.mode = _mode
+	assert_true(r.start(3, {}, "", 2))
+	var w := r.sim as VersusWorld
+	assert_true(w != null)
+	assert_eq(w.players, [0, 1, 2] as Array[int])
+	assert_eq(w.bots, [1, 2] as Array[int])
+	assert_true(r.start(3, {}, "elves", 0))
+	assert_eq((r.sim as VersusWorld).bots.size(), 0)
+	r.free()
+
+func _rig(content: int) -> Array:
+	var hub := LoopbackHub.new(5)
+	var th := hub.create_host()
+	var tc := hub.create_client()
+	return [hub, LockstepSession.new(th, content, _mode), LockstepSession.new(tc, content, _mode)]
+
+func _pump(hub: LoopbackHub, host: LockstepSession, client: LockstepSession, n := 10) -> void:
+	for i in n:
+		hub.step()
+		host.poll()
+		client.poll()
+
+func test_lobby_bots_reach_the_start_info_and_the_world() -> void:
+	var content := _mode.content_hash(_rules, _shop)
+	var rig := _rig(content)
+	var hub: LoopbackHub = rig[0]
+	var host: LockstepSession = rig[1]
+	var client: LockstepSession = rig[2]
+	_pump(hub, host, client)
+	assert_eq(host.set_bot_count(5), 2, "2 Mitspieler + 2 Bots = Maximum 4")
+	_pump(hub, host, client)
+	assert_eq(client.bot_count, 2, "Client sieht die Bots")
+	var infos: Array = []
+	for s in [host, client]:
+		var ss: LockstepSession = s
+		ss.started.connect(func(info: Dictionary): infos.append(info); ss.attach_world(LockstepSession.build_world(info, _mode)))
+	assert_true(host.host_start(9, _rules.duplicate(true), _shop, 4))
+	_pump(hub, host, client)
+	assert_eq(infos.size(), 2)
+	for info in infos:
+		assert_eq(info["bots"], [2, 3])
+		assert_eq(info["factions"].size(), 4)
+	var hw := host.world as VersusWorld
+	assert_eq(hw.players, [0, 1, 2, 3] as Array[int])
+	assert_eq(hw.bots, [2, 3] as Array[int])
+	for i in 200:
+		hub.step()
+		host.poll()
+		client.poll()
+		for s in [host, client]:
+			var ss: LockstepSession = s
+			if ss.world.tick < 120:
+				ss.try_step()
+	assert_eq(host.world.tick, 120)
+	assert_eq(host.world.state_hash(), client.world.state_hash())
+
+func test_bots_rejected_for_modes_without_bots() -> void:
+	var maul := ModeRegistry.get_mode("maul")
+	var rig := [LoopbackHub.new(5)]
+	var hub: LoopbackHub = rig[0]
+	var host := LockstepSession.new(hub.create_host(), 1, maul)
+	assert_eq(host.set_bot_count(2), 0)

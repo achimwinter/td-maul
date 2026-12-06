@@ -7,7 +7,7 @@ static var _modes: Dictionary = {}   ## id -> GameMode (Einfuegereihenfolge = Me
 
 static func _ensure() -> void:
 	if _modes.is_empty():
-		for m in [MaulMode.new(), RogueMode.new()]:
+		for m in [MaulMode.new(), VersusMode.new(), RogueMode.new()]:
 			_modes[m.id] = m
 
 static func ids() -> Array[String]:

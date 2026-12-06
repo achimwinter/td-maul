@@ -31,6 +31,6 @@ runs:
         test ${PIPESTATUS[0]} -eq 0
         if grep -q 'SCRIPT ERROR' ../test-$MODE.log; then echo 'Skriptfehler im Testlauf'; exit 1; fi
         # Spielstart-Smoke (Main-Szene headless, kein Menue): kein SCRIPT ERROR je Modus
-        for m in $([ "$MODE" = all ] && echo "maul rogue" || echo "$MODE"); do
+        for m in $(case "$MODE" in all) echo "maul versus rogue";; maul) echo "maul versus";; *) echo "$MODE";; esac); do
           ../tools/ci/mode_smoke.sh "$m" || exit 1
         done

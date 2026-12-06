@@ -13,6 +13,14 @@ var data_dir := ""       ## res://-Verzeichnis mit rules.json und shop/
 func command_catalog() -> Array[GDScript]:
 	return []
 
+## Kennt der Modus Computerspieler (Lobby-Bots, ADR-0025)?
+func supports_bots() -> bool:
+	return false
+
+## Computerspieler im Solo-Spiel (Standard 0).
+func solo_bots() -> int:
+	return 0
+
 ## Oberste Regel-Schluessel, die der Start-Handshake mindestens braucht.
 func rules_required_keys() -> Array[String]:
 	return []
