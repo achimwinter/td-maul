@@ -44,8 +44,17 @@
 | V4 | Relikte je Spieler, Polish | Relikte umgesetzt, Polish/Balancing offen |
 | V5 | Senden (Gegner auf fremde Felder) | später |
 
+## Hero Line Wars (ADR-0026, `docs/design/HERO_LINE_WARS_VORSCHLAEGE.md`)
+| Phase | Inhalt | Stand |
+|---|---|---|
+| H1 | Sim headless (`sim_hero/`, `HeroMode`, Daten `data/hero/`, Tests `tests/hero/`) | umgesetzt, kein Menüpunkt |
+| H2 | UI/Heldensteuerung (View, HUD, Menüeintrag) | offen |
+| H3 | Teams + Netz/Lobby, Heldenwahl | offen |
+| H4 | Bots | offen |
+| H5 | Balancing/Fähigkeiten, bis 3 Teams messen | offen |
+
 ## Backlog (ungeplant, PO-Wünsche)
-- **Hero Line Wars** (Warcraft-3-Custom-Map): Umsetzung gewünscht, Zeitpunkt offen. Konzept entschieden: `CORE_IDEA_HERO_LINE_WARS.md`, ADR-0026, Entwurf `HERO_LINE_WARS_ENTWURF.md`; Phasen H1-H5, Start mit H1 (Sim headless). Vorschläge für die offenen Punkte (Helden, Lane, Tabellen): `HERO_LINE_WARS_VORSCHLAEGE.md`.
+- **Hero Line Wars** (Warcraft-3-Custom-Map): Umsetzung gewünscht, Zeitpunkt offen. Konzept entschieden: `CORE_IDEA_HERO_LINE_WARS.md`, ADR-0026, Entwurf `HERO_LINE_WARS_ENTWURF.md`; Phasen H1-H5 (Tabelle oben). Vorschläge für die offenen Punkte (Helden, Lane, Tabellen): `HERO_LINE_WARS_VORSCHLAEGE.md`.
 
 ## Reihenfolge-Prinzip
 Koop (M4) kommt erst nach einem spielbaren Solo-Spiel, aber die Command-Architektur gilt ab M1, damit nichts umgebaut werden muss.

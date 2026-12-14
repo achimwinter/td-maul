@@ -1,0 +1,17 @@
+{
+ "id": "mage",
+ "kind": "unit",
+ "order": 4,
+ "name": "Magier",
+ "cost": 100,
+ "hp": 220,
+ "damage": 30,
+ "attack_cd": 30,
+ "speed": 13,
+ "armor": 1,
+ "range": 600,
+ "leak": 2,
+ "income": 8,
+ "bounty": 20,
+ "xp": 30
+}

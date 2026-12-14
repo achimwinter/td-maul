@@ -1,0 +1,15 @@
+{
+ "id": "up_unit_armor",
+ "kind": "upgrade",
+ "name": "Schwere Rüstung",
+ "scope": "units",
+ "stat": "armor",
+ "per_level": 1,
+ "costs": [
+  70,
+  140,
+  230,
+  360,
+  520
+ ]
+}

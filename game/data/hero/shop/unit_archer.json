@@ -1,0 +1,17 @@
+{
+ "id": "archer",
+ "kind": "unit",
+ "order": 2,
+ "name": "Bogenschütze",
+ "cost": 40,
+ "hp": 110,
+ "damage": 12,
+ "attack_cd": 24,
+ "speed": 14,
+ "armor": 0,
+ "range": 500,
+ "leak": 1,
+ "income": 3,
+ "bounty": 8,
+ "xp": 12
+}

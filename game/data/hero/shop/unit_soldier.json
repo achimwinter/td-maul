@@ -1,0 +1,17 @@
+{
+ "id": "soldier",
+ "kind": "unit",
+ "order": 1,
+ "name": "Soldat",
+ "cost": 25,
+ "hp": 150,
+ "damage": 8,
+ "attack_cd": 20,
+ "speed": 14,
+ "armor": 1,
+ "range": 100,
+ "leak": 1,
+ "income": 2,
+ "bounty": 5,
+ "xp": 8
+}

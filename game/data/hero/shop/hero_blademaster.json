@@ -1,0 +1,122 @@
+{
+ "id": "blademaster",
+ "name": "Klingentänzer",
+ "text": "Schneller Nahkämpfer: Flächenschaden, kritische Treffer, hohes Angriffstempo.",
+ "hp": 620,
+ "hp_per_level": 95,
+ "mana": 130,
+ "mana_per_level": 20,
+ "damage": 30,
+ "damage_per_level": 4,
+ "armor": 1,
+ "range": 110,
+ "speed": 23,
+ "attack_cd": 20,
+ "hp_regen": 1,
+ "mana_regen": 2,
+ "abilities": [
+  {
+   "id": "whirlwind",
+   "name": "Wirbelwind",
+   "text": "Schaden rund um den Helden.",
+   "kind": "nova",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "radius": [
+    220,
+    220,
+    220
+   ],
+   "damage": [
+    50,
+    90,
+    130
+   ],
+   "mana": [
+    35,
+    40,
+    45
+   ],
+   "cooldown": [
+    120,
+    120,
+    120
+   ]
+  },
+  {
+   "id": "critical",
+   "name": "Kritischer Schlag",
+   "text": "Jeder n-te Angriff trifft mehrfach.",
+   "kind": "passive",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "crit_every": [
+    5,
+    4,
+    3
+   ],
+   "crit_pm": [
+    2000,
+    2500,
+    3000
+   ]
+  },
+  {
+   "id": "blade_dance",
+   "name": "Klingentanz",
+   "text": "Mehr Angriffstempo.",
+   "kind": "buff",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "duration": [
+    140,
+    140,
+    140
+   ],
+   "attack_speed_pm": [
+    300,
+    500,
+    700
+   ],
+   "mana": [
+    40,
+    40,
+    40
+   ],
+   "cooldown": [
+    300,
+    300,
+    300
+   ]
+  },
+  {
+   "id": "bladestorm",
+   "name": "Schwertsturm",
+   "text": "Großer Flächenschaden um den Helden.",
+   "kind": "nova",
+   "max_rank": 2,
+   "req_level": 6,
+   "req_step": 3,
+   "radius": [
+    350,
+    350
+   ],
+   "damage": [
+    220,
+    400
+   ],
+   "mana": [
+    150,
+    175
+   ],
+   "cooldown": [
+    1400,
+    1400
+   ]
+  }
+ ],
+ "kind": "hero"
+}

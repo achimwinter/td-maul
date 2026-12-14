@@ -9,6 +9,10 @@ var title_key := ""      ## i18n-Schluessel des Modus-Namens (Menue-Knopf, Lobby
 var subtitle_key := ""   ## i18n-Schluessel der Kurzbeschreibung (Untertitel im Hauptmenue)
 var data_dir := ""       ## res://-Verzeichnis mit rules.json und shop/
 
+## Erscheint der Modus im Hauptmenue? (Modi ohne Darstellung, z.B. Hero in H1, nicht.)
+func in_menu() -> bool:
+	return true
+
 ## Command-Typen dieses Modus (Scripts); fuer Registry und Wire-Roundtrip-Test.
 func command_catalog() -> Array[GDScript]:
 	return []

@@ -1,0 +1,17 @@
+{
+ "id": "wyvern",
+ "kind": "unit",
+ "order": 5,
+ "name": "Wyvern",
+ "cost": 140,
+ "hp": 450,
+ "damage": 25,
+ "attack_cd": 20,
+ "speed": 20,
+ "armor": 2,
+ "range": 300,
+ "leak": 3,
+ "income": 11,
+ "bounty": 28,
+ "xp": 40
+}
