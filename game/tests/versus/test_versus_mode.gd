@@ -142,3 +142,58 @@ func test_bot_levels_differ_and_survive_snapshot() -> void:
 	w.run(300)
 	c.run(300)
 	assert_eq(c.state_hash(), w.state_hash())
+
+# --- Bot-Stufe waehlbar (Menue/Lobby) ---
+func test_mode_bot_level_options_and_validation() -> void:
+	assert_eq(_mode.bot_level_options(_rules), ["easy", "normal", "hard"] as Array[String])
+	assert_eq(_mode.bot_level_default(_rules), "normal")
+	assert_true(_mode.bot_level_valid(_rules, "hard"))
+	assert_true(not _mode.bot_level_valid(_rules, "nope") and not _mode.bot_level_valid(_rules, 3))
+	var maul := ModeRegistry.get_mode("maul")
+	assert_true(maul.bot_level_options(maul.load_rules()).is_empty())
+
+func test_solo_runner_applies_bot_level() -> void:
+	var r := LevelRunner.new()
+	r.mode = _mode
+	assert_true(r.start(3, {}, "", 2, "hard"))
+	var w := r.sim as VersusWorld
+	assert_eq(w.bot_level_of(1), "hard")
+	assert_eq(w.bot_level_of(2), "hard")
+	assert_true(r.start(3, {}, "", 2))
+	assert_eq((r.sim as VersusWorld).bot_level_of(1), "normal")
+	assert_true(r.start(3, {}, "", 2, "nope"))   # ungueltig => Standard
+	assert_eq((r.sim as VersusWorld).bot_level_of(1), "normal")
+	r.free()
+
+func test_lobby_bot_level_reaches_all_worlds() -> void:
+	var rig := _rig(_mode.content_hash(_rules, _shop))
+	var hub: LoopbackHub = rig[0]
+	var host: LockstepSession = rig[1]
+	var client: LockstepSession = rig[2]
+	_pump(hub, host, client)
+	host.set_bot_count(2)
+	assert_eq(host.set_bot_level("nope"), "", "ungueltige Stufe ignoriert")
+	assert_eq(host.set_bot_level("easy"), "easy")
+	_pump(hub, host, client)
+	assert_eq(client.bot_level, "easy", "Client spiegelt die Stufe")
+	assert_eq(client.set_bot_level("hard"), "easy", "nur der Host waehlt")
+	var infos: Array = []
+	for s in [host, client]:
+		var ss: LockstepSession = s
+		ss.started.connect(func(info: Dictionary): infos.append(info); ss.attach_world(LockstepSession.build_world(info, _mode)))
+	assert_true(host.host_start(9, _rules.duplicate(true), _shop, 4))
+	_pump(hub, host, client)
+	assert_eq(infos.size(), 2)
+	for info in infos:
+		assert_eq(info["bot_level"], "easy")
+	var hw := host.world as VersusWorld
+	var cw := client.world as VersusWorld
+	assert_eq(hw.bot_level_of(2), "easy")
+	assert_eq(cw.bot_level_of(3), "easy")
+	assert_eq(hw.state_hash(), cw.state_hash())
+
+func test_start_info_rejects_unknown_bot_level() -> void:
+	var info := {"rules": _rules, "players": [0], "bots": [1], "factions": ["elves", "elves"], "bot_level": "godlike"}
+	assert_eq(_mode.start_info_error(info), "bot_level: unbekannte Stufe")
+	info["bot_level"] = "hard"
+	assert_eq(_mode.start_info_error(info), "")
