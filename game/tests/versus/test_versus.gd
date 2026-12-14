@@ -7,7 +7,9 @@ func _rules(players := 3, lives := 20) -> Dictionary:
 	r["players"] = players
 	r["lives"] = lives
 	r["start_gold"] = 100000
-	r["versus"] = {"first_wave_ticks": 5, "next_wave_ticks": 20, "cap_ticks": 400}
+	r["versus"]["first_wave_ticks"] = 5
+	r["versus"]["next_wave_ticks"] = 20
+	r["versus"]["cap_ticks"] = 400
 	r["wave"]["cycle"] = ["normal"]
 	r["wave"]["boss_every"] = 0
 	r["wave"]["air_every"] = 0
