@@ -28,15 +28,15 @@ const BOT_LEVEL_KEYS := ["decide_every", "row_gap", "first_row", "gap_width", "t
 var _bots: Dictionary = {}         ## Spieler-id -> TdBot
 var _levels: Dictionary = {}       ## Spieler-id -> Bot-Stufe (nur wenn von `rules.versus.bot_level` abweichend)
 var _initial_count := 0
+var _relic_wave: Dictionary = {}   ## Spieler-id -> letzte Welle, fuer die das Board sein Relikt-Angebot geprueft hat (im Hash/Snapshot)
 
 func _init(p_seed: int = 0) -> void:
 	run_seed = p_seed
 	CommandCatalog.register_all()
 
-## Regeln des Modus: Maul-Regeln plus Overlay (`data/versus/rules.json`). Relikte (V4) und Wellen-Bereit-Takt entfallen.
+## Regeln des Modus: Maul-Regeln plus Overlay (`data/versus/rules.json`). Relikte bleiben je Board (V4: je Spieler eigenes Angebot nach jeder `relics.every`-ten Welle).
 static func make_rules(base: Dictionary, overlay: Dictionary) -> Dictionary:
 	var r: Dictionary = base.duplicate(true)
-	r.erase("relics")
 	for k in overlay:
 		if k in ["id", "overlay_of"]:
 			continue
@@ -130,6 +130,23 @@ func set_bots(ids: Array) -> void:
 func _make_bot(p: int) -> void:
 	_bots[p] = TdBot.new(board_of(p), "maze", run_seed * 31 + p, bot_overrides(p))
 
+## Bot waehlt ein offenes Relikt deterministisch: Wirkung gold > damage > range > lives, dann hoeherer Wert, dann kleinerer Index.
+func _bot_pick_relic(p: int) -> void:
+	var b := board_of(p)
+	if b.relic_offer.is_empty():
+		return
+	const PRIO := {"gold": 3, "damage": 2, "range": 1, "lives": 0}
+	var best := -1
+	var best_key := -1
+	for i in b.relic_offer.size():
+		var d := b.relic_def(b.relic_offer[i])
+		var key: int = int(PRIO.get(d.get("effect", ""), 0)) * 100000 + int(d.get("value", 0))
+		if key > best_key:
+			best_key = key
+			best = i
+	if best >= 0:
+		b.try_pick_relic(p, best)
+
 ## Stufe des Bots `p`: eigene Einstellung oder `rules.versus.bot_level` (Daten, im Content-Hash).
 func bot_level_of(p: int) -> String:
 	return _levels.get(p, rules["versus"]["bot_level"])
@@ -206,10 +223,12 @@ func step() -> void:
 	for p in bots:
 		if tick % bot_every(p) == 0:
 			if not board_of(p).is_over():
+				_bot_pick_relic(p)
 				_bots[p].decide_player(p)
 	for i in boards.size():
 		var b := boards[i]
 		b.step()
+		_check_relic_offer(players[i], b)
 		if players[i] == view_player:
 			fired = b.fired.duplicate()
 		for ev in b.events:
@@ -225,6 +244,15 @@ func step() -> void:
 func run(ticks: int) -> void:
 	for i in ticks:
 		step()
+
+## Extern gesteuerte Boards kennen keinen "Welle erledigt"-Schritt im Direktor: Ist das Board nach Welle n leer (nichts mehr
+## zu spawnen, keine Gegner), bietet es einmal je Welle Relikte an (Maul-Regel `relics.every`, eigener Stream je Board).
+func _check_relic_offer(p: int, b: SimWorld) -> void:
+	var w := b.director.wave
+	if w <= int(_relic_wave.get(p, 0)) or b.is_over() or not _board_idle(b):
+		return
+	_relic_wave[p] = w
+	b.offer_relics(w)
 
 func _board_idle(b: SimWorld) -> bool:
 	return b.director.queue_empty() and b.enemies.is_empty()
@@ -301,6 +329,8 @@ func state_hash() -> int:
 	h.add_all(bots)
 	for p in bots:
 		h.add(bot_level_of(p).hash())
+	for p in players:
+		h.add(int(_relic_wave.get(p, 0)))
 	for b in boards:
 		h.add(b.state_hash())
 	return h.value()
@@ -312,7 +342,8 @@ func to_dict() -> Dictionary:
 	return {"seed": run_seed, "tick": tick, "wave": wave_global, "phase": clock_phase, "timer": clock_timer,
 		"since": since_wave, "elim": eliminated.duplicate(), "players": players.duplicate(), "initial": _initial_count, "boards": bs,
 		"bots": bots.duplicate(), "bot_state": bots.map(func(p): return _bots[p].state_ints()),
-		"bot_lv": bots.map(func(p): return bot_level_of(p))}
+		"bot_lv": bots.map(func(p): return bot_level_of(p)),
+		"relic_w": players.map(func(p): return int(_relic_wave.get(p, 0)))}
 
 ## Welt aus Snapshot; null bei ungueltigen Daten (nie ein Skriptfehler).
 static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) -> VersusWorld:
@@ -369,6 +400,13 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 			return null
 		if lvs[i] != p_rules["versus"]["bot_level"]:
 			w._levels[bl[i]] = lvs[i]
+	var rw = d.get("relic_w", [])
+	if not (rw is Array and rw.size() == n):
+		return null
+	for i in n:
+		if not (rw[i] is int and rw[i] >= 0 and rw[i] <= 1000):
+			return null
+		w._relic_wave[ids[i]] = rw[i]
 	for i in w.bots.size():
 		w._make_bot(w.bots[i])
 		w._bots[w.bots[i]].load_state_ints(bs[i])
