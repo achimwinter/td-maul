@@ -32,10 +32,9 @@ func _defend(w: VersusWorld, p: int, n := 24) -> void:
 		if c.x >= 0:
 			b.try_build(p, "single", c)
 
-func test_overlay_rules_valid_and_relics_removed() -> void:
+func test_overlay_rules_valid() -> void:
 	var r := _rules()
 	assert_eq(VersusWorld.data_error(r, MazeUtil.shop()), "")
-	assert_true(not r.has("relics"))
 	assert_true(VersusWorld.data_error(MazeUtil.rules(), MazeUtil.shop()) != "", "Maul-Regeln allein sind kein Versus")
 
 func test_boards_share_map_and_have_own_state() -> void:
@@ -156,3 +155,68 @@ func test_snapshot_rejects_garbage() -> void:
 	var e := a.to_dict()
 	e["phase"] = 9
 	assert_true(VersusWorld.from_dict(e, _rules(), MazeUtil.shop()) == null)
+
+# --- V4: Relikte je Spieler ---
+func _relic_rules(players := 2) -> Dictionary:
+	var r := _rules(players)
+	r["relics"] = Registry.load_json("res://data/maul/rules.json")["relics"].duplicate(true)
+	r["relics"]["every"] = 1
+	return r
+
+func _relic_world(bots: Array = []) -> VersusWorld:
+	var w := VersusWorld.new(4)
+	assert_true(w.setup(_relic_rules(), MazeUtil.shop()), w.data_err)
+	w.set_bots(bots)
+	_defend(w, 0)
+	return w
+
+func _run_until_offer(w: VersusWorld, p: int, max_ticks := 3000) -> void:
+	for i in max_ticks:
+		if not w.board_of(p).relic_offer.is_empty():
+			return
+		w.step()
+
+func test_make_rules_keeps_relics_and_boards_offer_independently() -> void:
+	var base: Dictionary = Registry.load_json("res://data/maul/rules.json")
+	var ov: Dictionary = Registry.load_json("res://data/versus/rules.json")
+	assert_true(VersusWorld.make_rules(base, ov).has("relics"))
+	var w := _relic_world()
+	_run_until_offer(w, 0)
+	assert_eq(w.board_of(0).relic_offer.size(), 3)
+	assert_true(w.board_of(1).relics.is_empty())
+
+func test_human_picks_relic_only_on_own_board() -> void:
+	var w := _relic_world()
+	_run_until_offer(w, 0)
+	var offer: Array = w.board_of(0).relic_offer.duplicate()
+	assert_true(not w.board_of(0).try_pick_relic(1, 0), "fremder Spieler darf nicht waehlen")
+	assert_true(w.submit(RelicCommand.make(0, w.tick, 0, 1)))
+	w.step()
+	w.step()
+	assert_eq(w.board_of(0).relics, [offer[1]])
+	assert_true(w.board_of(0).relic_offer.is_empty())
+	assert_true(w.board_of(1).relics.is_empty(), "das andere Board bleibt unberuehrt")
+
+func test_bot_picks_relic_deterministically() -> void:
+	var a := _relic_world([1])
+	var b := _relic_world([1])
+	_run_until_offer(a, 1)
+	_run_until_offer(b, 1)
+	a.run(40)
+	b.run(40)
+	assert_eq(a.board_of(1).relics.size(), 1, "Bot hat gewaehlt")
+	assert_eq(a.board_of(1).relics, b.board_of(1).relics)
+	assert_eq(a.state_hash(), b.state_hash())
+
+func test_relic_state_in_hash_and_snapshot() -> void:
+	var w := _relic_world([1])
+	_run_until_offer(w, 0)
+	var h := w.state_hash()
+	var c := VersusWorld.from_dict(w.to_dict(), _relic_rules(), MazeUtil.shop())
+	assert_true(c != null)
+	assert_eq(c.state_hash(), h)
+	assert_eq(c.board_of(0).relic_offer, w.board_of(0).relic_offer)
+	var d := _relic_world([1])
+	_run_until_offer(d, 0)
+	d.board_of(0).try_pick_relic(0, 0)
+	assert_true(d.state_hash() != h, "Relikt-Wahl veraendert den Hash")

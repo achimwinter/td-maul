@@ -22,7 +22,7 @@ func test_mode_data_valid_and_distinct_from_maul() -> void:
 	assert_eq(_mode.data_error(_rules, _shop), "")
 	var maul := ModeRegistry.get_mode("maul")
 	assert_true(_mode.content_hash(_rules, _shop) != maul.content_hash(maul.load_rules(), maul.load_shop()))
-	assert_true(not _rules.has("relics"))
+	assert_true(_rules.has("relics"), "V4: Relikte je Board")
 	assert_eq(_rules["lives"], 20)
 
 func test_bots_play_and_build_on_own_boards() -> void:

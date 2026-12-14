@@ -318,7 +318,7 @@ func _build_relics(root: Control) -> void:
 ## Baut die Auswahlknoepfe neu, wenn sich das Angebot aendert; Wahl = RelicCommand (Index im Angebot).
 func _update_relics(w: SimWorld) -> void:
 	var offer := w.relic_offer
-	_relic_dlg.visible = not offer.is_empty() and not w.is_over()
+	_relic_dlg.visible = not offer.is_empty() and not w.is_over() and w.roster.has(runner.local_player)   # Zuschauer (Versus) waehlen nicht
 	var names: Array[String] = []
 	for id in w.relics:
 		names.append(tr(w.relic_def(id).get("name", id)))

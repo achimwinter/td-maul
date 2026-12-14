@@ -41,7 +41,7 @@
 | V1 | `VersusWorld` mit Boards, Wellenuhr, Wertung, Tests (Bot folgt in V3) | gemergt: Sim headless, noch kein Menüpunkt |
 | V2 | Mini-Ansichten aller Boards, Menü/Lobby (inkl. Bots), Netz | gemergt (Bots: Maze-Bot) |
 | V3 | Bot-Stufen easy/normal/hard (Daten), `tools/versus_runner.gd`, Bericht `docs/design/BALANCE_VERSUS.md` | umgesetzt, Menue-/Lobby-Wahl der Stufe umgesetzt |
-| V4 | Relikte je Spieler, Polish | offen |
+| V4 | Relikte je Spieler, Polish | Relikte umgesetzt, Polish/Balancing offen |
 | V5 | Senden (Gegner auf fremde Felder) | später |
 
 ## Backlog (ungeplant, PO-Wünsche)
