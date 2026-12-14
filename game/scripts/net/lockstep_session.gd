@@ -19,7 +19,7 @@ signal ended                              ## Game Over erreicht (Endzustand)
 
 enum Phase { LOBBY, STARTING, RUNNING, RESYNC, ENDED, FAILED }
 
-const PROTO := 3                 ## 2: Handshake mit Spielmodus (`mode`, ADR-0019); 3: Fraktionswahl (`faction`/`factions`, ADR-0020)
+const PROTO := 4                 ## 2: Handshake mit Spielmodus (`mode`, ADR-0019); 3: Fraktionswahl (`faction`/`factions`, ADR-0020); 4: Bot-Stufe (`bot_level` in roster/start, ADR-0025)
 const MAX_PLAYERS := 4
 const HASH_EVERY := 20           ## Ticks (= 1 s)
 const HISTORY := 200             ## Ticks Eingabe-/Hash-Verlauf (fuer Resync)
@@ -52,6 +52,7 @@ var resync_count := 0
 var fail_text := ""
 var fail_code := ""             ## maschinenlesbarer Grund: "mode", "version", "content", "" (sonst)
 var rtt_ms: Dictionary = {}      ## player_id -> letzte gemessene Rundlaufzeit (nur Host)
+var bot_level := ""              ## Lobby: Bot-Stufe ("" = Standard der Regeldaten; Host waehlt, Clients spiegeln)
 var bot_count := 0               ## Lobby: Anzahl Computerspieler (Host waehlt, Clients spiegeln; nur Modi mit `supports_bots`)
 var factions: Dictionary = {}    ## Lobby: player_id -> gewaehlte Fraktions-id (Host autoritativ, Clients spiegeln)
 
@@ -170,6 +171,8 @@ func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int
 	var info := {"seed": p_seed, "rules": rules, "shop": shop, "delay": input_delay,
 		"players": players.duplicate(), "mode": mode.id, "content": mode.content_hash(rules, shop),
 		"factions": mode.resolve_factions(everyone, factions, rules), "bots": bots}
+	if mode.supports_bots():
+		info["bot_level"] = bot_level if mode.bot_level_valid(rules, bot_level) else mode.bot_level_default(rules)
 	_broadcast({"k": "start", "info": info})
 	started.emit(info)
 	return true
@@ -193,6 +196,11 @@ static func build_world(info: Dictionary, p_mode: GameMode = null) -> SimBase:
 	everyone.sort()
 	w.set_roster(everyone)   # Bereit-Abstimmung bzw. Boards: Mitspieler plus Bots
 	w.set_bots(bots)
+	var lvl = info.get("bot_level", "")
+	if lvl is String and lvl != "":
+		for b in bots:
+			if not w.set_bot_level(b, lvl):
+				return null
 	var facs = info.get("factions", [])
 	if facs is Array and not facs.is_empty() and not w.set_factions(everyone, facs):
 		return null   # ungueltige Fraktionswahl (Paket E): keine Welt
@@ -350,7 +358,7 @@ func _on_peer_disconnected(peer: int) -> void:
 		factions.erase(p)
 		roster_changed.emit()
 		if is_host():
-			_broadcast({"k": "roster", "players": players, "bots": bot_count})
+			_broadcast({"k": "roster", "players": players, "bots": bot_count, "bot_level": bot_level})
 			_broadcast_factions()
 		return
 	lost_players.append(p)   # bleibt in players: ohne seine Eingaben stallt der Lockstep (Pause)
@@ -382,6 +390,8 @@ func _on_message(peer: int, data: PackedByteArray) -> void:
 			if _valid_roster(m.get("players")):
 				if m.get("bots") is int and m["bots"] >= 0 and m["bots"] + m["players"].size() <= MAX_PLAYERS:
 					bot_count = m["bots"]
+				if m.get("bot_level") is String and m["bot_level"].length() <= 32:
+					bot_level = m["bot_level"]
 				_set_roster(m["players"])
 		"factions": _on_factions(m)
 		"faction": _on_faction(peer, m)
@@ -429,7 +439,7 @@ func _on_hello(peer: int, m: Dictionary) -> void:
 		players.append(p)
 		players.sort()
 	_send_to(peer, {"k": "welcome", "p": p, "mode": mode.id, "players": players})
-	_broadcast({"k": "roster", "players": players, "bots": bot_count})
+	_broadcast({"k": "roster", "players": players, "bots": bot_count, "bot_level": bot_level})
 	_broadcast_factions()
 	roster_changed.emit()
 
@@ -439,9 +449,18 @@ func set_bot_count(n: int) -> int:
 	if not is_host() or phase != Phase.LOBBY or not mode.supports_bots():
 		return bot_count
 	bot_count = clampi(n, 0, MAX_PLAYERS - players.size())
-	_broadcast({"k": "roster", "players": players, "bots": bot_count})
+	_broadcast({"k": "roster", "players": players, "bots": bot_count, "bot_level": bot_level})
 	roster_changed.emit()
 	return bot_count
+
+## Host: Bot-Stufe waehlen (nur Lobby, nur Modi mit Stufen); ungueltige Namen werden ignoriert. Gibt die gesetzte Stufe zurueck.
+func set_bot_level(level: String) -> String:
+	if not is_host() or phase != Phase.LOBBY or not mode.supports_bots() or not mode.bot_level_valid(_rules_for_factions(), level):
+		return bot_level
+	bot_level = level
+	_broadcast({"k": "roster", "players": players, "bots": bot_count, "bot_level": bot_level})
+	roster_changed.emit()
+	return bot_level
 
 ## Spieler-ids der Bots: die ersten freien Plaetze 0..3 (nach den Mitspielern), deterministisch.
 func _bot_ids() -> Array[int]:

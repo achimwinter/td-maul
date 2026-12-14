@@ -41,6 +41,7 @@ var _faction_btns: Dictionary = {}   ## Fraktions-id -> Button
 var _lobby_factions: Label
 var _bots_box: HBoxContainer        ## Lobby (Host): Computerspieler hinzufuegen/entfernen (Modi mit Bots)
 var _bots_label: Label
+var _bot_level_btn: Button            ## Lobby (Host): Bot-Stufe weiterschalten
 var _solo_bots_box: VBoxContainer   ## Hauptmenue: Anzahl Computergegner im Solo-Spiel (Modi mit Bots)
 
 func _init() -> void:
@@ -246,7 +247,41 @@ func _solo_bots_row() -> Control:
 		b.pressed.connect(func(): UiPrefs.set_value("solo_bots", n))
 		row.add_child(b)
 	_solo_bots_box.add_child(row)
+	var levels := mode.bot_level_options(_rules)
+	if not levels.is_empty():
+		var lcap := _label(tr("Stufe der Computergegner"), 14)
+		lcap.theme_type_variation = "Hint"
+		_solo_bots_box.add_child(lcap)
+		var lrow := HBoxContainer.new()
+		lrow.add_theme_constant_override("separation", 8)
+		var lgroup := ButtonGroup.new()
+		var lsel := selected_bot_level()
+		for lv in levels:
+			var lb := Button.new()
+			lb.text = bot_level_name(lv)
+			lb.toggle_mode = true
+			lb.button_group = lgroup
+			lb.button_pressed = lv == lsel
+			lb.custom_minimum_size = Vector2(0, 44)
+			lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lb.pressed.connect(func(): UiPrefs.set_value("bot_level", lv))
+			lrow.add_child(lb)
+		_solo_bots_box.add_child(lrow)
 	return _solo_bots_box
+
+## Gewaehlte Bot-Stufe im Solo-Spiel (gespeichert je Modus; ungueltig/leer = Standard der Regeldaten).
+func selected_bot_level() -> String:
+	var mode := Game.current_mode()
+	var saved = UiPrefs.get_value("bot_level")
+	return saved if mode.bot_level_valid(_rules, saved) else mode.bot_level_default(_rules)
+
+## Anzeigename einer Stufe.
+func bot_level_name(level: String) -> String:
+	match level:
+		"easy": return tr("Leicht")
+		"normal": return tr("Normal")
+		"hard": return tr("Schwer")
+	return level
 
 ## Gewaehlte Zahl Computergegner im Solo-Spiel (Standard: `solo_bots()` des Modus).
 func selected_bots() -> int:
@@ -316,6 +351,9 @@ func _build_lobby(parent: Control) -> void:
 	_bots_box.add_child(_bots_label)
 	_bots_box.add_child(bminus)
 	_bots_box.add_child(bplus)
+	_bot_level_btn = _button("", _cycle_bot_level)
+	_bot_level_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_bots_box.add_child(_bot_level_btn)
 	_status = _label("", 18)
 	_start_btn = _button(tr("Spiel starten"), _start)
 	var back := _button(tr("Zurück"), _back)
@@ -453,9 +491,25 @@ func _change_bots(delta: int) -> void:
 	_refresh_bots()
 	_refresh_status()
 
+func _cycle_bot_level() -> void:
+	var s: LockstepSession = Net.session
+	var mode := Game.current_mode()
+	var levels := mode.bot_level_options(_rules)
+	if s == null or levels.is_empty():
+		return
+	var cur: String = s.bot_level if mode.bot_level_valid(_rules, s.bot_level) else mode.bot_level_default(_rules)
+	s.set_bot_level(levels[(levels.find(cur) + 1) % levels.size()])
+	_refresh_bots()
+
 func _refresh_bots() -> void:
 	if _bots_label == null:
 		return
+	var mode := Game.current_mode()
+	if _bot_level_btn != null:
+		var s: LockstepSession = Net.session
+		_bot_level_btn.visible = not mode.bot_level_options(_rules).is_empty()
+		var cur: String = s.bot_level if s != null and mode.bot_level_valid(_rules, s.bot_level) else mode.bot_level_default(_rules)
+		_bot_level_btn.text = tr("Stufe: %s") % bot_level_name(cur)
 	var n: int = Net.session.bot_count if Net.session != null else 0
 	_bots_label.text = tr("Bots: %d") % n
 

@@ -17,6 +17,17 @@ func command_catalog() -> Array[GDScript]:
 func supports_bots() -> bool:
 	return false
 
+## Waehlbare Bot-Stufen (Namen, schwach -> stark) laut Regeldaten; leer = keine Stufenwahl.
+func bot_level_options(_rules: Dictionary) -> Array[String]:
+	return []
+
+## Standardstufe laut Regeldaten ("" ohne Stufen).
+func bot_level_default(_rules: Dictionary) -> String:
+	return ""
+
+func bot_level_valid(rules: Dictionary, level) -> bool:
+	return level is String and level in bot_level_options(rules)
+
 ## Computerspieler im Solo-Spiel (Standard 0).
 func solo_bots() -> int:
 	return 0
