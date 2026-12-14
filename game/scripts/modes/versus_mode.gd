@@ -21,6 +21,22 @@ func rules_required_keys() -> Array[String]:
 func supports_bots() -> bool:
 	return true
 
+func bot_level_options(rules: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var lv = rules.get("versus", {}).get("bot_levels")
+	if lv is Dictionary:
+		for k in ["easy", "normal", "hard"]:   # feste Reihenfolge schwach -> stark, weitere Stufen danach sortiert
+			if lv.has(k):
+				out.append(k)
+		var rest: Array = lv.keys().filter(func(k): return not out.has(k))
+		rest.sort()
+		for k in rest:
+			out.append(k)
+	return out
+
+func bot_level_default(rules: Dictionary) -> String:
+	return str(rules.get("versus", {}).get("bot_level", ""))
+
 func solo_bots() -> int:
 	return SOLO_BOTS
 
@@ -65,6 +81,9 @@ func start_info_error(info: Dictionary) -> String:
 	var rules: Dictionary = info["rules"]
 	var facs = info.get("factions", [])
 	var bots = info.get("bots", [])
+	var lvl = info.get("bot_level", bot_level_default(rules))
+	if not bot_level_valid(rules, lvl):
+		return "bot_level: unbekannte Stufe"
 	if faction_options(rules).is_empty():
 		return "" if facs is Array and facs.is_empty() else "factions ohne Fraktionsdaten"
 	if not (bots is Array and facs is Array and facs.size() == info["players"].size() + bots.size()):

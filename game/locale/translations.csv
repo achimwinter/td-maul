@@ -558,6 +558,10 @@ Versus,Versus,Versus
 Computergegner,Computergegner,Computer opponents
 Bot hinzufügen,Bot hinzufügen,Add bot
 Bots: %d,Bots: %d,Bots: %d
+Stufe der Computergegner,Stufe der Computergegner,Computer opponent level
+Stufe: %s,Stufe: %s,Level: %s
+Leicht,Leicht,Easy
+Schwer,Schwer,Hard
 + %d Bot(s) (Fraktion automatisch),+ %d Bot(s) (Fraktion automatisch),+ %d bot(s) (faction automatic)
 Versus beendet,Versus beendet,Versus finished
 Du,Du,You
