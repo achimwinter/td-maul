@@ -25,3 +25,5 @@ Format: Status (Proposed/Accepted/Deprecated/Superseded by ADR-xxxx), Kontext, E
 | 0022 | Kaufmodell statt Zug-Mechanik (ersetzt 0018) |
 | 0023 | Upgrade-Pfade (Stufe 1-5, Spezialisierung ab Stufe 3) und Kosten-Balance |
 | 0024 | Meisterstufen 6-8 (Endgame-Upgrades) und hoehere Schwierigkeit |
+| 0025 | Versus (Wettbewerbsmodus, je Spieler ein Board) |
+| 0026 | Hero Line Wars (Teams, Helden, keine Tuerme) |

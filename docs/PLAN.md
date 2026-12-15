@@ -45,7 +45,7 @@
 | V5 | Senden (Gegner auf fremde Felder) | später |
 
 ## Backlog (ungeplant, PO-Wünsche)
-- **Hero Line Wars** (Warcraft-3-Custom-Map): Umsetzung gewünscht, Zeitpunkt offen. Zuerst Kernidee klären (PO) und ADR schreiben.
+- **Hero Line Wars** (Warcraft-3-Custom-Map): Umsetzung gewünscht, Zeitpunkt offen. Konzept entschieden: `CORE_IDEA_HERO_LINE_WARS.md`, ADR-0026, Entwurf `HERO_LINE_WARS_ENTWURF.md`; Phasen H1-H5, Start mit H1 (Sim headless).
 
 ## Reihenfolge-Prinzip
 Koop (M4) kommt erst nach einem spielbaren Solo-Spiel, aber die Command-Architektur gilt ab M1, damit nichts umgebaut werden muss.
