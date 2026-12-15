@@ -34,8 +34,8 @@ func _event(w: HeroWorld, type: String, key := "", value = null) -> Dictionary:
 # --- Daten / Modus -------------------------------------------------------------------------------
 
 func test_mode_data_valid() -> void:
-	assert_true(_mode != null and not _mode.in_menu())
-	assert_true(not _mode.supports_bots())
+	assert_true(_mode != null and _mode.in_menu())   # seit H2 mit Darstellung im Menue
+	assert_true(_mode.supports_coop(), "Koop ab H3")
 	assert_eq(_mode.data_error(_rules, _shop), "")
 	for k in _mode.rules_required_keys():
 		assert_true(_rules.has(k), k)
@@ -43,8 +43,8 @@ func test_mode_data_valid() -> void:
 	assert_ne(_mode.content_hash(_rules, _shop), maul.content_hash(maul.load_rules(), maul.load_shop()))
 	assert_eq(_mode.command_type_names(), ["hero_buy_unit", "hero_cast", "hero_learn", "hero_move", "hero_upgrade"] as Array[String])
 
-func test_menu_skips_modes_without_ui() -> void:
-	for id in ["maul", "versus", "rogue"]:
+func test_menu_shows_all_modes() -> void:
+	for id in ["maul", "versus", "rogue", "hero_lines"]:
 		assert_true(ModeRegistry.get_mode(id).in_menu(), id)
 
 func test_data_validation_rejects_broken_data() -> void:

@@ -47,9 +47,9 @@
 ## Hero Line Wars (ADR-0026, `docs/design/HERO_LINE_WARS_VORSCHLAEGE.md`)
 | Phase | Inhalt | Stand |
 |---|---|---|
-| H1 | Sim headless (`sim_hero/`, `HeroMode`, Daten `data/hero/`, Tests `tests/hero/`) | umgesetzt, kein Menüpunkt |
-| H2 | UI/Heldensteuerung (View, HUD, Menüeintrag) | offen |
-| H3 | Teams + Netz/Lobby, Heldenwahl | offen |
+| H1 | Sim headless (`sim_hero/`, `HeroMode`, Daten `data/hero/`, Tests `tests/hero/`) | umgesetzt |
+| H2 | UI/Heldensteuerung (View, HUD, Menüeintrag, Solo gegen Computergegner) | umgesetzt (Solo, kein Koop/Lobby) |
+| H3 | Teams + Netz/Lobby, Heldenwahl, Sim-Bots (`HeroBot`) | umgesetzt (Loopback-Tests; echter 2-Browser-Test offen) |
 | H4 | Bots | offen |
 | H5 | Balancing/Fähigkeiten, bis 3 Teams messen | offen |
 

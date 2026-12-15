@@ -31,7 +31,11 @@ var eliminated_teams: Array[int] = [] ## Teams in der Reihenfolge des Ausscheide
 var units: Array[HeroUnit] = []
 var queues: Array = []                ## je Lane-Besitzer (Position) flache Liste [Typ-Index, Absender, ...]
 var spawn_cd: Array[int] = []
+var bots: Array[int] = []             ## computergesteuerte Spieler (aufsteigend, Teilmenge von `players`); spielt `HeroBot` in der Sim
+var bot_rounds: Array[int] = []       ## je Position: Entscheidungsrunden des Bots (Zustand von `HeroBot`, im Hash/Snapshot)
 var next_unit_id := 1
+var _team_of: Array[int] = []         ## je Position: Team-Index (`assign_teams`)
+var _lane_of: Array[int] = []         ## je Position: Lane (Reihenfolge im Team)
 var _pending: Dictionary = {}
 var _initial_teams := 0
 
@@ -154,8 +158,31 @@ func setup(p_rules: Dictionary, p_shop: Dictionary = {}) -> bool:
 	_init_players(ids)
 	return true
 
-func _init_players(ids: Array) -> void:
+## Teamzuordnung je Position von `ids`: Menschen zuerst, dann Bots (jeweils nach id), in aufeinanderfolgenden Teams; mindestens
+## 2 Teams (soweit Spieler da sind), so gleichmaessig wie moeglich, hoechstens `p_team_size` je Team. Ergebnis ausgerichtet an `ids`.
+static func assign_teams(ids: Array, p_bots: Array, p_team_size: int, max_teams: int) -> Array[int]:
+	var order: Array = []
+	var bot_part: Array = []
+	for p in ids:
+		(bot_part if p_bots.has(p) else order).append(p)
+	order.sort()
+	bot_part.sort()
+	order.append_array(bot_part)
+	var n := order.size()
+	var out: Array[int] = []
+	out.resize(n)
+	if n == 0:
+		return out
+	var t := clampi(maxi(2, (n + p_team_size - 1) / p_team_size), 1, maxi(max_teams, 1))
+	var per := (n + t - 1) / t
+	for pos in n:
+		out[ids.find(order[pos])] = pos / per
+	return out
+
+func _init_players(ids: Array, p_bots: Array = []) -> void:
 	players.clear()
+	bots.clear()
+	bot_rounds.clear()
 	golds.clear()
 	income_bonus.clear()
 	upgrades.clear()
@@ -168,6 +195,19 @@ func _init_players(ids: Array) -> void:
 	eliminated_teams.clear()
 	for p in ids:
 		players.append(p)
+	for p in p_bots:
+		if players.has(p) and not bots.has(p):
+			bots.append(p)
+	bots.sort()
+	_team_of = HeroWorld.assign_teams(players, bots, team_size, int(rules["max_teams"]))
+	_lane_of.clear()
+	for pos in players.size():
+		var k := 0
+		for q in pos:
+			if _team_of[q] == _team_of[pos]:
+				k += 1
+		_lane_of.append(k % map.lane_count())
+		bot_rounds.append(0)
 	for i in players.size():
 		golds.append(int(rules["start_gold"]))
 		income_bonus.append(0)
@@ -208,6 +248,23 @@ func set_roster(ids: Array) -> void:
 		return
 	_init_players(keep)
 
+## Computerspieler festlegen (vor Tick 0, Teilmenge des Rosters): sie spielen in der Sim (`HeroBot`), nie ueber Commands.
+## Menschen bilden zuerst Teams, Bots fuellen auf (`assign_teams`); Heldenwahl bleibt erhalten.
+func set_bots(ids: Array) -> void:
+	if tick != 0 or rules.is_empty():
+		return
+	var keep: Array = []
+	for p in ids:
+		if p is int and players.has(p) and not keep.has(p):
+			keep.append(p)
+	var picks: Array[int] = []
+	for h in heroes:
+		picks.append(h.def_idx)
+	var old := players.duplicate()
+	_init_players(old, keep)
+	for pos in players.size():
+		heroes[pos] = _new_hero(pos, picks[pos])
+
 ## Heldenwahl je Spieler (`facs[i]` = Helden-id zu `ids[i]`), vor Tick 0.
 func set_factions(ids: Array, facs: Array) -> bool:
 	if tick != 0 or ids.size() != facs.size():
@@ -223,17 +280,20 @@ func set_factions(ids: Array, facs: Array) -> bool:
 # --- Abfragen ------------------------------------------------------------------------------------
 
 func team_count() -> int:
-	return (players.size() + team_size - 1) / team_size
+	return (_team_of.max() + 1) if not _team_of.is_empty() else 0
 
 func team_of_pos(pos: int) -> int:
-	return pos / team_size
+	return _team_of[pos]
+
+func is_bot(player: int) -> bool:
+	return bots.has(player)
 
 func team_of(player: int) -> int:
 	var i := players.find(player)
-	return i / team_size if i >= 0 else -1
+	return _team_of[i] if i >= 0 else -1
 
 func lane_of_pos(pos: int) -> int:
-	return (pos % team_size) % map.lane_count()
+	return _lane_of[pos]
 
 func hero_of(player: int) -> HeroActor:
 	var i := players.find(player)
@@ -545,6 +605,7 @@ func step() -> void:
 	_pending.erase(tick)
 	if tick > 0 and tick % int(rules["income_every"]) == 0:
 		_pay_income()
+	_run_bots()
 	_spawn_units()
 	for pos in players.size():
 		if not eliminated_teams.has(team_of_pos(pos)):
@@ -561,6 +622,13 @@ func step() -> void:
 func run(ticks: int) -> void:
 	for i in ticks:
 		step()
+
+## Bots entscheiden reihum alle `HeroBot.THINK_EVERY` Ticks (versetzt nach Position), nach den Commands des Ticks.
+func _run_bots() -> void:
+	for p in bots:
+		var pos := players.find(p)
+		if (tick + pos) % HeroBot.THINK_EVERY == 0 and not eliminated_teams.has(team_of_pos(pos)):
+			HeroBot.decide(self, pos)
 
 func _pay_income() -> void:
 	for pos in players.size():
@@ -732,10 +800,11 @@ func _step_unit(u: HeroUnit) -> void:
 	if u.stun_until > tick:
 		return
 	var rg := int(d["range"])
-	var first := u.team * team_size
 	var best := -1
 	var best_d := rg * rg + 1
-	for pos in range(first, mini(first + team_size, players.size())):
+	for pos in players.size():
+		if _team_of[pos] != u.team:
+			continue
 		var h := heroes[pos]
 		if h.alive and not hero_invulnerable(pos):
 			var d2 := HeroMath.dist2(h.x, h.y, u.x, u.y)
@@ -785,6 +854,8 @@ func state_hash() -> int:
 	var h := StateHash.new()
 	h.add_all([tick, run_seed, players.size(), next_unit_id, _initial_teams])
 	h.add_all(players)
+	h.add_all(bots)
+	h.add_all(bot_rounds)
 	h.add_all(golds)
 	h.add_all(income_bonus)
 	for u in upgrades:
@@ -817,7 +888,7 @@ func to_dict() -> Dictionary:
 		up.append(l.duplicate())
 	return {"seed": run_seed, "tick": tick, "players": players.duplicate(), "golds": golds.duplicate(),
 		"income": income_bonus.duplicate(), "upg": up, "lives": team_lives.duplicate(), "elim": eliminated_teams.duplicate(),
-		"next_id": next_unit_id, "heroes": hs, "units": us, "queues": qs, "spawn_cd": spawn_cd.duplicate()}
+		"next_id": next_unit_id, "bots": bots.duplicate(), "bot_rounds": bot_rounds.duplicate(), "heroes": hs, "units": us, "queues": qs, "spawn_cd": spawn_cd.duplicate()}
 
 static func _all_ints(a, n: int, lo: int, hi: int) -> bool:
 	if not (a is Array and a.size() == n):
@@ -845,10 +916,22 @@ static func from_dict(d: Dictionary, p_rules: Dictionary, p_shop: Dictionary) ->
 	var w := HeroWorld.new(d["seed"])
 	if not w.setup(p_rules, p_shop):
 		return _bad(4)
-	if pl.size() > w.team_size * int(p_rules["max_teams"]):
+	if pl.size() > mini(MAX_PLAYERS, w.team_size * int(p_rules["max_teams"])):
 		return _bad(5)
-	w._init_players(pl)
+	var bl = d.get("bots")
+	if not (bl is Array and bl.size() <= pl.size() and _all_ints(bl, bl.size(), 0, 63)):
+		return _bad(22)
+	for i in bl.size():
+		if not pl.has(bl[i]) or (i > 0 and bl[i] <= bl[i - 1]):
+			return _bad(23)
+	w._init_players(pl, bl)
 	var n: int = pl.size()
+	if not _all_ints(d.get("bot_rounds"), n, 0, BIG):
+		return _bad(24)
+	for i in n:
+		w.bot_rounds[i] = d["bot_rounds"][i]
+		if d["bot_rounds"][i] != 0 and not bl.has(pl[i]):
+			return _bad(25)
 	var nt: int = w.team_count()
 	if not (_all_ints(d.get("golds"), n, 0, BIG) and _all_ints(d.get("income"), n, 0, BIG) and _all_ints(d.get("spawn_cd"), n, 0, 1000000) \
 			and _all_ints(d.get("lives"), nt, 0, int(p_rules["team_lives"]))):

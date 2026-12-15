@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless-Runner: `godot --headless --path game -s tests/run_tests.gd`
 ## Findet tests/test_*.gd (auch in Unterordnern), führt alle `test_*`-Methoden aus.
 ## Exit-Code 1 bei Fehlern.
-## `-- --mode=rogue|maul|all` (Standard all): Suites aus tests/rogue bzw. tests/maul nur fuer den Modus;
+## `-- --mode=rogue|maul|hero|all` (Standard all): Suites aus tests/rogue, tests/maul (+ tests/versus) bzw. tests/hero nur fuer den Modus;
 ## tests/core, tests/net, tests/common und die Wurzel laufen immer.
 
 func _init() -> void:
@@ -11,8 +11,8 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--mode="):
 			mode = a.substr(7)
-	if not mode in ["all", "rogue", "maul"]:
-		print("Unbekannter --mode: %s (rogue|maul|all)" % mode)
+	if not mode in ["all", "rogue", "maul", "hero"]:
+		print("Unbekannter --mode: %s (rogue|maul|hero|all)" % mode)
 		quit(2)
 		return
 	_collect("res://tests", files)
@@ -64,9 +64,9 @@ func _collect(dir_path: String, out: Array[String]) -> void:
 func _in_mode(path: String, mode: String) -> bool:
 	if mode == "all":
 		return true
-	if path.begins_with("res://tests/versus/") or path.begins_with("res://tests/hero/"):   # Versus baut auf der Maul-Sim, Hero ist klein: laufen mit dem Maul-Job
+	if path.begins_with("res://tests/versus/"):   # Versus baut auf der Maul-Sim: laeuft mit dem Maul-Job
 		return mode == "maul"
-	for m in ["rogue", "maul"]:
+	for m in ["rogue", "maul", "hero"]:
 		if path.begins_with("res://tests/%s/" % m):
 			return m == mode
 	return true

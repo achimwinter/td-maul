@@ -13,6 +13,26 @@ var data_dir := ""       ## res://-Verzeichnis mit rules.json und shop/
 func in_menu() -> bool:
 	return true
 
+## Gibt es Koop (Lobby/Netz) fuer diesen Modus? 
+func supports_coop() -> bool:
+	return true
+
+## Gibt es ein Tutorial? (Menuepunkt "Tutorial")
+func has_tutorial() -> bool:
+	return true
+
+## Maximale Zahl Computergegner im Solo-Menue (Reihe 1..n).
+func solo_bots_max() -> int:
+	return 3
+
+## Regel-Overrides fuer das Solo-Spiel mit `bots` Computergegnern (z.B. Teamgroesse); Standard keine.
+func solo_rules(_bots: int) -> Dictionary:
+	return {}
+
+## Ueberschrift der Auswahlreihe im Menue (i18n-Schluessel): Fraktion, bei Hero der Held.
+func faction_caption() -> String:
+	return "Fraktion"
+
 ## Command-Typen dieses Modus (Scripts); fuer Registry und Wire-Roundtrip-Test.
 func command_catalog() -> Array[GDScript]:
 	return []
@@ -31,6 +51,14 @@ func bot_level_default(_rules: Dictionary) -> String:
 
 func bot_level_valid(rules: Dictionary, level) -> bool:
 	return level is String and level in bot_level_options(rules)
+
+## Mindestzahl Teilnehmer (Menschen + Bots), damit der Host starten darf (Standard 1; Teammodi 2).
+func min_participants() -> int:
+	return 1
+
+## Kurzer Lobby-Hinweis (z.B. Teamaufteilung) zu `humans` Menschen und `bots` Bots; "" = keiner.
+func lobby_hint(_humans: int, _bots: int, _rules: Dictionary) -> String:
+	return ""
 
 ## Computerspieler im Solo-Spiel (Standard 0).
 func solo_bots() -> int:
