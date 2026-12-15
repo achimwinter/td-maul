@@ -1,7 +1,8 @@
 class_name HeroMode
 extends GameMode
 ## Hero Line Wars (CORE_IDEA_HERO_LINE_WARS.md, ADR-0026): Teams, je Spieler eine Lane und ein Held, Einheiten nur senden.
-## H1: nur die Sim (headless), noch keine Darstellung/kein Menuepunkt (`in_menu` false, kein Controller).
+## H2: Solo mit Darstellung, HUD und Heldensteuerung (`ui_hero/`, `view_hero/`); Gegner sind Computerspieler aus
+## `HeroSoloBot` (UI-Seite, sendet Commands), kein Koop/Lobby bis H3.
 ## Daten: `data/hero/rules.json` + `data/hero/shop/` (Helden, Einheiten, Upgrades; kind-Feld). "Fraktion" = Heldenwahl.
 
 func _init() -> void:
@@ -10,8 +11,36 @@ func _init() -> void:
 	subtitle_key = "Team gegen Team: Steuere deinen Helden, sende Einheiten und halte deine Basis."
 	data_dir = "res://data/hero"
 
-func in_menu() -> bool:
+func supports_coop() -> bool:
+	return false   # Lobby/Netz folgen in H3
+
+func has_tutorial() -> bool:
 	return false
+
+func supports_bots() -> bool:
+	return true    # Solo-Gegner (Menue: 1 oder 2); die Sim kennt keine Bots, `HeroSoloBot` spielt sie
+
+func solo_bots() -> int:
+	return 1
+
+func solo_bots_max() -> int:
+	return 2
+
+## Solo: jeder spielt fuer sich (ein Team je Spieler, eine Lane): 1 Gegner = 1 gegen 1, 2 Gegner = 3 Teams.
+func solo_rules(bots: int) -> Dictionary:
+	return {"players": 1 + bots, "team_size": 1}
+
+func faction_caption() -> String:
+	return "Held"
+
+func create_controller() -> ModeController:
+	return (load("res://scripts/ui_hero/hero_controller.gd") as GDScript).new() as ModeController
+
+## Abgelehnte Aktionen des lokalen Spielers: `reason` = "<was>:<grund>" (z.B. "cast:mana"); die Zelle ist ohne Bedeutung.
+func rejection_of(ev: Dictionary, local_player: int) -> Dictionary:
+	if ev.get("type") == "rejected" and ev.get("player") == local_player:
+		return {"reason": "%s:%s" % [ev["what"], ev["reason"]], "cell": Vector2i.ZERO}
+	return {}
 
 func command_catalog() -> Array[GDScript]:
 	return HeroCommandCatalog.scripts()
@@ -28,7 +57,7 @@ func world_from_dict(d: Dictionary, rules: Dictionary, shop: Dictionary) -> SimB
 func data_error(rules: Dictionary, shop: Dictionary) -> String:
 	return HeroWorld.data_error(rules, shop)
 
-## Helden als waehlbare "Fraktionen" (Name/Text sind deutsche Klartexte bis zur UI in H2).
+## Helden als waehlbare "Fraktionen" (name/text sind i18n-Schluessel, siehe translations.csv).
 func faction_options(_rules: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var shop := load_shop()

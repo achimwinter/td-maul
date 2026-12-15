@@ -125,7 +125,7 @@ func _build_factions(parent: Control) -> void:
 	_faction_box.visible = not opts.is_empty()
 	if opts.is_empty():
 		return
-	var cap := _label(tr("Fraktion"), 14)
+	var cap := _label(tr(Game.current_mode().faction_caption()), 14)
 	cap.theme_type_variation = "Hint"
 	_faction_box.add_child(cap)
 	var row := HBoxContainer.new()
@@ -180,7 +180,7 @@ func _update_faction_info() -> void:
 				if f["id"] == sel:
 					for tid in f["pool"]:
 						names.append(tr(_shop[tid]["name"]))
-			_faction_info.text = "%s\n%s" % [tr(o["text"]), tr("Türme: %s") % ", ".join(names)]
+			_faction_info.text = "%s\n%s" % [tr(o["text"]), tr("Türme: %s") % ", ".join(names)] if not names.is_empty() else tr(o["text"])
 
 ## Lobby: Fraktion je Spieler (Host und Clients sehen dieselbe Liste).
 func _refresh_factions() -> void:
@@ -208,9 +208,11 @@ func _build_menu(parent: Control) -> void:
 	_menu_box.add_child(_mode_row())
 	_menu_box.add_child(_solo_bots_row())
 	_menu_box.add_child(_button(tr("Solo"), func(): solo_chosen.emit()))
-	_menu_box.add_child(_button(tr("Koop hosten"), func(): _open(true)))
-	_menu_box.add_child(_button(tr("Koop beitreten"), func(): _open(false)))
-	_menu_box.add_child(_button(tr("Tutorial"), func(): tutorial_requested.emit()))
+	if Game.current_mode().supports_coop():
+		_menu_box.add_child(_button(tr("Koop hosten"), func(): _open(true)))
+		_menu_box.add_child(_button(tr("Koop beitreten"), func(): _open(false)))
+	if Game.current_mode().has_tutorial():
+		_menu_box.add_child(_button(tr("Tutorial"), func(): tutorial_requested.emit()))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	var opt := _button(tr("Optionen"), func(): options_requested.emit())
@@ -236,7 +238,7 @@ func _solo_bots_row() -> Control:
 	row.add_theme_constant_override("separation", 8)
 	var group := ButtonGroup.new()
 	var sel := selected_bots()
-	for n in [1, 2, 3]:
+	for n in range(1, mode.solo_bots_max() + 1):
 		var b := Button.new()
 		b.text = str(n)
 		b.toggle_mode = true
@@ -286,7 +288,8 @@ func bot_level_name(level: String) -> String:
 ## Gewaehlte Zahl Computergegner im Solo-Spiel (Standard: `solo_bots()` des Modus).
 func selected_bots() -> int:
 	var saved = UiPrefs.get_value("solo_bots")
-	return clampi(int(saved), 1, 3) if saved is int or saved is float else clampi(Game.current_mode().solo_bots(), 1, 3)
+	var hi: int = Game.current_mode().solo_bots_max()
+	return clampi(int(saved), 1, hi) if (saved is int or saved is float) and int(saved) > 0 else clampi(Game.current_mode().solo_bots(), 1, hi)
 
 ## Moduswahl: je registriertem Modus ein Umschalt-Knopf (Maul/Rogue), der aktive ist gedrueckt.
 func _mode_row() -> Control:
