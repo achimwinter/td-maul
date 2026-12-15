@@ -41,14 +41,15 @@ func start(seed_value: int, rules_override: Dictionary = {}, faction := "", bot_
 		_shop = mode.load_shop()
 		_data_mode = mode.id
 	var world := mode.create_world(seed_value)
+	var nbots := mini(maxi(bot_count if bot_count >= 0 else mode.solo_bots(), 0), mode.solo_bots_max()) if mode.supports_bots() else 0
 	var r := _rules.duplicate(true)
+	r.merge(mode.solo_rules(nbots), true)
 	r.merge(rules_override, true)
 	if not world.setup(r, _shop):
 		sim = null
 		tick_source = null
 		return false
 	# Solo: ein Spieler (Slot 0), optional Computerspieler (Modi mit Bots, Standard `mode.solo_bots()`)
-	var nbots := mini(maxi(bot_count if bot_count >= 0 else mode.solo_bots(), 0), 3) if mode.supports_bots() else 0
 	var everyone: Array = [0]
 	var bots: Array = []
 	for i in nbots:

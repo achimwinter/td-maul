@@ -13,7 +13,7 @@ const DEFAULTS := {
 }
 const MODE_DEFAULTS := {
 	"tutorial_done": false,
-	"solo_bots": 2,   ## Computergegner im Solo-Spiel (Modi mit Bots, Versus)
+	"solo_bots": 0,   ## Computergegner im Solo-Spiel (Modi mit Bots); 0 = Standard des Modus (`GameMode.solo_bots()`)
 	"bot_level": "",   ## Bot-Stufe im Solo-Spiel ("" = Standard der Regeldaten)
 	"faction": "",   ## zuletzt gewaehlte Fraktion ("" = Standard, erste Fraktion des Modus)
 }

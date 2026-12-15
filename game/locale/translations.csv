@@ -574,3 +574,144 @@ Du bist ausgeschieden – du schaust zu,Du bist ausgeschieden – du schaust zu,
 Du schaust zu: %s,Du schaust zu: %s,You are watching: %s
 Hero Line Wars,Hero Line Wars,Hero Line Wars
 "Team gegen Team: Steuere deinen Helden, sende Einheiten und halte deine Basis.","Team gegen Team: Steuere deinen Helden, sende Einheiten und halte deine Basis.","Team vs team: control your hero, send units and defend your base."
+"Hero Line Wars: Jeder Spieler hat eine Lane und einen Helden, den du direkt steuerst. Es gibt keine Türme. Du verteidigst deine Basis mit deinem Helden und schickst Einheiten über die Lane der Gegner. Gesendete Einheiten kosten Gold und erhöhen dauerhaft dein Einkommen; Kopfgeld und Erfahrung bekommt der Held, der sie besiegt. Mit Gold kaufst du außerdem Verbesserungen für Held, Einheiten und Einkommen. Erreicht eine Einheit die Basis, verliert das Team Leben; bei 0 scheidet es aus. Gewonnen hat das letzte Team. Fällt dein Held, wird er nach einer Wartezeit an seinem Startpunkt wiederbelebt. Im Solo-Spiel spielen Computergegner die anderen Teams.","Hero Line Wars: Jeder Spieler hat eine Lane und einen Helden, den du direkt steuerst. Es gibt keine Türme. Du verteidigst deine Basis mit deinem Helden und schickst Einheiten über die Lane der Gegner. Gesendete Einheiten kosten Gold und erhöhen dauerhaft dein Einkommen; Kopfgeld und Erfahrung bekommt der Held, der sie besiegt. Mit Gold kaufst du außerdem Verbesserungen für Held, Einheiten und Einkommen. Erreicht eine Einheit die Basis, verliert das Team Leben; bei 0 scheidet es aus. Gewonnen hat das letzte Team. Fällt dein Held, wird er nach einer Wartezeit an seinem Startpunkt wiederbelebt. Im Solo-Spiel spielen Computergegner die anderen Teams.","Hero Line Wars: every player has a lane and a hero that you control directly. There are no towers. You defend your base with your hero and send units down the enemy lanes. Sent units cost gold and permanently raise your income; the hero who defeats them gets the bounty and experience. Gold also buys upgrades for your hero, your units and your income. When a unit reaches the base, the team loses lives; at 0 it is out. The last team standing wins. If your hero falls, it is revived at its start point after a delay. In solo games computer opponents play the other teams."
+"Steuerung
+Linksklick oder Rechtsklick auf deine Zone: Held läuft dorthin · 1-4: Fähigkeit einsetzen (Zielfähigkeit: danach Ziel anklicken, Rechtsklick/Esc bricht ab) · Umschalt+1-4: Fertigkeitspunkt einsetzen
+B: Einheiten- und Verbesserungsleiste ein/aus · H: Kamera auf deinen Helden · F: Kamera auf deine Zone/ganze Karte · Leertaste: Pause (nur Solo)
+Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
+Touch: Antippen = Held bewegen oder Ziel setzen, ein Finger ziehen = verschieben, zwei Finger = Zoom","Steuerung
+Linksklick oder Rechtsklick auf deine Zone: Held läuft dorthin · 1-4: Fähigkeit einsetzen (Zielfähigkeit: danach Ziel anklicken, Rechtsklick/Esc bricht ab) · Umschalt+1-4: Fertigkeitspunkt einsetzen
+B: Einheiten- und Verbesserungsleiste ein/aus · H: Kamera auf deinen Helden · F: Kamera auf deine Zone/ganze Karte · Leertaste: Pause (nur Solo)
+Mausrad: Zoom · Mittlere Maustaste oder WASD/Pfeiltasten: Karte verschieben
+Touch: Antippen = Held bewegen oder Ziel setzen, ein Finger ziehen = verschieben, zwei Finger = Zoom","Controls
+Left or right click in your zone: hero walks there · 1-4: use ability (targeted ability: then click the target, right click/Esc cancels) · Shift+1-4: spend a skill point
+B: show/hide the units and upgrades bar · H: camera on your hero · F: camera on your zone/whole map · Space: pause (solo only)
+Mouse wheel: zoom · Middle mouse button or WASD/arrow keys: move the map
+Touch: tap = move hero or set target, drag with one finger = move, two fingers = zoom"
+Dein Held ist gefallen,Dein Held ist gefallen,Your hero has fallen
+Ziel zu weit entfernt,Ziel zu weit entfernt,Target is too far away
+Ziel:,Ziel:,Target:
+nächste Zahlung in %d s,nächste Zahlung in %d s,next payment in %d s
+Fertigkeitspunkt einsetzen (Umschalt+%d),Fertigkeitspunkt einsetzen (Umschalt+%d),Spend a skill point (Shift+%d)
+Ziel anklicken · Rechtsklick/Esc: abbrechen,Ziel anklicken · Rechtsklick/Esc: abbrechen,Click a target · Right click/Esc: cancel
+Klick: Held bewegen · 1-4: Fähigkeiten · Umschalt+1-4: lernen · B: Einheiten · H: Held zeigen,Klick: Held bewegen · 1-4: Fähigkeiten · Umschalt+1-4: lernen · B: Einheiten · H: Held zeigen,Click: move hero · 1-4: abilities · Shift+1-4: learn · B: units · H: show hero
+Zu wenig Gold,Zu wenig Gold,Not enough gold
++%d alle %d s,+%d alle %d s,+%d every %d s
+Dein Team,Dein Team,Your team
+Team %d,Team %d,Team %d
+ausgeschieden,ausgeschieden,eliminated
+EP %d / %d,EP %d / %d,XP %d / %d
+Höchststufe,Höchststufe,Max level
+Gefallen – Wiederbelebung in %d s,Gefallen – Wiederbelebung in %d s,Fallen – revival in %d s
+Fertigkeitspunkte: %d,Fertigkeitspunkte: %d,Skill points: %d
+Noch nicht gelernt,Noch nicht gelernt,Not learned yet
+Passiv,Passiv,Passive
+Gefallen,Gefallen,Fallen
+Abklingzeit: %d s,Abklingzeit: %d s,Cooldown: %d s
+Zu wenig Mana,Zu wenig Mana,Not enough mana
+Rang %d/%d,Rang %d/%d,Rank %d/%d
+%d Mana,%d Mana,%d mana
+Lernen,Lernen,Learn
+Mana %d · Abklingzeit %d s,Mana %d · Abklingzeit %d s,Mana %d · Cooldown %d s
+Reichweite %s · Radius %s,Reichweite %s · Radius %s,Range %s · Radius %s
+Radius %s,Radius %s,Radius %s
+Schaden %d,Schaden %d,Damage %d
+Heilung %d,Heilung %d,Healing %d
+Dauer %d s,Dauer %d s,Duration %d s
+Betäubung %d s,Betäubung %d s,Stun %d s
+Verlangsamung %d %%,Verlangsamung %d %%,Slow %d %%
+Nächster Rang ab Stufe %d,Nächster Rang ab Stufe %d,Next rank at level %d
+(erreicht),(erreicht),(reached)
+Ausgeschieden,Ausgeschieden,Eliminated
+Kein Ziel,Kein Ziel,No target
+Warteschlange voll,Warteschlange voll,Queue full
+%d Gold,%d Gold,%d gold
+Einkommen +%d · Leben %d · Schaden %d,Einkommen +%d · Leben %d · Schaden %d,Income +%d · Life %d · Damage %d
+Kosten %d Gold,Kosten %d Gold,Cost %d gold
+Einkommen +%d dauerhaft,Einkommen +%d dauerhaft,Income +%d permanently
+Leben %d · Schaden %d · Rüstung %d,Leben %d · Schaden %d · Rüstung %d,Life %d · Damage %d · Armor %d
+Reichweite %s · Tempo %d,Reichweite %s · Tempo %d,Range %s · Speed %d
+Kostet bei Ankunft in der Basis %d Leben,Kostet bei Ankunft in der Basis %d Leben,Costs %d lives on reaching the base
+Kopfgeld %d Gold · %d EP für den Töter,Kopfgeld %d Gold · %d EP für den Töter,Bounty %d gold · %d XP for the killer
+Held: Schaden +%d,Held: Schaden +%d,Hero: damage +%d
+Held: Rüstung +%d,Held: Rüstung +%d,Hero: armor +%d
+Held: Leben +%d,Held: Leben +%d,Hero: life +%d
+Einheiten: Leben +%d %%,Einheiten: Leben +%d %%,Units: life +%d %%
+Einheiten: Schaden +%d %%,Einheiten: Schaden +%d %%,Units: damage +%d %%
+Einheiten: Rüstung +%d,Einheiten: Rüstung +%d,Units: armor +%d
+Einkommen +%d,Einkommen +%d,Income +%d
+Höchste Stufe,Höchste Stufe,Max level reached
+Stufe %d/%d,Stufe %d/%d,Level %d/%d
+Sieg!,Sieg!,Victory!
+Niederlage,Niederlage,Defeat
+Held Stufe %d · %d Einheiten besiegt · Zeit %d:%02d,Held Stufe %d · %d Einheiten besiegt · Zeit %d:%02d,Hero level %d · %d units defeated · time %d:%02d
+Fähigkeit lädt noch,Fähigkeit lädt noch,Ability is still recharging
+Fähigkeit noch nicht gelernt,Fähigkeit noch nicht gelernt,Ability not learned yet
+Passive Fähigkeit,Passive Fähigkeit,Passive ability
+Keine Fertigkeitspunkte,Keine Fertigkeitspunkte,No skill points
+Heldenstufe zu niedrig,Heldenstufe zu niedrig,Hero level too low
+Höchster Rang erreicht,Höchster Rang erreicht,Highest rank reached
+Warteschlange des Ziels ist voll,Warteschlange des Ziels ist voll,The target's queue is full
+Kein gültiges Ziel,Kein gültiges Ziel,No valid target
+Höchste Stufe erreicht,Höchste Stufe erreicht,Highest level reached
+Dein Team ist ausgeschieden,Dein Team ist ausgeschieden,Your team is eliminated
+Stufe %d!,Stufe %d!,Level %d!
+Basis,Basis,Base
+Einheiten (B),Einheiten (B),Units (B)
+Einheiten senden und Verbesserungen kaufen (B),Einheiten senden und Verbesserungen kaufen (B),Send units and buy upgrades (B)
+Einheiten,Einheiten,Units
+Verbesserungen,Verbesserungen,Upgrades
+Frostmagier,Frostmagier,Frost Mage
+"Fernkämpfer: bremst und zerstört Gegnergruppen, wenig Leben.","Fernkämpfer: bremst und zerstört Gegnergruppen, wenig Leben.","Ranged: slows and destroys groups of enemies, low life."
+Eissplitter,Eissplitter,Ice Shards
+Schaden und Verlangsamung im Zielgebiet.,Schaden und Verlangsamung im Zielgebiet.,Damage and slow in the target area.
+Frostnova,Frostnova,Frost Nova
+Schaden und Verlangsamung rund um den Helden.,Schaden und Verlangsamung rund um den Helden.,Damage and slow around the hero.
+Brillanz,Brillanz,Brilliance
+Schnellere Manaregeneration.,Schnellere Manaregeneration.,Faster mana regeneration.
+Blizzard,Blizzard,Blizzard
+Schwerer Schaden und starke Verlangsamung im großen Gebiet.,Schwerer Schaden und starke Verlangsamung im großen Gebiet.,Heavy damage and strong slow in a large area.
+Klingentänzer,Klingentänzer,Blade Dancer
+"Schneller Nahkämpfer: Flächenschaden, kritische Treffer, hohes Angriffstempo.","Schneller Nahkämpfer: Flächenschaden, kritische Treffer, hohes Angriffstempo.","Fast melee fighter: area damage, critical hits, high attack speed."
+Wirbelwind,Wirbelwind,Whirlwind
+Schaden rund um den Helden.,Schaden rund um den Helden.,Damage around the hero.
+Kritischer Schlag,Kritischer Schlag,Critical Strike
+Jeder n-te Angriff trifft mehrfach.,Jeder n-te Angriff trifft mehrfach.,Every nth attack hits several times.
+Klingentanz,Klingentanz,Blade Dance
+Mehr Angriffstempo.,Mehr Angriffstempo.,More attack speed.
+Schwertsturm,Schwertsturm,Sword Storm
+Großer Flächenschaden um den Helden.,Großer Flächenschaden um den Helden.,Heavy area damage around the hero.
+Lichtwächter,Lichtwächter,Light Warden
+"Zäher Nahkämpfer: heilt sich, betäubt Gegnergruppen, wird kurz unverwundbar.","Zäher Nahkämpfer: heilt sich, betäubt Gegnergruppen, wird kurz unverwundbar.","Tough melee fighter: heals itself, stuns groups of enemies, briefly becomes invulnerable."
+Heiliges Licht,Heiliges Licht,Holy Light
+Heilt den Helden.,Heilt den Helden.,Heals the hero.
+Hammer des Zorns,Hammer des Zorns,Hammer of Wrath
+Schaden und Betäubung im Zielgebiet.,Schaden und Betäubung im Zielgebiet.,Damage and stun in the target area.
+Aura der Hingabe,Aura der Hingabe,Devotion Aura
+Mehr Rüstung und Regeneration.,Mehr Rüstung und Regeneration.,More armor and regeneration.
+Göttlicher Schild,Göttlicher Schild,Divine Shield
+Unverwundbar für kurze Zeit.,Unverwundbar für kurze Zeit.,Invulnerable for a short time.
+Waldläuferin,Waldläuferin,Ranger
+"Fernkämpferin: schnelle Schüsse, Lebensraub, Flächen-Pfeilhagel.","Fernkämpferin: schnelle Schüsse, Lebensraub, Flächen-Pfeilhagel.","Ranged fighter: fast shots, life steal, area arrow volley."
+Pfeilhagel,Pfeilhagel,Arrow Rain
+Schaden im Zielgebiet.,Schaden im Zielgebiet.,Damage in the target area.
+Schnellfeuer,Schnellfeuer,Rapid Fire
+Naturkraft,Naturkraft,Nature Power
+Lebensraub bei Angriffen.,Lebensraub bei Angriffen.,Life steal on attacks.
+Großer Schaden und Betäubung im Zielgebiet.,Großer Schaden und Betäubung im Zielgebiet.,Heavy damage and stun in the target area.
+Bogenschütze,Bogenschütze,Archer
+Belagerungsgolem,Belagerungsgolem,Siege Golem
+Ritter,Ritter,Knight
+Magier,Magier,Mage
+Späher,Späher,Scout
+Soldat,Soldat,Soldier
+Titan,Titan,Titan
+Wyvern,Wyvern,Wyvern
+Rüstungsschmiede,Rüstungsschmiede,Armor Smith
+Waffenschmiede,Waffenschmiede,Weapon Smith
+Heldenvitalität,Heldenvitalität,Hero Vitality
+Handelskontor,Handelskontor,Trading Post
+Schwere Rüstung,Schwere Rüstung,Heavy Armor
+Geschärfte Waffen,Geschärfte Waffen,Sharpened Weapons
+Gepanzerte Truppen,Gepanzerte Truppen,Armored Troops
+Held,Held,Hero

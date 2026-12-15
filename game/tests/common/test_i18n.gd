@@ -64,7 +64,7 @@ func test_no_orphan_csv_keys() -> void:
 	for path in files:
 		corpus += FileAccess.get_file_as_string(path)
 	var fs: Array[String] = []
-	for m in ["maul", "rogue"]:
+	for m in ["maul", "rogue", "hero"]:
 		fs.append("res://data/%s/rules.json" % m)
 		for n in DirAccess.get_files_at("res://data/%s/shop" % m):
 			if n.ends_with(".json"):
@@ -87,7 +87,7 @@ func _walk_texts(o, rows: Dictionary, src: String) -> void:
 
 func test_data_texts_have_keys() -> void:
 	var rows := _rows()
-	for m in ["maul", "rogue"]:
+	for m in ["maul", "rogue", "hero"]:
 		_walk_texts(Registry.load_json("res://data/%s/rules.json" % m), rows, "rules")
 		_walk_texts(Registry.load_dir("res://data/%s/shop" % m), rows, "shop")
 
