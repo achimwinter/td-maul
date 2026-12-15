@@ -1,0 +1,17 @@
+{
+ "id": "golem",
+ "kind": "unit",
+ "order": 6,
+ "name": "Belagerungsgolem",
+ "cost": 180,
+ "hp": 900,
+ "damage": 40,
+ "attack_cd": 30,
+ "speed": 10,
+ "armor": 4,
+ "range": 100,
+ "leak": 4,
+ "income": 14,
+ "bounty": 35,
+ "xp": 50
+}

@@ -1,0 +1,147 @@
+{
+ "id": "archmage",
+ "name": "Frostmagier",
+ "text": "Fernkämpfer: bremst und zerstört Gegnergruppen, wenig Leben.",
+ "hp": 480,
+ "hp_per_level": 75,
+ "mana": 260,
+ "mana_per_level": 40,
+ "damage": 18,
+ "damage_per_level": 2,
+ "armor": 0,
+ "range": 550,
+ "speed": 20,
+ "attack_cd": 20,
+ "hp_regen": 1,
+ "mana_regen": 3,
+ "abilities": [
+  {
+   "id": "ice_shard",
+   "name": "Eissplitter",
+   "text": "Schaden und Verlangsamung im Zielgebiet.",
+   "kind": "blast",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "range": 650,
+   "radius": [
+    150,
+    150,
+    150
+   ],
+   "damage": [
+    70,
+    130,
+    200
+   ],
+   "slow_pm": [
+    400,
+    400,
+    400
+   ],
+   "slow_ticks": [
+    60,
+    60,
+    60
+   ],
+   "mana": [
+    30,
+    35,
+    40
+   ],
+   "cooldown": [
+    60,
+    60,
+    60
+   ]
+  },
+  {
+   "id": "frost_nova",
+   "name": "Frostnova",
+   "text": "Schaden und Verlangsamung rund um den Helden.",
+   "kind": "nova",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "radius": [
+    250,
+    250,
+    250
+   ],
+   "damage": [
+    40,
+    80,
+    120
+   ],
+   "slow_pm": [
+    500,
+    500,
+    500
+   ],
+   "slow_ticks": [
+    80,
+    80,
+    80
+   ],
+   "mana": [
+    50,
+    60,
+    70
+   ],
+   "cooldown": [
+    140,
+    140,
+    140
+   ]
+  },
+  {
+   "id": "brilliance",
+   "name": "Brillanz",
+   "text": "Schnellere Manaregeneration.",
+   "kind": "passive",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "mana_regen": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "blizzard",
+   "name": "Blizzard",
+   "text": "Schwerer Schaden und starke Verlangsamung im großen Gebiet.",
+   "kind": "blast",
+   "max_rank": 2,
+   "req_level": 6,
+   "req_step": 3,
+   "range": 700,
+   "radius": [
+    400,
+    400
+   ],
+   "damage": [
+    300,
+    520
+   ],
+   "slow_pm": [
+    600,
+    600
+   ],
+   "slow_ticks": [
+    100,
+    100
+   ],
+   "mana": [
+    180,
+    220
+   ],
+   "cooldown": [
+    1200,
+    1200
+   ]
+  }
+ ],
+ "kind": "hero"
+}

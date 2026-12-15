@@ -1,0 +1,15 @@
+{
+ "id": "up_unit_damage",
+ "kind": "upgrade",
+ "name": "Geschärfte Waffen",
+ "scope": "units",
+ "stat": "damage_pm",
+ "per_level": 100,
+ "costs": [
+  80,
+  160,
+  260,
+  400,
+  600
+ ]
+}

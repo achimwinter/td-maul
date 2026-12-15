@@ -300,6 +300,8 @@ func _mode_row() -> Control:
 	var group := ButtonGroup.new()
 	for id in ModeRegistry.ids():
 		var m := ModeRegistry.get_mode(id)
+		if not m.in_menu():
+			continue
 		var b := Button.new()
 		b.text = tr(m.title_key)
 		b.toggle_mode = true

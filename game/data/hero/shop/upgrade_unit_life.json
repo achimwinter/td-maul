@@ -1,0 +1,15 @@
+{
+ "id": "up_unit_life",
+ "kind": "upgrade",
+ "name": "Gepanzerte Truppen",
+ "scope": "units",
+ "stat": "life_pm",
+ "per_level": 100,
+ "costs": [
+  80,
+  160,
+  260,
+  400,
+  600
+ ]
+}

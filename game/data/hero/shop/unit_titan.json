@@ -1,0 +1,17 @@
+{
+ "id": "titan",
+ "kind": "unit",
+ "order": 7,
+ "name": "Titan",
+ "cost": 400,
+ "hp": 2600,
+ "damage": 90,
+ "attack_cd": 40,
+ "speed": 9,
+ "armor": 8,
+ "range": 150,
+ "leak": 10,
+ "income": 32,
+ "bounty": 80,
+ "xp": 120
+}

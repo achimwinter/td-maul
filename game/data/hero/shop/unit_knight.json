@@ -1,0 +1,17 @@
+{
+ "id": "knight",
+ "kind": "unit",
+ "order": 3,
+ "name": "Ritter",
+ "cost": 70,
+ "hp": 380,
+ "damage": 14,
+ "attack_cd": 24,
+ "speed": 12,
+ "armor": 5,
+ "range": 100,
+ "leak": 2,
+ "income": 5,
+ "bounty": 14,
+ "xp": 20
+}

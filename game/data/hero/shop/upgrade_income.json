@@ -1,0 +1,15 @@
+{
+ "id": "up_income",
+ "kind": "upgrade",
+ "name": "Handelskontor",
+ "scope": "economy",
+ "stat": "income",
+ "per_level": 2,
+ "costs": [
+  100,
+  200,
+  350,
+  550,
+  800
+ ]
+}

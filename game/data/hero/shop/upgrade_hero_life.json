@@ -1,0 +1,15 @@
+{
+ "id": "up_hero_life",
+ "kind": "upgrade",
+ "name": "Heldenvitalität",
+ "scope": "hero",
+ "stat": "life",
+ "per_level": 120,
+ "costs": [
+  60,
+  120,
+  200,
+  320,
+  480
+ ]
+}

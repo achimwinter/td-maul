@@ -1,0 +1,17 @@
+{
+ "id": "scout",
+ "kind": "unit",
+ "order": 0,
+ "name": "Späher",
+ "cost": 10,
+ "hp": 60,
+ "damage": 4,
+ "attack_cd": 20,
+ "speed": 18,
+ "armor": 0,
+ "range": 100,
+ "leak": 1,
+ "income": 1,
+ "bounty": 2,
+ "xp": 4
+}

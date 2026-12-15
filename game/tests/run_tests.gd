@@ -29,7 +29,7 @@ func _init() -> void:
 			continue
 		var inst = script.new()
 		# Command-Registry wie im Spiel: genau die Typen des Modus (Verzeichnis), sonst Standardmodus.
-		var reg_mode := "rogue" if path.begins_with("res://tests/rogue/") else ModeRegistry.DEFAULT_ID
+		var reg_mode := "rogue" if path.begins_with("res://tests/rogue/") else ("hero_lines" if path.begins_with("res://tests/hero/") else ModeRegistry.DEFAULT_ID)
 		var methods: Array[String] = []
 		for m in inst.get_method_list():
 			if String(m.name).begins_with("test_"):
@@ -64,7 +64,7 @@ func _collect(dir_path: String, out: Array[String]) -> void:
 func _in_mode(path: String, mode: String) -> bool:
 	if mode == "all":
 		return true
-	if path.begins_with("res://tests/versus/"):   # Versus baut auf der Maul-Sim: laeuft mit dem Maul-Job
+	if path.begins_with("res://tests/versus/") or path.begins_with("res://tests/hero/"):   # Versus baut auf der Maul-Sim, Hero ist klein: laufen mit dem Maul-Job
 		return mode == "maul"
 	for m in ["rogue", "maul"]:
 		if path.begins_with("res://tests/%s/" % m):

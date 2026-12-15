@@ -1,0 +1,123 @@
+{
+ "id": "paladin",
+ "name": "Lichtwächter",
+ "text": "Zäher Nahkämpfer: heilt sich, betäubt Gegnergruppen, wird kurz unverwundbar.",
+ "hp": 760,
+ "hp_per_level": 110,
+ "mana": 160,
+ "mana_per_level": 20,
+ "damage": 26,
+ "damage_per_level": 3,
+ "armor": 3,
+ "range": 120,
+ "speed": 20,
+ "attack_cd": 20,
+ "hp_regen": 2,
+ "mana_regen": 2,
+ "abilities": [
+  {
+   "id": "holy_light",
+   "name": "Heiliges Licht",
+   "text": "Heilt den Helden.",
+   "kind": "heal",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "heal": [
+    150,
+    300,
+    450
+   ],
+   "mana": [
+    30,
+    40,
+    50
+   ],
+   "cooldown": [
+    120,
+    120,
+    120
+   ]
+  },
+  {
+   "id": "hammer",
+   "name": "Hammer des Zorns",
+   "text": "Schaden und Betäubung im Zielgebiet.",
+   "kind": "blast",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "range": 600,
+   "radius": [
+    120,
+    120,
+    120
+   ],
+   "damage": [
+    60,
+    120,
+    180
+   ],
+   "stun": [
+    30,
+    40,
+    50
+   ],
+   "mana": [
+    40,
+    45,
+    50
+   ],
+   "cooldown": [
+    160,
+    160,
+    160
+   ]
+  },
+  {
+   "id": "devotion",
+   "name": "Aura der Hingabe",
+   "text": "Mehr Rüstung und Regeneration.",
+   "kind": "passive",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "armor": [
+    1,
+    2,
+    3
+   ],
+   "hp_regen": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "divine_shield",
+   "name": "Göttlicher Schild",
+   "text": "Unverwundbar für kurze Zeit.",
+   "kind": "buff",
+   "max_rank": 2,
+   "req_level": 6,
+   "req_step": 3,
+   "duration": [
+    100,
+    160
+   ],
+   "invuln": [
+    1,
+    1
+   ],
+   "mana": [
+    120,
+    150
+   ],
+   "cooldown": [
+    1200,
+    1000
+   ]
+  }
+ ],
+ "kind": "hero"
+}

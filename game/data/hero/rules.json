@@ -1,0 +1,93 @@
+{
+ "id": "hero_rules",
+ "players": 4,
+ "team_size": 2,
+ "max_teams": 3,
+ "start_gold": 100,
+ "base_income": 8,
+ "income_every": 200,
+ "team_lives": 40,
+ "spawn_every": 10,
+ "queue_max": 60,
+ "max_send": 20,
+ "map": {
+  "tile": 100,
+  "zone_w": 40,
+  "zone_h": 48,
+  "team_offset_x": 44,
+  "lanes": [
+   [
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     18
+    ],
+    [
+     26,
+     18
+    ],
+    [
+     26,
+     24
+    ]
+   ],
+   [
+    [
+     4,
+     46
+    ],
+    [
+     4,
+     30
+    ],
+    [
+     26,
+     30
+    ],
+    [
+     26,
+     24
+    ]
+   ]
+  ],
+  "shared": [
+   [
+    26,
+    24
+   ],
+   [
+    36,
+    24
+   ]
+  ],
+  "base": [
+   36,
+   24
+  ],
+  "hero_spawn": [
+   26,
+   24
+  ]
+ },
+ "hero": {
+  "max_level": 10,
+  "xp": [
+   60,
+   160,
+   300,
+   500,
+   760,
+   1080,
+   1480,
+   1960,
+   2520
+  ],
+  "respawn_base": 200,
+  "respawn_per_level": 60,
+  "regen_every": 20,
+  "armor_scale": 6
+ }
+}

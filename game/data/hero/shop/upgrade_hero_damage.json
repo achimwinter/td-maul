@@ -1,0 +1,15 @@
+{
+ "id": "up_hero_damage",
+ "kind": "upgrade",
+ "name": "Waffenschmiede",
+ "scope": "hero",
+ "stat": "damage",
+ "per_level": 4,
+ "costs": [
+  60,
+  120,
+  200,
+  320,
+  480
+ ]
+}

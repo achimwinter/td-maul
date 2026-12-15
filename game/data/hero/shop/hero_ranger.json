@@ -1,0 +1,123 @@
+{
+ "id": "ranger",
+ "name": "Waldläuferin",
+ "text": "Fernkämpferin: schnelle Schüsse, Lebensraub, Flächen-Pfeilhagel.",
+ "hp": 520,
+ "hp_per_level": 80,
+ "mana": 150,
+ "mana_per_level": 25,
+ "damage": 22,
+ "damage_per_level": 3,
+ "armor": 1,
+ "range": 600,
+ "speed": 22,
+ "attack_cd": 20,
+ "hp_regen": 1,
+ "mana_regen": 2,
+ "abilities": [
+  {
+   "id": "arrow_rain",
+   "name": "Pfeilhagel",
+   "text": "Schaden im Zielgebiet.",
+   "kind": "blast",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "range": 650,
+   "radius": [
+    260,
+    260,
+    260
+   ],
+   "damage": [
+    80,
+    140,
+    200
+   ],
+   "mana": [
+    40,
+    45,
+    50
+   ],
+   "cooldown": [
+    100,
+    100,
+    100
+   ]
+  },
+  {
+   "id": "rapid_fire",
+   "name": "Schnellfeuer",
+   "text": "Mehr Angriffstempo.",
+   "kind": "buff",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "duration": [
+    100,
+    100,
+    100
+   ],
+   "attack_speed_pm": [
+    250,
+    400,
+    550
+   ],
+   "mana": [
+    35,
+    35,
+    35
+   ],
+   "cooldown": [
+    240,
+    240,
+    240
+   ]
+  },
+  {
+   "id": "nature_power",
+   "name": "Naturkraft",
+   "text": "Lebensraub bei Angriffen.",
+   "kind": "passive",
+   "max_rank": 3,
+   "req_level": 1,
+   "req_step": 2,
+   "lifesteal_pm": [
+    50,
+    100,
+    150
+   ]
+  },
+  {
+   "id": "starfall",
+   "name": "Sternenregen",
+   "text": "Großer Schaden und Betäubung im Zielgebiet.",
+   "kind": "blast",
+   "max_rank": 2,
+   "req_level": 6,
+   "req_step": 3,
+   "range": 700,
+   "radius": [
+    450,
+    450
+   ],
+   "damage": [
+    260,
+    460
+   ],
+   "stun": [
+    0,
+    20
+   ],
+   "mana": [
+    160,
+    190
+   ],
+   "cooldown": [
+    1200,
+    1200
+   ]
+  }
+ ],
+ "kind": "hero"
+}
