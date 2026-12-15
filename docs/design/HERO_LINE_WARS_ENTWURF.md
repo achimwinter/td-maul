@@ -1,6 +1,6 @@
 # Entwurf: Hero Line Wars (Spielmodus, noch nicht freigegeben)
 
-> Status: **Konzept entschieden (ADR-0026)**, Stand 2026-12-14. Grundlage sind die PO-Antworten unten. Vor der Umsetzung: PO-Freigabe der offenen Fragen, danach `CORE_IDEA_HERO_LINE_WARS.md` und ADR (neuer Modus nach ADR-0019). Nichts hiervon ist implementiert.
+> Status: **Konzept entschieden und freigegeben (ADR-0026, `CORE_IDEA_HERO_LINE_WARS.md`)**, Stand 2026-12-14. Die Abschnitte "Kernidee (Vorschlag)" und "Technik-Skizze" sind der urspruengliche Entwurf und teils ueberholt (Sieg ueber Team-Leben, "3 gegen 3", Boards je Spieler wie Versus); es gelten die PO-Antworten unten und die Kernidee. Nichts hiervon ist implementiert.
 
 ## PO-Vorgaben (bestätigt)
 - **Team gegen Team** (z. B. 2 gegen 2, 3 gegen 3).
@@ -30,3 +30,5 @@ Teams zu 2, je Spieler eine Lane, Lanes führen am Ende zusammen; Wiederbelebung
 
 ## Noch offen (für H1)
 Heldenliste und Fähigkeiten, Lane-Geometrie/Zusammenführung, Einheiten-/Upgradetabellen, Basis-Leben, Teamzahl (mehr als 2 Teams?).
+
+Auch offen fuer H1 (Review PR #106): Ausscheide-Regel (Teambasis oder Leben je Spieler), wer in wessen Lane laeuft, ob Verbesserungen teamweit oder je Spieler gelten, ob Fraktionen als Einheitenpool dienen.
