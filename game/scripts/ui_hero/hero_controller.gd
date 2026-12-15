@@ -1,12 +1,11 @@
 class_name HeroController
 extends ModeController
 ## Darstellung und Eingabe des Hero-Modus (ADR-0026): Welt-Ansicht (`HeroView`), HUD (`HeroHud`), Heldensteuerung per
-## Maus/Touch/Tasten (Logik in `HeroInputModel`) und im Solo die Computergegner (`HeroSoloBot`, sendet Commands an die Sim).
+## Maus/Touch/Tasten (Logik in `HeroInputModel`) (Computerspieler laufen in der Sim, `HeroBot`).
 ## Haelt keinen Spielzustand ausser der scharf gestellten Faehigkeit (Eingabezustand).
 
 var view: HeroView
 var hud: HeroHud
-var bot := HeroSoloBot.new()
 var armed := -1                 ## Zielfaehigkeit wartet auf den naechsten Klick (-1 keine)
 var _runner: LevelRunner
 var _cam: CameraRig
@@ -37,7 +36,6 @@ func set_game_visible(v: bool) -> void:
 
 func _on_world_created() -> void:
 	armed = -1
-	bot = HeroSoloBot.new()
 
 func enter_game() -> void:
 	set_game_visible(true)
@@ -58,16 +56,6 @@ func update_frame() -> void:
 	view.armed = armed
 	hud.armed = armed
 	view.mouse_world = Vector2i(-1, -1) if hud.is_mouse_over_ui() else HeroView.to_world(view.get_global_mouse_position())
-	_run_bots(w)
-
-## Solo: die anderen Spieler spielt `HeroSoloBot` (Commands direkt an die Sim, nie im Netz).
-func _run_bots(w: HeroWorld) -> void:
-	if _runner.tick_source == null or _runner.tick_source.is_networked() or w.is_over():
-		return
-	for p in w.players:
-		if p != _runner.local_player:
-			for c in bot.think(w, p):
-				w.submit(c)
 
 func is_mouse_over_ui() -> bool:
 	return hud.is_mouse_over_ui()

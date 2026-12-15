@@ -19,7 +19,7 @@ signal ended                              ## Game Over erreicht (Endzustand)
 
 enum Phase { LOBBY, STARTING, RUNNING, RESYNC, ENDED, FAILED }
 
-const PROTO := 4                 ## 2: Handshake mit Spielmodus (`mode`, ADR-0019); 3: Fraktionswahl (`faction`/`factions`, ADR-0020); 4: Bot-Stufe (`bot_level` in roster/start, ADR-0025)
+const PROTO := 5                 ## 2: Handshake mit Spielmodus (`mode`, ADR-0019); 3: Fraktionswahl (`faction`/`factions`, ADR-0020); 4: Bot-Stufe (`bot_level` in roster/start, ADR-0025); 5: Hero-Teams/Bots (Teamzuordnung aus Roster+Bots, ADR-0026)
 const MAX_PLAYERS := 4
 const HASH_EVERY := 20           ## Ticks (= 1 s)
 const HISTORY := 200             ## Ticks Eingabe-/Hash-Verlauf (fuer Resync)
@@ -155,6 +155,8 @@ func try_step() -> bool:
 ## Host: Spiel starten. delay < 0 => aus gemessener RTT ableiten (mind. 4 Ticks).
 func host_start(p_seed: int, p_rules: Dictionary, p_shop: Dictionary, delay: int = -1) -> bool:
 	if not is_host() or phase != Phase.LOBBY or players.size() < 1:
+		return false
+	if players.size() + (bot_count if mode.supports_bots() else 0) < mode.min_participants():
 		return false
 	var data_err := mode.data_error(p_rules, p_shop)
 	if data_err != "":

@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## Hero Line Wars H2: Modus-Hooks (Menue, Solo-Start), HUD-Modell, Eingabemodell, Solo-Bot (alles ohne Nodes/Controller).
+## Hero Line Wars H2: Modus-Hooks (Menue, Solo-Start), HUD-Modell, Eingabemodell, Sim-Bot (alles ohne Nodes/Controller).
 
 var _mode: GameMode = ModeRegistry.get_mode("hero_lines")
 
@@ -19,13 +19,16 @@ func _world(players := 2, team_size := 1) -> HeroWorld:
 
 func test_mode_hooks() -> void:
 	assert_true(_mode.in_menu())
-	assert_true(not _mode.supports_coop())
+	assert_true(_mode.supports_coop())
 	assert_true(not _mode.has_tutorial())
 	assert_true(_mode.supports_bots())
-	assert_eq(_mode.solo_bots(), 1)
-	assert_eq(_mode.solo_bots_max(), 2)
+	assert_eq(_mode.solo_bots(), 3)
+	assert_eq(_mode.solo_bots_max(), 3)
+	assert_eq(_mode.min_participants(), 2)
 	assert_eq(_mode.faction_caption(), "Held")
 	assert_eq(_mode.solo_rules(2), {"players": 3, "team_size": 1})
+	assert_eq(_mode.solo_rules(3), {"players": 4, "team_size": 2})
+	assert_eq(_mode.solo_rules(1), {"players": 2, "team_size": 2})
 	var maul := ModeRegistry.get_mode("maul")
 	assert_true(maul.supports_coop() and maul.has_tutorial() and maul.solo_bots_max() == 3 and maul.solo_rules(2).is_empty())
 	assert_eq(maul.faction_caption(), "Fraktion")
@@ -45,7 +48,12 @@ func test_solo_start_uses_solo_rules() -> void:
 	var r2 := LevelRunner.new()
 	r2.mode = _mode
 	assert_true(r2.start(11))
-	assert_eq((r2.sim as HeroWorld).players, [0, 1] as Array[int], "Standard: ein Gegner")
+	var w2 := r2.sim as HeroWorld
+	assert_eq(w2.players, [0, 1, 2, 3] as Array[int], "Standard: 3 Computerspieler (2 gegen 2)")
+	assert_eq(w2.bots, [1, 2, 3] as Array[int])
+	assert_eq(w2.team_count(), 2)
+	assert_eq(w2.team_of(0), w2.team_of(1), "Mensch mit KI-Mitspieler")
+	assert_true(w2.team_of(2) != w2.team_of(0))
 	r2.free()
 
 func test_rejection_of_reports_own_actions() -> void:
@@ -188,34 +196,77 @@ func test_input_learn() -> void:
 	w.heroes[0].points = 0
 	assert_eq(HeroInputModel.learn_press(w, 0, 0)["action"], "none")
 
-# --- Solo-Bot ------------------------------------------------------------------------------------
+# --- Sim-Bot ------------------------------------------------------------------------------------
 
-func _play(ticks: int) -> HeroWorld:
-	var w := _world(2)
-	var bot := HeroSoloBot.new()
+func _bot_world(humans := 1, bots := 1, team_size := 2) -> HeroWorld:
+	var n := humans + bots
+	var r: Dictionary = _mode.load_rules()
+	r["team_size"] = team_size
+	r["players"] = n
+	var w := HeroWorld.new(5)
+	assert_true(w.setup(r, _mode.load_shop()), w.data_err)
+	var ids: Array = range(n)
+	w.set_roster(ids)
+	w.set_bots(ids.slice(humans))
+	w.set_factions(ids, _mode.resolve_factions(ids, {}, r))
+	return w
+
+func _play(w: HeroWorld, ticks: int) -> int:
 	var rejected := 0
 	for i in ticks:
-		for p in w.players:
-			for c in bot.think(w, p):
-				assert_true(w.submit(c), "Bot-Command angenommen")
 		w.step()
 		for e in w.events:
 			if e["type"] == "rejected":
 				rejected += 1
-	assert_true(rejected <= ticks / 100, "Bot-Ablehnungen selten (%d)" % rejected)
-	return w
+	return rejected
 
-func test_solo_bot_plays_valid_and_deterministic() -> void:
-	var a := _play(3000)
-	var b := _play(3000)
+func test_sim_bot_plays_valid_and_deterministic() -> void:
+	var a := _bot_world(0, 2)
+	var b := _bot_world(0, 2)
+	var rej := _play(a, 3000)
+	_play(b, 3000)
+	assert_true(rej <= 30, "Bot-Ablehnungen selten (%d)" % rej)
 	assert_eq(a.state_hash(), b.state_hash(), "Bot ist deterministisch")
 	for pos in 2:
 		assert_true(a.heroes[pos].level > 1 or a.heroes[pos].kills > 0 or not a.units.is_empty(), "es wird gekaempft")
 		assert_true(a.heroes[pos].ranks[0] + a.heroes[pos].ranks[1] + a.heroes[pos].ranks[2] + a.heroes[pos].ranks[3] > 0, "Bot lernt Faehigkeiten")
 	assert_true(a.income_bonus[0] > 0 or a.income_bonus[1] > 0, "Bot sendet Einheiten")
+	assert_true(a.bot_rounds[0] > 0 and a.bot_rounds[1] > 0, "Bot-Zustand zaehlt")
 
-func test_solo_bot_is_quiet_when_not_due() -> void:
-	var w := _world(2)
-	var bot := HeroSoloBot.new()
-	bot.think(w, 1)
-	assert_eq(bot.think(w, 1).size(), 0, "zweiter Aufruf im selben Tick: nichts")
+func test_sim_bot_state_in_hash_and_snapshot() -> void:
+	var w := _bot_world(1, 3)
+	_play(w, 1500)
+	var h := w.state_hash()
+	var c := HeroWorld.from_dict(w.to_dict(), w.rules, w.shop_defs)
+	assert_true(c != null)
+	assert_eq(c.state_hash(), h, "Snapshot traegt Bots und Runden")
+	assert_eq(c.bots, w.bots)
+	_play(w, 600)
+	_play(c, 600)
+	assert_eq(c.state_hash(), w.state_hash(), "nach Resync weiter synchron")
+	var bad := w.to_dict()
+	bad["bots"] = [9]
+	assert_true(HeroWorld.from_dict(bad, w.rules, w.shop_defs) == null)
+	bad = w.to_dict()
+	bad["bot_rounds"][0] = 5   # Mensch mit Bot-Runden
+	assert_true(HeroWorld.from_dict(bad, w.rules, w.shop_defs) == null)
+	bad = w.to_dict()
+	bad.erase("bot_rounds")
+	assert_true(HeroWorld.from_dict(bad, w.rules, w.shop_defs) == null)
+
+func test_team_assignment() -> void:
+	assert_eq(HeroWorld.assign_teams([0, 1, 2, 3], [2, 3], 2, 3), [0, 0, 1, 1] as Array[int], "Menschen zusammen, Bots zusammen")
+	assert_eq(HeroWorld.assign_teams([0, 1, 2, 3], [1, 3], 2, 3), [0, 1, 0, 1] as Array[int], "Menschen 0+2 vs Bots 1+3")
+	assert_eq(HeroWorld.assign_teams([0, 1], [], 2, 3), [0, 1] as Array[int], "zwei Spieler = zwei Teams")
+	assert_eq(HeroWorld.assign_teams([0, 1, 2], [], 2, 3), [0, 0, 1] as Array[int])
+	assert_eq(HeroWorld.assign_teams([0, 1, 2], [], 1, 3), [0, 1, 2] as Array[int])
+	assert_eq(HeroWorld.assign_teams([0, 1, 2, 3], [1, 2, 3], 2, 3), [0, 0, 1, 1] as Array[int], "Mensch + Bot gegen 2 Bots")
+	var w := _bot_world(2, 2)
+	assert_eq(w.team_count(), 2)
+	assert_eq(w.team_of(0), w.team_of(1))
+	assert_eq(w.lane_of_pos(0), 0)
+	assert_eq(w.lane_of_pos(1), 1)
+	assert_eq(w.lane_of_pos(2), 0)
+	# Helden stehen in der Zone des eigenen Teams (Bots umgeordnet)
+	for pos in 4:
+		assert_true(w._hero_valid(pos))

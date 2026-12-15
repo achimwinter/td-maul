@@ -524,10 +524,12 @@ func _refresh_status() -> void:
 		return
 	if _page == Page.HOST:
 		var total: int = s.players.size() + s.bot_count
-		_start_btn.disabled = total < 2
-		_set_status(tr("Spieler verbunden: %d") % total if total > 1 else tr("Warte auf Mitspieler ..."))
+		_start_btn.disabled = total < maxi(2, Game.current_mode().min_participants())
+		var hint := Game.current_mode().lobby_hint(s.players.size(), s.bot_count, _rules)
+		_set_status((tr("Spieler verbunden: %d") % total if total > 1 else tr("Warte auf Mitspieler ...")) + ("\n" + hint if hint != "" else ""))
 	else:
-		_set_status(tr("Verbunden. Warte auf den Start durch den Host ... (Spieler: %d)") % s.players.size())
+		var chint := Game.current_mode().lobby_hint(s.players.size(), s.bot_count, _rules)
+		_set_status(tr("Verbunden. Warte auf den Start durch den Host ... (Spieler: %d)") % s.players.size() + ("\n" + chint if chint != "" else ""))
 
 func _set_status(text: String, error := false) -> void:
 	_status.text = text

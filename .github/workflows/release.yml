@@ -40,6 +40,10 @@ jobs:
         uses: ./.github/actions/run-tests
         with:
           mode: rogue
+      - name: Tests und Spielstart-Smoke Hero
+        uses: ./.github/actions/run-tests
+        with:
+          mode: hero
       - name: Web-Export
         run: ./tools/web/build.sh release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7

@@ -35,7 +35,7 @@ func _event(w: HeroWorld, type: String, key := "", value = null) -> Dictionary:
 
 func test_mode_data_valid() -> void:
 	assert_true(_mode != null and _mode.in_menu())   # seit H2 mit Darstellung im Menue
-	assert_true(not _mode.supports_coop(), "Koop erst in H3")
+	assert_true(_mode.supports_coop(), "Koop ab H3")
 	assert_eq(_mode.data_error(_rules, _shop), "")
 	for k in _mode.rules_required_keys():
 		assert_true(_rules.has(k), k)

@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [maul, rogue]
+        mode: [maul, rogue, hero]
     container:
       image: barichello/godot-ci:4.4@sha256:595e61738f9119c7c0c30facb9fbc07920681c8eab7df5d5ccf3e08d04788510  # 4.4, Multi-Arch-Index
     steps:

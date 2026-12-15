@@ -13,7 +13,7 @@ var data_dir := ""       ## res://-Verzeichnis mit rules.json und shop/
 func in_menu() -> bool:
 	return true
 
-## Gibt es Koop (Lobby/Netz) fuer diesen Modus? (Hero: erst ab H3)
+## Gibt es Koop (Lobby/Netz) fuer diesen Modus? 
 func supports_coop() -> bool:
 	return true
 
@@ -51,6 +51,14 @@ func bot_level_default(_rules: Dictionary) -> String:
 
 func bot_level_valid(rules: Dictionary, level) -> bool:
 	return level is String and level in bot_level_options(rules)
+
+## Mindestzahl Teilnehmer (Menschen + Bots), damit der Host starten darf (Standard 1; Teammodi 2).
+func min_participants() -> int:
+	return 1
+
+## Kurzer Lobby-Hinweis (z.B. Teamaufteilung) zu `humans` Menschen und `bots` Bots; "" = keiner.
+func lobby_hint(_humans: int, _bots: int, _rules: Dictionary) -> String:
+	return ""
 
 ## Computerspieler im Solo-Spiel (Standard 0).
 func solo_bots() -> int:
